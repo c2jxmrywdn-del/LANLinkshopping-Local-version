@@ -1,6 +1,6 @@
 /**
- * 商户中心状态字典：订单/商品/运单状态文案与配色，供商户中心各页面共用。
- * 口径与买家侧 MyOrders.vue / OrderDetail.vue 保持一致。
+ * 商户中心状态字典：订单/商品/运单状态文案与配色，供商户中心各页面共用
+ * 口径与买家侧 MyOrders.vue / OrderDetail.vue 保持一致
  */
 
 /** 订单履约状态 t_order.order_status */

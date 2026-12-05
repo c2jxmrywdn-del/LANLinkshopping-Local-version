@@ -14,10 +14,10 @@
       <!-- 状态横幅 -->
       <a-alert v-if="form.reviewStatus === 2" type="error" show-icon class="state-banner"
                :message="'该商品审核被驳回：' + (form.rejectReason || '不符合平台规范')"
-               description="修改商品内容并重新提交后，将再次进入平台审核。" />
+               description="修改商品内容并重新提交后，将再次进入平台审核" />
       <a-alert v-else-if="form.reviewStatus === 0" type="info" show-icon class="state-banner"
                message="该商品正在审核中"
-               description="如现在修改内容，将以修改后的版本重新提交平台审核。" />
+               description="如现在修改内容，将以修改后的版本重新提交平台审核" />
 
       <a-form ref="formRef" :model="form" :rules="rules" layout="vertical" class="edit-form">
         <!-- 基础信息（修改后重新送审） -->
@@ -287,7 +287,7 @@ async function submit() {
     const confirmed = await new Promise(resolve => {
       Modal.confirm({
         title: '修改内容将重新提交平台审核',
-        content: '审核期间商品会临时下架，买家暂时无法购买；平台复审通过后自动恢复在售。确定保存吗？',
+        content: '审核期间商品会临时下架，买家暂时无法购买；平台复审通过后自动恢复在售确定保存吗？',
         okText: '保存并送审', cancelText: '再改改',
         onOk: () => resolve(true),
         onCancel: () => resolve(false)

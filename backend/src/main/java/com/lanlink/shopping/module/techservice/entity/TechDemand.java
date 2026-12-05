@@ -32,6 +32,10 @@ public class TechDemand {
     private Integer matchCount;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
+    /** 抢单的技术经纪人（技术服务板块专用；产线工单不走这张表） */
+    private Long brokerUserId;
+    private String brokerName;
+    private LocalDateTime claimedAt;
     @TableLogic
     private Integer deleted;
 }

@@ -8,7 +8,7 @@
       </div>
       <h1 class="hero-title">携手共建聚合型工业与建材数字供应链</h1>
       <p class="hero-desc">
-        依托全链路资质审核与自动初筛风控引擎，全程遵循《数据安全法》与《个人信息保护法》。商户核心财务与法人信息采用 <strong>AES-256-GCM 银行级加密</strong>，保障商户企业资产与数据隐私。
+        依托全链路资质审核与自动初筛风控引擎，全程遵循《数据安全法》与《个人信息保护法》商户核心财务与法人信息采用 <strong>AES-256-GCM 银行级加密</strong>，保障商户企业资产与数据隐私
       </p>
     </div>
 
@@ -347,7 +347,7 @@
                   <span class="q-icon"><AppleIcon name="help" :size="24" /></span>
                   <div>
                     <h4 class="q-title">是否有特殊经营许可证 / 行业特许准入资质？</h4>
-                    <p class="q-desc">如经营危险化学品、民用爆炸物、食品工业流通、特种劳动防护装备、压力管道、医疗器械、建筑消防工程等国家法定特许经营门类，必须上传特许许可证件才能入驻。</p>
+                    <p class="q-desc">如经营危险化学品、民用爆炸物、食品工业流通、特种劳动防护装备、压力管道、医疗器械、建筑消防工程等国家法定特许经营门类，必须上传特许许可证件才能入驻</p>
                   </div>
                 </div>
 
@@ -482,7 +482,7 @@
 
               <div class="agreement-box">
                 <a-checkbox v-model:checked="agreed">
-                  我已仔细核对上述全部信息，阅读并同意 <router-link :to="{ name: 'legal-doc', params: { docKey: 'merchant-agreement' } }" target="_blank">《LANLink 平台商户入驻及经营合规准则》</router-link> 与 <router-link :to="{ name: 'legal-doc', params: { docKey: 'terms' } }" target="_blank">《平台用户服务协议》</router-link>，承诺所填材料、证件及实缴资本真实合法有效。
+                  我已仔细核对上述全部信息，阅读并同意 <router-link :to="{ name: 'legal-doc', params: { docKey: 'merchant-agreement' } }" target="_blank">《LANLink 平台商户入驻及经营合规准则》</router-link> 与 <router-link :to="{ name: 'legal-doc', params: { docKey: 'terms' } }" target="_blank">《平台用户服务协议》</router-link>，承诺所填材料、证件及实缴资本真实合法有效
                 </a-checkbox>
               </div>
 
@@ -566,7 +566,7 @@
                 <span><FileSpreadsheet :size="16" class="inline-block mr-1 align-middle text-amber-500" /> 完税记录月度上报</span>
                 <a-tag :color="currentTaxStatus.color">{{ currentTaxStatus.short }}</a-tag>
               </div>
-              <p class="taxc-policy">入驻首季按季度提交近 3 个月（共 3 份）；之后每月上报上一自然月记录，次月 15 日前完成，最多延期 15 天。</p>
+              <p class="taxc-policy">入驻首季按季度提交近 3 个月（共 3 份）；之后每月上报上一自然月记录，次月 15 日前完成，最多延期 15 天</p>
               <div class="taxc-current" :class="`is-${currentTaxStatus.status}`">
                 <div class="taxc-current-main">
                   <div class="taxc-period">本期所属：{{ currentTaxStatus.periodLabel }}（企业所得税）</div>
@@ -604,17 +604,17 @@
             <div class="empty-status">
               <div class="empty-icon"><Building2 :size="48" class="text-slate-300 inline-block" /></div>
               <h4>您当前尚未入驻商户</h4>
-              <p>完成左侧四步入驻流程，即可开通商户专属管理控制台，上架发布工业商品。</p>
+              <p>完成左侧四步入驻流程，即可开通商户专属管理控制台，上架发布工业商品</p>
             </div>
           </template>
         </a-card>
 
         <a-card :bordered="false" class="policy-card glass-panel" style="margin-top:16px" title="平台入驻准入标准">
           <ul class="policy-list">
-            <li><strong>主体资质与实缴资本</strong>：支持有限责任公司或合规个体工商户，实缴资本须达到 10 万元及以上（≥ 100,000 元）。</li>
-            <li><strong>渠道准入校验</strong>：平台战略邀约需核验专属邀约码，特约加盟需核验渠道授权码。</li>
-            <li><strong>真实证件核查</strong>：营业执照统一社会信用代码需与国家公示系统一致。</li>
-            <li><strong>特许合规管理</strong>：涉及特殊行业范围必须上传有效行政许可证书。</li>
+            <li><strong>主体资质与实缴资本</strong>：支持有限责任公司或合规个体工商户，实缴资本须达到 10 万元及以上（≥ 100,000 元）</li>
+            <li><strong>渠道准入校验</strong>：平台战略邀约需核验专属邀约码，特约加盟需核验渠道授权码</li>
+            <li><strong>真实证件核查</strong>：营业执照统一社会信用代码需与国家公示系统一致</li>
+            <li><strong>特许合规管理</strong>：涉及特殊行业范围必须上传有效行政许可证书</li>
           </ul>
         </a-card>
       </div>
@@ -1036,7 +1036,7 @@ function pickTax(file) {
   }
   taxFiles.value.push(item)
   // 注意：push 进 ref 数组后，item 是原始对象，直接改 item.xxx 不会触发视图更新
-  // （表现为最后一份上传进度永远 0%、状态永远"上传中"）。统一通过数组内的响应式代理回写。
+  // （表现为最后一份上传进度永远 0%、状态永远"上传中"）统一通过数组内的响应式代理回写
   const patchTaxItem = (patch) => {
     const target = taxFiles.value.find(t => t.uid === item.uid)
     if (target) Object.assign(target, patch)

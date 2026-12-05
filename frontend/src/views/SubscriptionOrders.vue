@@ -1,5 +1,5 @@
 <template><div class="sys">
-  <div class="hero"><div><div class="eyebrow membership-eyebrow"><MembershipIcon :size="30" label="会员图标" /><span>SUBSCRIPTION ORDERS</span></div><h1>订阅订单</h1><p>订阅购买与续费流水，对账/开票依据（金额为整数元口径）。</p></div><div class="actions"><a-button type="primary" @click="$router.push('/membership')">会员中心</a-button></div></div>
+  <div class="hero"><div><div class="eyebrow membership-eyebrow"><MembershipIcon :size="30" label="会员图标" /><span>SUBSCRIPTION ORDERS</span></div><h1>订阅订单</h1><p>订阅购买与续费流水，对账/开票依据（金额为整数元口径）</p></div><div class="actions"><a-button type="primary" @click="$router.push('/membership')">会员中心</a-button></div></div>
   <a-card :bordered="false" class="orders-card">
     <a-table
       :data-source="records"
@@ -22,7 +22,7 @@
         </template>
       </template>
     </a-table>
-    <p class="unit-note">金额单位：整数元（8888 = ¥8,888），与订阅方案定价同一口径。</p>
+    <p class="unit-note">金额单位：整数元（8888 = ¥8,888），与订阅方案定价同一口径</p>
   </a-card>
 </div></template>
 <script setup>

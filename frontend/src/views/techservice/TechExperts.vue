@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">EXPERT NETWORK · INVITE ONLY</span>
-        <h1>{{ isEn ? 'Experts and brokers, reviewed before listing.' : '定向邀请的专家与技术经纪人。' }}</h1>
+        <h1>{{ isEn ? 'Experts and brokers, reviewed before listing.' : '定向邀请的专家与技术经纪人' }}</h1>
         <p>
           {{ isEn
             ? 'Experts provide technical judgement; brokers own the delivery path. Every profile is reviewed before it appears in the pool.'
-            : '专家负责技术判断，技术经纪人负责交付路径。所有入驻资料经平台核验后展示，避免“只看头衔、不看交付”。' }}
+            : '专家负责技术判断，技术经纪人负责交付路径所有入驻资料经平台核验后展示，避免“只看头衔、不看交付”' }}
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="go('/tech/workspace')">
@@ -27,7 +27,7 @@
         :title="isEn ? 'Find the right person for the next step' : '找到能把下一步走对的人'"
         :desc="isEn
           ? 'Filter by role, industry and keyword. Consultation booking creates a tracked project and an in-site message.'
-          : '按角色、行业与关键词筛选；预约咨询会生成可跟踪的陪跑项目与站内消息。'"
+          : '按角色、行业与关键词筛选；预约咨询会生成可跟踪的陪跑项目与站内消息'"
       />
       <div class="tech-toolbar">
         <SegmentedControl v-model="type" :options="typeOptions" :aria-label="isEn ? 'Role filter' : '角色筛选'" />
@@ -63,7 +63,7 @@
         <div v-else-if="!loading" class="tech-empty">
           <Users :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No matching experts' : '暂无匹配专家' }}</b>
-          <span>{{ isEn ? 'Try a broader keyword or another industry.' : '试试更宽泛的关键词，或切换行业。' }}</span>
+          <span>{{ isEn ? 'Try a broader keyword or another industry.' : '试试更宽泛的关键词，或切换行业' }}</span>
         </div>
       </a-spin>
 
@@ -118,7 +118,7 @@
             </div>
           </div>
         </div>
-        <p v-else class="tech-muted">{{ isEn ? 'No public service product yet.' : '暂未公开服务产品。' }}</p>
+        <p v-else class="tech-muted">{{ isEn ? 'No public service product yet.' : '暂未公开服务产品' }}</p>
         <button type="button" class="tech-btn tech-btn-primary tech-mt" @click="openConsult(expertDetail.expert)">
           {{ isEn ? 'Book a consultation' : '预约咨询' }}
         </button>
@@ -157,7 +157,7 @@
             collected; the final schedule is confirmed by the expert or broker.
           </span>
           <span v-else>
-            提交后会生成咨询记录、陪跑项目与站内消息，不进行真实支付；最终时间由专家或技术经纪人确认。
+            提交后会生成咨询记录、陪跑项目与站内消息，不进行真实支付；最终时间由专家或技术经纪人确认
           </span>
         </div>
       </div>

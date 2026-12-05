@@ -5,7 +5,7 @@ import SupportChat from './SupportChat.vue'
 import { supportApi } from '../api'
 
 // antd message 桩（jsdom 下 ant-design-vue 组件按需可用，message 为对象导出，原样保留）
-// lucide 图标为函数组件，无需桩。
+// lucide 图标为函数组件，无需桩
 
 const RouterLinkStub = defineComponent({
   props: ['to'],
@@ -15,9 +15,9 @@ const RouterLinkStub = defineComponent({
 })
 
 /**
- * 挂载 SupportChat（真组件、真状态机，仅访客令牌与网络层可控）。
+ * 挂载 SupportChat（真组件、真状态机，仅访客令牌与网络层可控）
  * supportApi.ask / askStream / history 用 vi.spyOn 打桩，
- * askStream 桩默认走 onDone（流式链路不在本测试范围）。
+ * askStream 桩默认走 onDone（流式链路不在本测试范围）
  */
 function mountChat() {
   const router = createRouter({
@@ -74,7 +74,7 @@ describe('SupportChat 转人工（P1-20）', () => {
     installStorage()
     document.body.innerHTML = ''
     askSpy = vi.spyOn(supportApi, 'ask').mockResolvedValue({
-      answer: '已记录您的转接请求。', visitorToken: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaa1', lastMessageId: 3
+      answer: '已记录您的转接请求', visitorToken: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaa1', lastMessageId: 3
     })
     askStreamSpy = vi.spyOn(supportApi, 'askStream').mockImplementation(async ({ onMeta, onDone }) => {
       if (onMeta) onMeta({ cacheStatus: '', similarity: 0 })
@@ -157,7 +157,7 @@ describe('SupportChat 转人工（P1-20）', () => {
     expect(askSpy).toHaveBeenCalledTimes(1)
     expect(askSpy.mock.calls[0][0]).toBe('订单被扣款了但没发货')
     expect(askStreamSpy).not.toHaveBeenCalled()
-    // 买家消息上屏，mock 的 bot 回答「已记录您的转接请求。」不上屏
+    // 买家消息上屏，mock 的 bot 回答「已记录您的转接请求」不上屏
     expect(t.root.textContent).toContain('订单被扣款了但没发货')
     t.app.unmount()
   })
@@ -171,7 +171,7 @@ describe('SupportChat 转人工（P1-20）', () => {
     historySpy.mockResolvedValue({
       messages: [
         { id: 4, senderType: 'customer', senderName: '网站访客', content: '订单被扣款了但没发货', createdAt: '2026-11-10 10:00:00' },
-        { id: 5, senderType: 'agent', senderName: '客服小林', content: '您好，人工已接手，正在核实订单状态。', createdAt: '2026-11-10 10:01:00' }
+        { id: 5, senderType: 'agent', senderName: '客服小林', content: '您好，人工已接手，正在核实订单状态', createdAt: '2026-11-10 10:01:00' }
       ],
       visitorToken: '',
       lastMessageId: 5

@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心</div>
         <h1>物流发货</h1>
-        <p>全部运单一屏管理：跟踪配送轨迹，买家签收后确认完成。</p>
+        <p>全部运单一屏管理：跟踪配送轨迹，买家签收后确认完成</p>
       </div>
       <div class="hero-actions">
         <a-button :type="showDashboard ? 'primary' : 'default'" class="tower-btn" @click="showDashboard = !showDashboard">
@@ -179,7 +179,7 @@
         </div>
         <div v-else class="approved-already-tip">
           <ShieldCheck :size="16" class="text-emerald-600 inline mr-1" />
-          该运单公章已由 {{ auditWaybill.podAuditedBy || '商户/平台' }} 于 {{ shortTime(auditWaybill.podAuditedAt) }} 验签通过，已完成终态归档。
+          该运单公章已由 {{ auditWaybill.podAuditedBy || '商户/平台' }} 于 {{ shortTime(auditWaybill.podAuditedAt) }} 验签通过，已完成终态归档
         </div>
       </div>
     </a-modal>
@@ -349,7 +349,7 @@ function openTrace(wb) {
 function signConfirm(wb) {
   Modal.confirm({
     title: '确认该运单已签收？',
-    content: `运单 ${wb.waybillNo} 将被标记为「已签收」。请与买家确认后操作。`,
+    content: `运单 ${wb.waybillNo} 将被标记为「已签收」请与买家确认后操作`,
     okText: '确认签收', cancelText: '取消',
     onOk: async () => {
       try {

@@ -30,12 +30,12 @@
 
 <script setup>
 /**
- * MarketGauge — 移植自 21st.dev「Finance Bento」(romanvasnev) 的 Allocation 半环仪表。
+ * MarketGauge — 移植自 21st.dev「Finance Bento」(romanvasnev) 的 Allocation 半环仪表
  * 上游实现：56 根刻度线从 180° 扫到 360°（上半环），每 7 根加长；按资产占比依次着色，
  * 末段（Fiat）以 0.35 透明区分；逐根 opacity 0 → 1，延迟 i*12ms 的「仪表点亮」动画；
- * 圆心为 52px 细体大数字 + % 上标 + 12px 说明文字，下方三行占比列表。
+ * 圆心为 52px 细体大数字 + % 上标 + 12px 说明文字，下方三行占比列表
  * 本 Vue 版保留全部几何/动画参数，中心与列表改为 DOM 渲染以适配 i18n 与响应式，
- * 配色接入站内暖象牙 + 海军蓝 + 金色令牌。
+ * 配色接入站内暖象牙 + 海军蓝 + 金色令牌
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 

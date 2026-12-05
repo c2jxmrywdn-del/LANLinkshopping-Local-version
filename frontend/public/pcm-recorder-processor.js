@@ -1,6 +1,6 @@
 /**
- * AudioWorkletProcessor: 实时将麦克风输入降采样至 16kHz 16-bit Mono 小端 PCM。
- * 运行于音频渲染独立线程，零 DOM 依赖，零 Emoji 字符。
+ * AudioWorkletProcessor: 实时将麦克风输入降采样至 16kHz 16-bit Mono 小端 PCM
+ * 运行于音频渲染独立线程，零 DOM 依赖，零 Emoji 字符
  */
 class PcmRecorderProcessor extends AudioWorkletProcessor {
   constructor() {

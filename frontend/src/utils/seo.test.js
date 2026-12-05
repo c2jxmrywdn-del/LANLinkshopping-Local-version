@@ -1,9 +1,9 @@
 /**
  * src/utils/seo.js 单元测试（P1-19 按路由 TDK 注入，CSR 方案）：
  * 覆盖 title / meta[name=description|keywords] / meta[property=og:*] 的写入、
- * {param} 占位与函数求值、路由离开恢复全局兜底、i18n 语言标题委托。
+ * {param} 占位与函数求值、路由离开恢复全局兜底、i18n 语言标题委托
  * index.html 是兜底真源；测试用等价的最小 head 结构模拟其基线，
- * 每个用例通过 vi.resetModules() 重建模块内状态（baseline/current/localeTitle）。
+ * 每个用例通过 vi.resetModules() 重建模块内状态（baseline/current/localeTitle）
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 

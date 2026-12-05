@@ -26,7 +26,7 @@
               <a-textarea
                 v-model:value="ingest.text"
                 :rows="10"
-                placeholder="粘贴文档正文。段落之间用空行分隔——服务端按 \n\n 切块，不切的话整篇会变成一个大块，检索精度会明显下降。"
+                placeholder="粘贴文档正文段落之间用空行分隔——服务端按 \n\n 切块，不切的话整篇会变成一个大块，检索精度会明显下降"
               />
             </a-form-item>
             <a-space>
@@ -93,18 +93,18 @@ import { message } from 'ant-design-vue'
 import { kbApi } from '../../api'
 
 /**
- * 多模态知识库管理页（RAG-Anything）。
+ * 多模态知识库管理页（RAG-Anything）
  *
- * <p>与现有文本知识库的关系：**并存、不替代**。文本库走 Redis HNSW（`aikb-idx`），
- * 这个走 rag-service 的独立存储，用于图片/表格/公式等富文档。
+ * <p>与现有文本知识库的关系：**并存、不替代**文本库走 Redis HNSW（`aikb-idx`），
+ * 这个走 rag-service 的独立存储，用于图片/表格/公式等富文档
  *
  * <p>三个必须知道的约定（都来自实测）：
  *  1. 服务不可用时后端返回 **HTTP 200 + body.code=503**，
- *     不能只看 HTTP 状态；`request.js` 已把业务码挂到 `err.bizCode`。
+ *     不能只看 HTTP 状态；`request.js` 已把业务码挂到 `err.bizCode`
  *  2. health 端点是 silent 的，探测失败不弹 toast——这个页面挂载就探测一次，
- *     服务没启用是常态，不该打扰用户。
+ *     服务没启用是常态，不该打扰用户
  *  3. 正文要按空行分段：服务端用 `split_by_character="\n\n"` 切块，
- *     整篇塞进去会变成单个巨型 chunk，检索精度会掉。
+ *     整篇塞进去会变成单个巨型 chunk，检索精度会掉
  */
 const router = useRouter()
 
@@ -127,13 +127,13 @@ async function checkHealth() {
     healthy.value = !!(data && data.ok)
     healthMessage.value = healthy.value
       ? ''
-      : '多模态知识库未启用（rag-service 未就绪或未配置密钥）。你仍可使用文本知识库问答。'
+      : '多模态知识库未启用（rag-service 未就绪或未配置密钥）你仍可使用文本知识库问答'
   } catch (e) {
     healthy.value = false
     // bizCode=503 表示依赖服务不可用；其余按通用错误处理
     healthMessage.value = e?.bizCode === 503
-      ? '多模态知识库服务不可用。你仍可使用文本知识库问答。'
-      : '无法连接多模态知识库，请稍后重试。'
+      ? '多模态知识库服务不可用你仍可使用文本知识库问答'
+      : '无法连接多模态知识库，请稍后重试'
   }
 }
 
@@ -152,7 +152,7 @@ async function doIngest() {
   } catch (e) {
     if (e?.bizCode === 503) {
       healthy.value = false
-      healthMessage.value = '多模态知识库服务不可用。你仍可使用文本知识库问答。'
+      healthMessage.value = '多模态知识库服务不可用你仍可使用文本知识库问答'
     } else {
       message.error(e?.message || '写入失败')
     }
@@ -175,7 +175,7 @@ async function doQuery() {
   } catch (e) {
     if (e?.bizCode === 503) {
       healthy.value = false
-      healthMessage.value = '多模态知识库服务不可用。你仍可使用文本知识库问答。'
+      healthMessage.value = '多模态知识库服务不可用你仍可使用文本知识库问答'
     } else {
       message.error(e?.message || '检索失败')
     }

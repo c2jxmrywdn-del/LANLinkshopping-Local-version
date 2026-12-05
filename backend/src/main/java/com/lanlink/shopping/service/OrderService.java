@@ -459,8 +459,8 @@ public class OrderService {
         }
         messageService.send(userId, "order", "下单成功",
                 "term".equals(order.getPayType())
-                        ? "订单 " + order.getOrderNo() + " 已使用企业账期，账单已进入账期中心。"
-                        : "订单 " + order.getOrderNo() + " 已提交，待支付。",
+                        ? "订单 " + order.getOrderNo() + " 已使用企业账期，账单已进入账期中心"
+                        : "订单 " + order.getOrderNo() + " 已提交，待支付",
                 order.getOrderNo());
         return order;
     }
@@ -637,8 +637,8 @@ public class OrderService {
         }
         messageService.send(userId, "order", "下单成功",
                 "term".equals(order.getPayType())
-                        ? "订单 " + order.getOrderNo() + " 已按询价报价成交并使用企业账期，账单已进入账期中心。"
-                        : "订单 " + order.getOrderNo() + " 已按询价报价成交，待支付。",
+                        ? "订单 " + order.getOrderNo() + " 已按询价报价成交并使用企业账期，账单已进入账期中心"
+                        : "订单 " + order.getOrderNo() + " 已按询价报价成交，待支付",
                 order.getOrderNo());
         if (rfqEventMapper != null) {
             com.lanlink.shopping.module.rfq.entity.RfqEvent event =
@@ -742,7 +742,7 @@ public class OrderService {
                     });
         }
         messageService.send(userId, "order", "订单已完成",
-                "订单 " + orderNo + " 已确认收货，交易完成。", orderNo);
+                "订单 " + orderNo + " 已确认收货，交易完成", orderNo);
         return orderMapper.selectById(orderNo);
     }
 
@@ -783,7 +783,7 @@ public class OrderService {
         o = orderMapper.selectById(orderNo); // 刷新最新状态
         // 站内消息改由 AFTER_COMMIT 监听器写入，事务内不做外部 IO（pay 为非事务入口时回退为即时发送）
         eventPublisher.publishEvent(new OrderNotificationEvent(userId, "支付成功",
-                "订单 " + orderNo + " 已支付，商家将尽快发货。", orderNo));
+                "订单 " + orderNo + " 已支付，商家将尽快发货", orderNo));
         // 跨模块事件：通知营销中台（会员累计积分/成长值、消费活动自动参与）
         eventPublisher.publishEvent(new OrderPaidEvent(this, userId, orderNo, o.getTotalAmount()));
         // 身份平滑切换检测：支付后若累计已支付金额首次达标，采购方自动升级为 VIP（实时生效，无需重新登录）
@@ -821,7 +821,7 @@ public class OrderService {
             Order paid = orderMapper.selectById(orderNo);
             if (paid == null) paid = o;
             eventPublisher.publishEvent(new OrderNotificationEvent(paid.getUserId(), "支付成功",
-                    "订单 " + orderNo + " 已支付，商家将尽快发货。", orderNo));
+                    "订单 " + orderNo + " 已支付，商家将尽快发货", orderNo));
             eventPublisher.publishEvent(new OrderPaidEvent(this, paid.getUserId(), orderNo, paid.getTotalAmount()));
             User u = userMapper.selectById(paid.getUserId());
             if (u != null && u.getRoleId() != null && u.getRoleId() == 1L) {
@@ -952,15 +952,15 @@ public class OrderService {
         int refunded = membershipService.refundPoints(userId, orderNo);
         if (refunded > 0) {
             messageService.send(userId, "order", "积分返还",
-                    "订单 " + orderNo + " 已取消，抵扣的 " + refunded + " 积分已返还。", orderNo);
+                    "订单 " + orderNo + " 已取消，抵扣的 " + refunded + " 积分已返还", orderNo);
         }
         // 优惠券回退（本单核销的券回到可用状态，幂等：仅回退本单核销记录）
         campaignService.releaseCoupon(orderNo);
         if (o.getCouponDiscount() != null && o.getCouponDiscount().signum() > 0) {
             messageService.send(userId, "order", "优惠券已退回",
-                    "订单 " + orderNo + " 已取消，使用的优惠券已退回券包。", orderNo);
+                    "订单 " + orderNo + " 已取消，使用的优惠券已退回券包", orderNo);
         }
-        messageService.send(userId, "order", "订单已取消", "订单 " + orderNo + " 已取消，库存已恢复。", orderNo);
+        messageService.send(userId, "order", "订单已取消", "订单 " + orderNo + " 已取消，库存已恢复", orderNo);
         // 风控旁路：R01 高频取消（取消率由周期任务聚合判定）
         try {
             riskEventService.record(userId, "R01", 30, "用户取消订单", "order", orderNo);
@@ -990,11 +990,11 @@ public class OrderService {
         int refunded = membershipService.refundPoints(o.getUserId(), orderNo);
         if (refunded > 0) {
             messageService.send(o.getUserId(), "order", "积分返还",
-                    "订单 " + orderNo + " 超时未支付已关闭，抵扣的 " + refunded + " 积分已返还。", orderNo);
+                    "订单 " + orderNo + " 超时未支付已关闭，抵扣的 " + refunded + " 积分已返还", orderNo);
         }
         campaignService.releaseCoupon(orderNo);
         messageService.send(o.getUserId(), "order", "订单已超时关闭",
-                "订单 " + orderNo + " 超过支付时限已自动关闭，占用库存与优惠券已释放。", orderNo);
+                "订单 " + orderNo + " 超过支付时限已自动关闭，占用库存与优惠券已释放", orderNo);
         // 不记 R01：系统关单不是用户主动取消，计入会把取消率口径污染成风控信号
         return true;
     }
@@ -1031,7 +1031,7 @@ public class OrderService {
             throw new BusinessException("退款申请已提交或订单状态不允许申请，请等待平台处理，请勿重复操作");
         }
         messageService.send(userId, "order", "退款申请已提交",
-                "订单 " + orderNo + " 的退款申请已提交，等待商户初审与平台处理。", orderNo);
+                "订单 " + orderNo + " 的退款申请已提交，等待商户初审与平台处理", orderNo);
         // 风控旁路：R04 重复退款（90 天窗口由周期任务聚合判定）
         try {
             riskEventService.record(userId, "R04", 30, "用户申请退款", "order", orderNo);
@@ -1072,7 +1072,7 @@ public class OrderService {
         }
 
         messageService.send(o.getUserId(), "order", "商户退款初审已通过",
-                "订单 " + orderNo + " 退款申请已由商户初审通过，平台将进行打款处理。", orderNo);
+                "订单 " + orderNo + " 退款申请已由商户初审通过，平台将进行打款处理", orderNo);
     }
 
     /**
@@ -1187,7 +1187,7 @@ public class OrderService {
         if (earnedBack > 0) detail += "，支付所得 " + earnedBack + " 积分已扣回";
         if (redeemed > 0) detail += "，抵扣积分 " + redeemed + " 已返还";
         if (o.getCouponDiscount() != null && o.getCouponDiscount().signum() > 0) detail += "，优惠券已退回券包";
-        messageService.send(o.getUserId(), "order", "退款成功", detail + "。", o.getOrderNo());
+        messageService.send(o.getUserId(), "order", "退款成功", detail + "", o.getOrderNo());
     }
 
     /** 管理端订单分页（交易管理，可按支付状态过滤） */

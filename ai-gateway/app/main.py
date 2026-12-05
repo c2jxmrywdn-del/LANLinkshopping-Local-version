@@ -31,7 +31,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .llm import LLMClient
 from .llm import ContextOverflowError as LLM_CONTEXT_OVERFLOW
-from .model_manager import KIND_TEXT, KIND_VL, model_kind
+from .model_manager import KIND_TEXT, KIND_VL, is_model_allowed, model_kind
 from .prompts import build_messages, detect_scene
 from .redis_kb import MAX_EMBED_BATCH, HybridKB, OllamaEmbedder
 from .retriever import default_kb_path, embed, tokenize
@@ -545,12 +545,40 @@ _KB_RERANK = os.environ.get("KB_RERANK", "1") == "1"
 _AGENT_MAX_ITERS = int(os.environ.get("LANLINK_AGENT_MAX_ITERS", "3"))
 # 单个工具结果回灌上限（字符）：保护 16384/请求的 KV 预算
 _TOOL_RESULT_MAX_CHARS = int(os.environ.get("LANLINK_TOOL_RESULT_MAX_CHARS", "12000"))
+_CALCULATOR_TOOL_DEF = next(
+    d for d in TOOLBOX.TOOL_DEFS if d["function"]["name"] == "calculate_expression")
+
+
+def _is_math_question(question: str) -> bool:
+    text = (question or "").strip()
+    text = re.sub(r"\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b", " ", text)
+    text = re.sub(r"\bSKU[-_ ]?[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b[A-Za-z]+\d+(?:[-_][A-Za-z0-9]+)*\b", " ", text)
+    numbers = re.findall(r"\d+(?:\.\d+)?", text)
+    if not numbers:
+        return False
+    has_operator = re.search(
+        r"(?<=\d)\s*[+×x*÷/％%]\s*(?=\d)|(?<=\d)\s+-\s+(?=\d)", text) is not None
+    has_math_word = any(word in text for word in (
+        "计算", "总计", "合计", "总金额", "总价", "打折", "折扣", "税率", "不含税",
+        "含税", "平均", "利率", "单利", "百分比", "增加", "减少", "优惠", "满", "应付"))
+    has_strong_math_word = any(word in text for word in (
+        "总计", "合计", "总金额", "总价", "打折", "折扣", "税率", "不含税", "含税",
+        "平均", "利率", "单利", "百分比", "增加", "减少", "优惠", "满", "应付"))
+    if ("商品" in text and any(word in text for word in ("报价", "价格"))
+            and not has_strong_math_word and not has_operator):
+        return False
+    return has_operator or (has_math_word and len(numbers) >= 2)
 
 
 # 工具循环的系统级约定（tools 分支追加）：引导模型在摘要不足时抓正文、引用事实与来源
 _TOOL_AGENT_NOTE = (
     "【工具使用约定】(1) web_search 返回的摘要不足以回答时，用 fetch_page 抓取最相关结果的正文再作答；"
     "(2) 回答需引用工具返回的具体事实（数字/结论）与来源链接；(3) 工具均无法获得可靠信息时如实说明，不要编造。"
+)
+_MATH_AGENT_NOTE = (
+    "这是数学计算题。必须首先调用 calculate_expression，把题目转成仅含数字、括号和算术运算符的表达式；"
+    "工具成功前不要自行给出最终数值。工具返回结果后，直接依据结果简洁作答。"
 )
 
 # 工具结果回灌包裹（防提示注入）：web_search/fetch_page 返回的外部网页正文以原始 JSON 进入
@@ -574,7 +602,8 @@ def _tool_summarizer():
 
 
 def _agent_loop(model_for_call: str, messages: list, tools_defs: list, tool_choice: str,
-                temperature: float, max_tokens: int, role: str = "buyer"):
+                temperature: float, max_tokens: int, role: str = "buyer",
+                required_tool: str | None = None):
     """工具 agent 循环：模型基于 tools 定义自主决定是否调用/调用哪个（自动路由）；
     工具结果以 role=tool 消息回灌，模型可引用、分析、二次加工（上下文融合）。
 
@@ -584,8 +613,13 @@ def _agent_loop(model_for_call: str, messages: list, tools_defs: list, tool_choi
     """
     convo = [dict(m) for m in messages]
     trace = []
+    allow_tools = bool(tools_defs) and tool_choice != "none"
+    LLM.last_route = {}
     text, finish = "", "stop"
     backend, latency = "none", 0.0
+    required_tool_done = required_tool is None
+    required_repair_used = False
+    repair_counts: dict[str, int] = {}
     for _ in range(max(1, _AGENT_MAX_ITERS)):
         try:
             msg, finish, backend, latency = LLM.chat_raw(
@@ -599,7 +633,20 @@ def _agent_loop(model_for_call: str, messages: list, tools_defs: list, tool_choi
             else:
                 raise
         calls = msg.get("tool_calls") or []
+        if calls and not allow_tools:
+            logger.warning("[agent-loop] tool_choice=none 但模型返回 %d 个 tool_calls，已忽略", len(calls))
+            text = (msg.get("content") or "").strip()
+            break
         if not calls:
+            if not required_tool_done:
+                if not required_repair_used:
+                    convo.append({"role": "system", "content":
+                                  f"上次未调用必需工具 {required_tool}。请立即调用该工具，不要直接作答。"})
+                    required_repair_used = True
+                    continue
+                text = "无法可靠完成数学计算，请提供明确表达式或转人工。"
+                finish = "tool_required"
+                break
             text = (msg.get("content") or "").strip()
             break
         convo.append({"role": "assistant", "content": msg.get("content") or "",
@@ -623,22 +670,39 @@ def _agent_loop(model_for_call: str, messages: list, tools_defs: list, tool_choi
             else:
                 result = TOOLBOX.execute_tool(name, fn.get("arguments") or "{}",
                                               summarize=_tool_summarizer())
+            if required_tool and name == required_tool and result.get("ok"):
+                required_tool_done = True
+            repair_attempts = repair_counts.get(name, 0)
+            if result.get("validation_errors"):
+                repair_counts[name] = repair_attempts + 1
+                schema = next((d["function"].get("parameters", {})
+                               for d in tools_defs
+                               if (d.get("function") or {}).get("name") == name), {})
+                result["repair_schema"] = schema
+                result["repair_instruction"] = "根据 validation_errors 和 repair_schema 修正 arguments，并重试同一工具。"
             payload = json.dumps(result, ensure_ascii=False)
             if len(payload) > _TOOL_RESULT_MAX_CHARS:
                 payload = payload[:_TOOL_RESULT_MAX_CHARS] + "…(截断)"
             trace.append({"tool": name, "ok": bool(result.get("ok")),
-                          "ms": result.get("elapsedMs"), "chars": len(payload)})
+                          "ms": result.get("elapsedMs"), "chars": len(payload),
+                          "repair_attempts": repair_attempts})
             convo.append({"role": "tool", "tool_call_id": call.get("id") or "",
                           "name": name, "content": _TOOL_DATA_NOTE + "\n" + payload})
+        if not required_tool_done and not required_repair_used:
+            convo.append({"role": "system", "content":
+                          f"必需工具 {required_tool} 尚未成功执行。请检查参数并只重试该工具一次。"})
+            required_repair_used = True
 
-    # 若触发启发式降级且本身未在循环内调工具，补齐降级引擎执行的工具轨迹
+    if required_tool and not required_tool_done:
+        text = "无法可靠完成数学计算，请提供明确表达式或转人工。"
+        finish = "tool_required"
     fb_trace = getattr(LLM, "last_route", {}).get("fallback_trace") or []
     if not trace and fb_trace:
         trace.extend(fb_trace)
 
     degraded = (backend == "mock" or not text
                 or "（知识库为空）" in text or "该问题超出知识库范围" in text)
-    if degraded and trace and not backend.startswith("mock:heuristic"):
+    if degraded and trace and not backend.startswith("mock:heuristic") and (not required_tool or required_tool_done):
         # mock 降级回声/空文本不能冒充最终回答：去掉工具强制收尾一轮（真实后端或再降级也明确）
         try:
             msg, finish, backend, latency = LLM.chat_raw(
@@ -648,6 +712,11 @@ def _agent_loop(model_for_call: str, messages: list, tools_defs: list, tool_choi
                 convo, temperature=temperature, max_tokens=max_tokens, model=model_for_call)
         text = (msg.get("content") or "").strip()
     return text, finish, trace, backend, latency
+
+
+def _needs_full_evidence(question: str) -> bool:
+    return any(word in (question or "") for word in (
+        "冲突", "旧规则", "新规则", "多跳", "分别", "比较", "所有", "每个", "汇总", "一致", "不同"))
 
 
 def _rerank(question: str, docs: list, keep: int = 3) -> list:
@@ -924,25 +993,45 @@ def _with_thinking_instruction(messages: list) -> list:
     return out
 
 
-def _extract_thinking(text: str) -> tuple:
-    """把模型输出拆成（最终回答, 思考内容）；思考内容默认不返回给用户。"""
+def _extract_thinking(text: str, square_only: bool = False) -> tuple:
+    """把模型输出拆成（最终回答, 思考内容）；思考内容默认不返回给用户。
+
+    square_only=True 时只剥离 [think] 这类方括号形态，保留尖括号原文——
+    用于思考模式关闭（含 tools_mode）的通道：小模型仍可能把内部推理写成
+    「[think] 用户可能在…」，这种标记必须剥掉，但不能改动模型正文。
+    """
     if not text:
         return text, ""
     visible = text
     parts = []
-    for pattern in (
-        r"<think>(.*?)</think>",
-        r"<reasoning>(.*?)</reasoning>",
-        r"<thinking>(.*?)</thinking>",
-        r"<思考>(.*?)</思考>",
-    ):
+    if square_only:
+        closed = (
+            r"\[think\](.*?)\[/think\]",
+            r"\[reasoning\](.*?)\[/reasoning\]",
+            r"\[思考\](.*?)\[/思考\]",
+        )
+        open_tag = r"\[(?:think|reasoning|思考)\]"
+    else:
+        closed = (
+            r"<think>(.*?)</think>",
+            r"<reasoning>(.*?)</reasoning>",
+            r"<thinking>(.*?)</thinking>",
+            r"<思考>(.*?)</思考>",
+            r"\[think\](.*?)\[/think\]",
+            r"\[reasoning\](.*?)\[/reasoning\]",
+            r"\[思考\](.*?)\[/思考\]",
+        )
+        open_tag = r"<(?:think|reasoning|thinking|思考)>|\[(?:think|reasoning|思考)\]"
+    for pattern in closed:
         for m in re.finditer(pattern, visible, flags=re.S | re.I):
             parts.append(m.group(1).strip())
         visible = re.sub(pattern, "", visible, flags=re.S | re.I)
     # 兼容未闭合的思考标签
-    m_open = re.search(r"<(?:think|reasoning|thinking|思考)>(.*)$", visible, flags=re.S | re.I)
-    if m_open and not parts:
-        parts.append(m_open.group(1).strip())
+    m_open = re.search(open_tag, visible, flags=re.S | re.I)
+    if m_open:
+        tail = visible[m_open.end():].strip()
+        if tail:
+            parts.append(tail)
         visible = visible[:m_open.start()].strip()
     # 兼容无标签输出："思考：... 最终回答：..."
     m = re.search(
@@ -1020,6 +1109,9 @@ _SQLBOT_MSG_RE = re.compile(r'智能问数小助手：["\u201c\u201d]?SQLBot')
 def chat_completions(req: ChatCompletionRequest, request: Request, response: Response):
     """OpenAI Chat Completions 兼容接口（支持 stream / 非 stream，按 model 路由 text/vl）。"""
     t0 = time.time()
+    if not is_model_allowed(req.model):
+        raise HTTPException(status_code=400, detail={"error": {
+            "message": "该模型在本项目永久禁用", "type": "invalid_request_error"}})
     question = next((m.content for m in reversed(req.messages) if m.role == "user"), "")
     if not question.strip():
         raise HTTPException(status_code=400, detail={"error": {"message": "messages 中必须包含 user 消息", "type": "invalid_request_error"}})
@@ -1033,6 +1125,13 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
     agent_role = resolve_role(request, default="")
 
     requested_kind = model_kind(req.model)
+    math_mode = (
+        req.tools is None
+        and req.tool_choice != "none"
+        and requested_kind != KIND_VL
+        and EXTERNAL_TOOLS.external_provider_for(req.model) is None
+        and _is_math_question(question)
+    )
 
     # SQLBot 调用方特征门：命中即整体绕开语义缓存（不读不写，含偶发拒答文本，
     # 防止「同 prompt 回放历史答案」类故障；缓存仅服务 buyer 等自然语言问答链路）。
@@ -1041,7 +1140,11 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
     # ----------------- 语义缓存拦截 (Semantic Cache Interceptor) -----------------
     cache_eligible = (
         req.tools is None
+        and not math_mode
         and requested_kind != KIND_VL
+        and len(req.messages) == 1
+        and req.messages[0].role == "user"
+        and not (req.scene or "").strip()
         # use_kb 是缓存隔离维度：RAG 模式会重建 messages，与非 RAG 的 prompt 完全不同，
         # 两者共用键会把「带知识库上下文的答案」回放给「尊重调用方 messages」的请求。
         and SemanticCache.is_cacheable(question, use_kb=req.use_kb)
@@ -1058,6 +1161,11 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
             "X-Lanlink-Agent-Role": agent_role,
             "X-Lanlink-Fallback": "normal",
         }
+        if hit.is_fallback:
+            cache_headers["X-Lanlink-Fallback"] = "heuristic"
+            cache_headers["X-Lanlink-Fallback-Reason"] = "cached_heuristic"
+            REGISTRY.fallback_total.inc({"reason": "cached_heuristic", "role": agent_role,
+                                         "strategy": "heuristic"})
         if req.stream:
             return StreamingResponse(
                 SemanticCache.stream_cached_response(hit, model=req.model),
@@ -1084,6 +1192,11 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                 "scene": hit.scene,
                 "kb_hits": hit.docs,
             })
+            if hit.is_fallback:
+                result["lanlink"].update({
+                    "fallback": "heuristic",
+                    "fallback_reason": "cached_heuristic",
+                })
             if hit.reasoning_content and req.include_reasoning:
                 result["choices"][0]["message"]["reasoning_content"] = hit.reasoning_content
             return JSONResponse(result, headers=cache_headers)
@@ -1140,8 +1253,11 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
         else:
             # dict / list 等非字符串形式 = 指名函数，降级为 required
             tool_choice_eff = "required"
-    # 标记进行中的 text 请求：并发 VL 请求据此让行（单 GPU 串行，避免 text 被 VL 冷加载拖慢）
-    LLM.begin_text_request()
+    elif math_mode:
+        tools_mode = True
+        tools_defs = [_CALCULATOR_TOOL_DEF]
+        tool_choice_eff = "required"
+    text_request_begun = False
     try:
         # RAG 编排：检索 top6 -> 语义重排置顶(top3) -> prompt 组装（防注入加固）
         # use_kb=false 时尊重调用方自带的 messages（客服/价格 AI 会带自己的 system+grounding），
@@ -1150,7 +1266,7 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
         if req.use_kb and not tools_mode:
             if docs and requested_kind != KIND_VL:
                 # VL 请求不做事先重排：避免 router 先加载文本模型、再切回视觉模型
-                docs = _rerank(question, docs)
+                docs = _rerank(question, docs, keep=6 if _needs_full_evidence(question) else 3)
             messages, scene = build_messages(question, docs, req.scene)
         else:
             messages = [m.model_dump(exclude_none=True) for m in req.messages]
@@ -1158,31 +1274,35 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
         messages = _harden_system(messages)
         if tools_mode:
             messages = messages + [{"role": "system", "content": _TOOL_AGENT_NOTE}]
+        if math_mode:
+            messages = messages + [{"role": "system", "content": _MATH_AGENT_NOTE}]
         thinking_requested = bool(req.thinking) and not tools_mode
         if thinking_requested:
             messages = _with_thinking_instruction(messages)
 
-        # 硬件调度 + 智能模型切换：长文本固定走 qwen2.5-7b（不误路由到 VL）；
-        # GPU 优先，显存不足时切换 CPU 轻量辅助模型；调度信息随 lanlink 返回便于审计。
+        # 硬件调度 + 智能模型切换：长文本固定走 qwen2.5-7b（不误路由到 VL）。
         prompt_chars = sum(len(str(m.get("content") or "")) for m in messages)
         if requested_kind == KIND_VL:
             schedule = LLM.schedule_vision()
             model_for_call = req.model
+            if not schedule.get("allow", False):
+                raise HTTPException(status_code=503, detail={"error": {
+                    "message": "视觉模型当前不可用，请检查 GPU 状态或显存占用后重试",
+                    "type": "service_unavailable",
+                    "reason": schedule.get("reason", "gpu_state_unavailable"),
+                }})
         elif EXTERNAL_TOOLS.external_provider_for(req.model) is not None:
-            # 调用方**显式**指定了外部 provider（mimo-* / deepseek-*）：
-            # 不能再走硬件调度，否则 `decide_text()` 会无条件返回本地
-            # `text_model`（qwen2.5-7b），把请求静默改路由到本地 GPU。
-            #
-            # 历史缺陷：`model=mimo-v2.6-flash` 的纯文本请求实测返回
-            # `backend=llamacpp:qwen2.5-7b`——调用方以为在用 MiMo，实际跑的是本地 7B。
-            # 只有带 tools 时才走外部通道（见下方 tools_mode 分支），
-            # 不带 tools 就完全没生效。
             schedule = {"mode": "external", "model": req.model,
                         "reason": "explicit_external_model", "allow": True}
             model_for_call = req.model
         else:
             schedule = LLM.schedule_text(prompt_chars, req.model)
             model_for_call = schedule.get("model") or req.model
+
+        # 标记进行中的 text 请求：并发 VL 请求据此让行（单 GPU 串行）。
+        if requested_kind != KIND_VL:
+            LLM.begin_text_request()
+            text_request_begun = True
 
         # ------------------------- 真流式分支（llama.cpp SSE 边收边发） -------------------------
         # 只有「本地文本 + 无 tools + 非思考 + 非外部 provider」才走增量流：
@@ -1199,6 +1319,7 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
             and EXTERNAL_TOOLS.external_provider_for(req.model) is None
         )
         if stream_real:
+            polisher = _StreamPolisher(docs)
             with _llm_runtime_guard("chat_stream"):
                 stream = LLM.chat_stream(
                     messages,
@@ -1236,7 +1357,6 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                 LLM.begin_text_request()
                 chunk_id = f"chatcmpl-{uuid.uuid4().hex[:24]}"
                 created = int(time.time())
-                polisher = _StreamPolisher(docs)
                 emitted: list[str] = []
                 chunks = 0
                 first_chunk_at = None
@@ -1311,6 +1431,9 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                             model=req.model,
                             scene=scene,
                             docs=docs,
+                            use_kb=req.use_kb,
+                            generator=backend,
+                            started_at=t0,
                         )
                     yield _sse({
                         "id": chunk_id,
@@ -1377,7 +1500,8 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                 with _llm_runtime_guard("agent_loop"):
                     text, finish_reason_eff, tool_trace, backend, infer_latency = _agent_loop(
                         model_for_call, messages, tools_defs, tool_choice_eff,
-                        req.temperature, req.max_tokens or 1024, role=agent_role)
+                        req.temperature, req.max_tokens or 1024, role=agent_role,
+                        required_tool="calculate_expression" if math_mode else None)
             if tool_choice_eff == "none":
                 # tool_choice=none 时 llama.cpp 会让裸 <tool_call> 标签漏进 content（排查缺口 6）
                 text = re.sub(r"</?tool_call>", "", text)
@@ -1417,11 +1541,15 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                         )
                 tool_trace, finish_reason_eff = [], "stop"
 
+        # 思考模式关闭（含 tools_mode）时仍要剥方括号形态：小模型会把内部推理写成
+        # 「[think] 用户可能在…」并混进正文，不能漏给用户；尖括号原文保持不动。
+        visible, extracted_reasoning = _extract_thinking(text, square_only=not thinking_requested)
+        if extracted_reasoning:
+            reasoning = extracted_reasoning
         if thinking_requested:
-            visible, extracted_reasoning = _extract_thinking(text)
-            if extracted_reasoning:
-                reasoning = extracted_reasoning
             text = visible or reasoning or "（思考完成，但模型未返回最终答案，请重试）"
+        elif visible:
+            text = visible
         text = _polish(text, docs)
         # 外部模型空答案必须显式失败，不能包装成 200。
         #
@@ -1492,6 +1620,7 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                 use_kb=req.use_kb,
                 # 记录原始生成后端，命中时据此还原 answer_generator，不再冒充 local。
                 generator=backend,
+                started_at=t0,
             )
 
         if req.stream:
@@ -1555,7 +1684,8 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
                 result["lanlink"]["reasoning"] = reasoning
         return JSONResponse(result, headers=resp_headers)
     finally:
-        LLM.end_text_request()
+        if text_request_begun:
+            LLM.end_text_request()
 
 
 @app.get("/v1/models")
@@ -1699,7 +1829,13 @@ def cache_invalidate(request: Request, body: dict = None):
     body = body or {}
     role = body.get("role")
     pattern = body.get("pattern")
-    deleted = CACHE.invalidate(role=role, pattern=pattern)
+    try:
+        deleted = CACHE.invalidate(role=role, pattern=pattern)
+    except TimeoutError:
+        raise HTTPException(status_code=503, detail={"error": {
+            "message": "缓存写入尚未结束，失效请求稍后重试",
+            "type": "cache_invalidation_busy",
+        }})
     logger.info("[cache] 已失效缓存项: role=%s deleted=%d", role, deleted)
     return {"status": "ok", "deleted_keys": deleted, "role": role}
 
@@ -1827,12 +1963,18 @@ def vision(req: VisionRequest):
     if not img:
         raise HTTPException(status_code=400, detail={"error": {"message": "需要 image_base64 或 image_url"}})
     t0 = time.time()
-    schedule = LLM.schedule_vision()
     model_name = (req.model or LLM.vl_model).strip()
-    if not schedule.get("allow", True):
-        # 显存不足时不强行加载 VL：明确提示 + HTTP 200，避免前端只看到 Network Error/500
-        text = ("当前 GPU 显存不足，视觉模型暂不可用；请关闭其他占用 GPU 的程序后重试，"
-                "或先用文本提问。")
+    if not is_model_allowed(model_name):
+        raise HTTPException(status_code=400, detail={"error": {
+            "message": "该模型在本项目永久禁用", "type": "invalid_request_error"}})
+    schedule = LLM.schedule_vision()
+    if not schedule.get("allow", False):
+        if schedule.get("reason") == "gpu_state_unavailable":
+            text = ("当前无法确认 GPU 状态，视觉模型暂不可用；请检查显卡指标采集服务后重试，"
+                    "或先用文本提问。")
+        else:
+            text = ("当前 GPU 显存不足，视觉模型暂不可用；请关闭其他占用 GPU 的程序后重试，"
+                    "或先用文本提问。")
         result = _completion_shell(model_name, text, "stop",
                                    _usage(req.prompt, text), time.time() - t0, backend="none")
         result["lanlink"].update({

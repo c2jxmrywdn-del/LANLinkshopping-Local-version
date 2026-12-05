@@ -43,7 +43,7 @@
                       :rows="2" :maxlength="INVOICE_DETAIL_MAX" placeholder="按订单商品开具的明细说明" />
         </div>
       </div>
-      <div class="inv-hint">发票需求随订单快照保存，开票信息可在订单详情中查看。</div>
+      <div class="inv-hint">发票需求随订单快照保存，开票信息可在订单详情中查看</div>
     </template>
   </div>
 </template>
@@ -58,9 +58,9 @@ import {
 } from '../../utils/validationRules'
 
 /**
- * 发票需求表单（P1-5）：勾选后展开抬头类型/抬头/税号/内容字段。
+ * 发票需求表单（P1-5）：勾选后展开抬头类型/抬头/税号/内容字段
  * 校验规则与后端 OrderService.applyInvoiceSnapshot 同契约（validationRules.js），
- * 提交校验由父组件调 validateInvoiceRequest，本组件只负责形状与联动。
+ * 提交校验由父组件调 validateInvoiceRequest，本组件只负责形状与联动
  */
 const props = defineProps({
   modelValue: { type: Object, default: null }
@@ -100,7 +100,7 @@ watch(() => inv.contentType, (t) => {
            border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
 .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 /* 图标与文字同一基线：项目没有 Tailwind，原来的 inline-block/mr-1/align-middle 全是无效类，
-   导致图标和文字贴在一起。这里用 flex + gap 显式控制间距，不依赖任何工具类。 */
+   导致图标和文字贴在一起这里用 flex + gap 显式控制间距，不依赖任何工具类 */
 .inv-head-label { display: inline-flex; align-items: center; gap: 6px;
                   font-weight: 600; font-size: 13px; line-height: 1.4;
                   color: var(--ll-ink, #0f172a); white-space: nowrap; }

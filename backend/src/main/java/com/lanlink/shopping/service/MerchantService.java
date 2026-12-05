@@ -245,11 +245,11 @@ public class MerchantService {
         if (messageService != null && userId != null && m.getReviewStatus() != null) {
             if (m.getReviewStatus() == 1) {
                 messageService.send(userId, "merchant", "入驻审核通过",
-                        "恭喜！您的商户入驻申请已通过平台初筛，现在可以进入商户中心发布商品、购买流量推广了。", null);
+                        "恭喜！您的商户入驻申请已通过平台初筛，现在可以进入商户中心发布商品、购买流量推广了", null);
             } else if (m.getReviewStatus() == 2) {
                 messageService.send(userId, "merchant", "入驻审核未通过",
                         "您的商户入驻申请未通过：" + (m.getRejectReason() == null ? "资质材料不符合要求" : m.getRejectReason())
-                                + "。如有疑问请联系平台客服。", null);
+                                + "如有疑问请联系平台客服", null);
             }
         }
         return m;
@@ -633,10 +633,10 @@ public class MerchantService {
         if (messageService != null && m.getUserId() != null) {
             if (reviewStatus == 1) {
                 messageService.send(m.getUserId(), "merchant", "入驻审核通过",
-                        "恭喜！您的商户入驻申请已审核通过，现在可以进入商户中心发布商品、购买流量推广了。", null);
+                        "恭喜！您的商户入驻申请已审核通过，现在可以进入商户中心发布商品、购买流量推广了", null);
             } else {
                 messageService.send(m.getUserId(), "merchant", "入驻审核未通过",
-                        "您的商户入驻申请未通过：" + m.getRejectReason() + "。如有疑问请联系平台客服。", null);
+                        "您的商户入驻申请未通过：" + m.getRejectReason() + "如有疑问请联系平台客服", null);
             }
         }
         return m;

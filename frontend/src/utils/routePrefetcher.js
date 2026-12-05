@@ -2,7 +2,7 @@ import { homeApi } from '../api'
 
 /**
  * 路由分包与关联数据预取器（Route & Data Prefetcher）
- * 支持网络感知（弱网与 Save-Data 省流模式自动跳过）、组件分包加载与关联数据并行预热。
+ * 支持网络感知（弱网与 Save-Data 省流模式自动跳过）、组件分包加载与关联数据并行预热
  */
 
 export const prefetchedComponents = new Set()

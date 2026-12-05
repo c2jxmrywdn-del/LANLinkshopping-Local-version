@@ -67,7 +67,7 @@ public class RefundSchemaInitializer implements ApplicationRunner {
         modifyColumnToText("t_order_rma", "proof_images");
         modifyColumnToText("t_order_rma", "inspection_photos");
 
-        log.info("[refund-schema] 退款模块数据模型与 RMA 逆向物流数据模型初始化检查完成。");
+        log.info("[refund-schema] 退款模块数据模型与 RMA 逆向物流数据模型初始化检查完成");
     }
 
     /** 存量库列扩容为 TEXT（照 :34 try-MODIFY-catch-warn 幂等模式，新库同型 MODIFY 为无操作） */
@@ -125,7 +125,7 @@ public class RefundSchemaInitializer implements ApplicationRunner {
                     "  KEY idx_rma_status (status)" +
                     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='RMA退货退款售后主表'";
             jdbc.execute(sql);
-            log.info("[refund-schema] t_order_rma 表检查/创建成功。");
+            log.info("[refund-schema] t_order_rma 表检查/创建成功");
         } catch (Exception e) {
             log.warn("[refund-schema] 创建 t_order_rma 异常 (可忽略): {}", e.getMessage());
         }

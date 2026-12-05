@@ -252,7 +252,7 @@ public class ProductAutoReviewService {
             if (m == null || m.getUserId() == null) return;
             String title = approved ? "商品自动审核通过" : "商品自动审核未通过";
             String content = approved
-                    ? "商品「" + p.getTitle() + "」已通过自动审核并上架，可正常销售。"
+                    ? "商品「" + p.getTitle() + "」已通过自动审核并上架，可正常销售"
                     : "商品「" + p.getTitle() + "」未通过自动审核：" + (reason == null ? "请修改后重新提交" : reason);
             messageService.send(m.getUserId(), "system", title, content, "prod:" + p.getProdId());
         } catch (Exception e) {

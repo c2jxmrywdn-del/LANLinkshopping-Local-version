@@ -813,7 +813,7 @@ public class LogisticsWaybillService {
                 Order o = orderMapper.selectById(orderNo);
                 if (o != null) {
                     messageService.send(o.getUserId(), "order", "订单已完成",
-                            "您的订单 " + orderNo + " 名下所有包裹均已成功签收，交易完成。", orderNo);
+                            "您的订单 " + orderNo + " 名下所有包裹均已成功签收，交易完成", orderNo);
                 }
             }
         } catch (Exception e) {

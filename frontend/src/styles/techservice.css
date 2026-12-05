@@ -6,7 +6,7 @@
 /* ---------- Hero：对齐 AboutUs「关于我们」的静态垂直浅蓝底 + 静态液态玻璃质感 ----------
    底色改为 AboutUs 同款 5 段垂直渐变（#F2F9FF → #E0F2FE → #BAE6FD → #E0F2FE → #F2F9FF），
    并移除斜向 128deg 流动动画（llGradShift）与两团漂移光斑 blob——
-   斜向渐变+流动在浅蓝大底上会产生被反复反馈的"光栅扫过"观感（AboutUs 同问题，已在其侧修过）。 */
+   斜向渐变+流动在浅蓝大底上会产生被反复反馈的"光栅扫过"观感（AboutUs 同问题，已在其侧修过） */
 .tech-hero {
   position: relative;
   overflow: hidden;
@@ -24,14 +24,14 @@
   box-shadow: 0 26px 70px rgba(30, 110, 184, 0.14);
 }
 /* 漂移光斑已移除：与斜向流动渐变同属"光栅扫过"观感来源（AboutUs 同问题已在其侧修过），
-   静态底色更干净。以下保留原选择器占位以防模板引用 tech-hero-grid::after 时报 orphan。 */
+   静态底色更干净以下保留原选择器占位以防模板引用 tech-hero-grid::after 时报 orphan */
 .tech-hero-grid {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-/* 网格线与径向淡出 mask 收进 ::before：mask 按 CSS 规范会覆盖元素整个子树。
-   光斑层（::after 及原 ::before/::after blob）已随静态底色改造整体移除。 */
+/* 网格线与径向淡出 mask 收进 ::before：mask 按 CSS 规范会覆盖元素整个子树
+   光斑层（::after 及原 ::before/::after blob）已随静态底色改造整体移除 */
 .tech-hero-grid::before {
   content: '';
   position: absolute;
@@ -104,8 +104,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 /* 静态液态玻璃：保留玻璃双层面 + blur/saturate + inset 反光沿，
-   移除 6s 循环扫光（llDaySheen）——静态质感对齐 AboutUs hero 的玻璃用法。
-   玻璃面本身（padding-box 白浊 + border-box 渐变描边 + backdrop-filter）全部保留。 */
+   移除 6s 循环扫光（llDaySheen）——静态质感对齐 AboutUs hero 的玻璃用法
+   玻璃面本身（padding-box 白浊 + border-box 渐变描边 + backdrop-filter）全部保留 */
 .tech-hero-stat::before {
   content: '';
   position: absolute;
@@ -157,7 +157,7 @@
 .tech-btn:hover { transform: translateY(-1px); }
 .tech-btn:active { transform: translateY(0); }
 /* Shimmer 微光扫过：conic-gradient 亮带随 --angle 旋转（需 @property 注册才能插值；
-   不支持的浏览器回落为静态高光，无副作用）。prefers-reduced-motion 下整体关闭。 */
+   不支持的浏览器回落为静态高光，无副作用）prefers-reduced-motion 下整体关闭 */
 @property --angle {
   syntax: '<angle>';
   inherits: false;
@@ -304,7 +304,7 @@
 .tech-bento-card.span-8 { grid-column: span 8; }
 .tech-bento-card.span-12 { grid-column: span 12; }
 /* legacy 类名 dark，实为浅天蓝主推卡（TechService.vue 动态绑定依赖类名，保留不改名）：
-   浅天蓝底 + 深字，与 .tech-hero 同一套对比度基准。 */
+   浅天蓝底 + 深字，与 .tech-hero 同一套对比度基准 */
 .tech-bento-card.dark {
   color: var(--ll-brand-base);
   background: linear-gradient(135deg, #EAF5FE, #D6ECFA);
@@ -531,9 +531,9 @@ html[data-theme='dark'] .tech-logo-pill {
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: none;
 }
-/* 深色模式同步：浅底组件维持浅天蓝底 + 深字（不随主题翻转）。
+/* 深色模式同步：浅底组件维持浅天蓝底 + 深字（不随主题翻转）
    .tech-hero 与 legacy .tech-bento-card.dark 刻意不加入上方的深色覆盖名单，
-   以下固定声明作防御性兜底，避免后续令牌翻转破坏浅底深字基准。 */
+   以下固定声明作防御性兜底，避免后续令牌翻转破坏浅底深字基准 */
 html[data-theme='dark'] .tech-hero,
 html[data-theme='dark'] .tech-bento-card.dark {
   color: var(--ll-brand-base);

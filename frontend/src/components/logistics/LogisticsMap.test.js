@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// AMap 与凭据服务全部 mock：组件在 jsdom 内真实编译挂载，验证双态路由与降级链路。
-// 组件内 mapConfig 有模块级缓存，先 resetModules 再动态 import 以隔离各用例。
+// AMap 与凭据服务全部 mock：组件在 jsdom 内真实编译挂载，验证双态路由与降级链路
+// 组件内 mapConfig 有模块级缓存，先 resetModules 再动态 import 以隔离各用例
 // 凭据请求已收口到封装层 logisticsApi.mapConfig（原直连 api/request）
 vi.mock('../../api', () => ({ logisticsApi: { mapConfig: vi.fn() } }))
 vi.mock('@amap/amap-jsapi-loader', () => ({ default: { load: vi.fn(), reset: vi.fn() } }))
@@ -42,8 +42,8 @@ const CITY_TRACES = [
   { traceId: 2, traceTime: '2026-11-06T10:30:00', location: '南昌分拨中心', city: '南昌', status: 'in_transit', isAbnormal: 0 }
 ]
 
-// FakeAMap：记录 add 的覆盖物，Polyline/Marker 构造参数可断言。
-// 注意：AMap 的 Polyline/Marker 以 new 调用，vitest 4 的箭头函数 mock 不可构造，须用普通函数。
+// FakeAMap：记录 add 的覆盖物，Polyline/Marker 构造参数可断言
+// 注意：AMap 的 Polyline/Marker 以 new 调用，vitest 4 的箭头函数 mock 不可构造，须用普通函数
 let lastFakeMap = null
 let ctorCalls = { polyline: [], marker: [] }
 function installFakeAMap() {

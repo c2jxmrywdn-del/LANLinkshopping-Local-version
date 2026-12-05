@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 KIND_TEXT = "text"
 KIND_VL = "vl"
+FORBIDDEN_MODEL_MARKERS = ("qwen3.5", "qwen3-5", "qwen3_5")
 
 
 def _text(value) -> str:
@@ -44,6 +45,11 @@ def _float_env(name: str, default: float) -> float:
         return float(os.environ.get(name, "") or default)
     except (TypeError, ValueError):
         return default
+
+
+def is_model_allowed(model: str | None) -> bool:
+    name = _text(model).strip().lower()
+    return not any(marker in name for marker in FORBIDDEN_MODEL_MARKERS)
 
 
 def model_kind(model: str) -> str:
@@ -120,6 +126,8 @@ class ModelManager:
             else:
                 continue
             if not mid:
+                continue
+            if not is_model_allowed(mid):
                 continue
             kind = model_kind(mid)
             if isinstance(arch, dict):

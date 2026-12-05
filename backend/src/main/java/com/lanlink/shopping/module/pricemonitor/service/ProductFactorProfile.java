@@ -62,7 +62,10 @@ public final class ProductFactorProfile {
             "机械", "机械装备", "化工", "石化", "纺织", "包装", "印刷", "新能源",
             "钢铁", "钢铁冶金", "汽车", "汽车及零部件", "物流", "物流仓储",
             "食品", "食品饮料", "医药", "医药医疗", "环保", "环保水务", "农业",
-            "家居", "家居家装", "工业", "制造业", "行业", "产业");
+            "家居", "家居家装", "工业", "制造业", "行业", "产业",
+            // 下游需求侧大类：命中只说明「下游景气」，不等于本商品行情。
+            // 实测污染：「二手房交易活跃」「房地产市场出现积极变化」被当成螺纹钢的直接证据。
+            "房地产", "基建", "工地", "施工", "工程", "制造业景气", "下游需求");
 
     /**
      * 允许作为「具体品类」参与强相关的两字词白名单。
@@ -92,14 +95,18 @@ public final class ProductFactorProfile {
 
         Map<String, List<String>> kw = new LinkedHashMap<>();
         kw.put("building", List.of("建材", "钢材", "水泥", "螺纹钢", "基建", "房地产", "工地",
-                "错峰生产", "环保督察", "管材", "混凝土"));
+                "错峰生产", "环保督察", "管材", "混凝土", "钢格板", "脚手架", "商砼", "砂石",
+                "废钢", "钢筋", "盘螺", "线材"));
         kw.put("textile", List.of("纺织", "坯布", "纱线", "涤纶", "棉", "面料", "织造", "补库"));
         kw.put("chemical", List.of("化工", "纯碱", "树脂", "塑料", "原油", "油价", "液压油",
-                "润滑油", "基础化工"));
+                "润滑油", "基础化工", "碳酸钠", "烧碱", "硫酸", "甲醇", "乙烯", "丙烯",
+                "PTA", "乙二醇", "涂料", "油墨"));
         kw.put("electronics", List.of("电子", "元器件", "芯片", "面板", "MLCC", "电阻", "连接器",
-                "交期", "消费电子", "工控"));
+                "交期", "消费电子", "工控", "液晶面板", "显示面板", "OLED", "LCD", "PCB",
+                "电路板", "电容", "电感", "晶圆", "封装"));
         kw.put("steel", List.of("钢铁", "钢材", "钢坯", "铁矿石", "冶炼", "热轧", "冷轧", "螺纹钢",
-                "高炉", "焦炭"));
+                "高炉", "焦炭", "钢格板", "废钢", "废钢铁", "钢制车轮", "无缝管", "焊管",
+                "镀锌", "彩涂", "硅钢", "特钢", "合金钢"));
         kw.put("machinery", List.of("机械", "装备", "机床", "工程机械", "零部件", "液压件", "轴承",
                 "齿轮", "泵阀", "排产"));
         kw.put("energy", List.of("电力", "能源", "用电", "电价", "发电", "电网", "高耗能"));
@@ -293,11 +300,12 @@ public final class ProductFactorProfile {
         String lower = text.toLowerCase(Locale.ROOT);
         // 商品自身关键词：必须命中「具体品类/型号」，不能只命中行业大类词
         if (hitsAny(lower, specificProductKeywords())) return 3.0;
-        // 同行业：排除「建筑/能源/电子」等过宽词；且必须是标题命中，或正文命中 ≥2 个不同品类词。
-        // 只靠正文顺带提一句「钢材」的欧盟汽车排放稿，不算钢材/水泥商品的行业证据。
+        // 同行业：必须标题命中「本行业的细分品类词」（螺纹钢/水泥/涤纶…）。
+        // 历史缺陷：正文命中 ≥2 个行业词也判 2.0，于是「二手房交易活跃」「工业机器人产量增长」
+        // 这类只提到「房地产/基建/制造业」的稿件被当成钢材商品的行业证据。
+        // 行业大类词（房地产/基建/制造业）只保留在弱信号层，不进 2.0。
         String titleLower = (n.getTitle() == null ? "" : n.getTitle()).toLowerCase(Locale.ROOT);
         if (hitsAny(titleLower, specificIndustryKeywords())) return 2.0;
-        if (countHits(lower, specificIndustryKeywords()) >= 2) return 2.0;
         if (hitsOtherIndustry(lower)) return 0.4;
         return 1.0;
     }
@@ -333,6 +341,9 @@ public final class ProductFactorProfile {
     private static boolean isStrongTerm(String term) {
         if (term == null || term.isEmpty()) return false;
         if (BROAD_INDUSTRY_TERMS.contains(term)) return false;
+        // 与入库闸门共用同一份「描述性碎片」黑名单：商品标题切词会产生「定尺」「袋装」
+        // 「工业级」这类形容词，它们不是品类，命中只会把无关稿件抬成 3.0 强相关。
+        if (ProductCatalogTerms.isDescriptiveFragment(term)) return false;
         if (term.length() >= 3) return true;
         return STRONG_TWO_CHAR.contains(term);
     }

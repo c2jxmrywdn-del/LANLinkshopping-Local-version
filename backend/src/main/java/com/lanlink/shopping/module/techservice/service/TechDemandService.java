@@ -85,8 +85,56 @@ public class TechDemandService {
 
         eventPublisher.publishEvent(new TechSideEffectEvent(userId, "技术需求已发布",
                 "需求「" + demand.getTitle() + "」已进入匹配队列，陪跑项目 " + project.getProjectNo()
-                        + " 已创建，技术经纪人将在 1 个工作日内联系您。", demand.getDemandNo()));
+                        + " 已创建，技术经纪人将在 1 个工作日内联系您", demand.getDemandNo()));
         return demand;
+    }
+
+    /**
+     * 技术经纪人抢单（技术服务板块）。
+     *
+     * <p>与产线工单是两条独立链路：这里只允许技术经纪人（或运营兜底）接手
+     * 「匹配中」的技术需求，把需求转入对接中，并记录接单人。
+     * 并发安全用带状态条件的 UPDATE 做 CAS：影响 0 行 = 已被别人抢走。
+     */
+    @Transactional
+    public TechDemand claimAsBroker(Long demandId, Long brokerUserId, String brokerName) {
+        TechDemand demand = demandMapper.selectById(demandId);
+        if (demand == null) {
+            throw new BusinessException(404, "需求不存在");
+        }
+        if (!"MATCHING".equals(demand.getStatus())) {
+            throw new BusinessException(409, "该需求已进入对接，无法抢单");
+        }
+        if (demand.getBrokerUserId() != null) {
+            throw new BusinessException(409, "该需求已被其他技术经纪人接下");
+        }
+        if (demand.getUserId() != null && demand.getUserId().equals(brokerUserId)) {
+            throw new BusinessException(403, "不能接自己发布的需求");
+        }
+        TechDemand patch = new TechDemand();
+        patch.setBrokerUserId(brokerUserId);
+        patch.setBrokerName(brokerName);
+        patch.setClaimedAt(java.time.LocalDateTime.now());
+        patch.setStatus("IN_PROGRESS");
+        int updated = demandMapper.update(patch,
+                Wrappers.<TechDemand>lambdaUpdate()
+                        .eq(TechDemand::getDemandId, demandId)
+                        .eq(TechDemand::getStatus, "MATCHING")
+                        .isNull(TechDemand::getBrokerUserId));
+        if (updated == 0) {
+            throw new BusinessException(409, "手慢了，该需求已被其他经纪人接单");
+        }
+        if (demand.getUserId() != null) {
+            try {
+                eventPublisher.publishEvent(new TechSideEffectEvent(demand.getUserId(),
+                        "需求已被接单",
+                        "您的技术需求「" + demand.getTitle() + "」已由 " + brokerName + " 接单，将尽快与您对接",
+                        demand.getDemandNo()));
+            } catch (RuntimeException ignored) {
+                // 通知失败不影响抢单结果
+            }
+        }
+        return demandMapper.selectById(demandId);
     }
 
     public List<TechDemand> myDemands(Long userId) {

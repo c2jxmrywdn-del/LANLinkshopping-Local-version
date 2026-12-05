@@ -5,8 +5,8 @@
       <div class="hero-glow"></div>
       <div class="hero-copy">
         <span class="eyebrow">MARKET INTELLIGENCE · 价格情报台</span>
-        <h1>看懂价格背后的<em>风向。</em></h1>
-        <p>追踪商品价格与行业基准，结合实时市场资讯与 AI 分析，回答“为什么涨跌、起因、经过、结果”。</p>
+        <h1>看懂价格背后的<em>风向</em></h1>
+        <p>追踪商品价格与行业基准，结合实时市场资讯与 AI 分析，回答“为什么涨跌、起因、经过、结果”</p>
         <div class="hero-actions">
           <span class="live-pill"><i class="pulse"></i>实时 · {{ lastRefresh }}</span>
           <a-button size="small" :loading="loadingAll" @click="refreshAll">刷新数据</a-button>
@@ -146,7 +146,7 @@
               </div>
               <p v-if="ai.notice" class="notice">{{ ai.notice }}</p>
             </template>
-            <div v-else class="empty-soft">选择商品后点击“重新分析”，生成价格驱动与建议。</div>
+            <div v-else class="empty-soft">选择商品后点击“重新分析”，生成价格驱动与建议</div>
           </MagicCard>
 
           <!-- 因果问答 -->
@@ -181,7 +181,7 @@
                 <i v-for="(e, i) in askResult.evidence" :key="i">{{ e }}</i>
               </div>
             </div>
-            <div v-else class="empty-soft">向 AI 提问，获得结构化的因果解释与后续判断。</div>
+            <div v-else class="empty-soft">向 AI 提问，获得结构化的因果解释与后续判断</div>
           </section>
         </div>
 
@@ -211,7 +211,7 @@
               <a-button type="link" size="small" danger @click="cancelAlert(a.id)">取消</a-button>
             </div>
           </div>
-          <div v-else class="empty-soft">尚未设置预警；价格触发后会通过站内消息通知你。</div>
+          <div v-else class="empty-soft">尚未设置预警；价格触发后会通过站内消息通知你</div>
         </section>
       </main>
 
@@ -343,7 +343,7 @@ watch(days, () => { loadTrend() })
 const newsSegOptions = computed(() => newsCategories.map(c => ({ value: c.key, label: c.label })))
 
 const selected = computed(() => products.value.find(p => p.prodId === selectedId.value) || null)
-/** 快讯和侧栏只保留会影响当前监控商品的资讯。 */
+/** 快讯和侧栏只保留会影响当前监控商品的资讯 */
 const relevantNews = computed(() => (news.value || []).filter((story) =>
   storyAffectsProduct(story, selected.value, trend.value)))
 /** 快照覆盖计数（监控列表头部徽标）：已分析 N/监控商品总数 */

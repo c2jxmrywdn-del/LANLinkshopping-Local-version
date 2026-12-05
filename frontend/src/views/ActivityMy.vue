@@ -2,8 +2,8 @@
   <div class="my-page">
     <header class="my-hero">
       <div>
-        <h1>我的券包<span class="my-dot">。</span></h1>
-        <p>我的券包与活动激励，像卡包一样一目了然。</p>
+        <h1>我的券包<span class="my-dot"></span></h1>
+        <p>我的券包与活动激励，像卡包一样一目了然</p>
       </div>
       <button type="button" class="my-pill" @click="$router.push('/activity')">去领券</button>
     </header>

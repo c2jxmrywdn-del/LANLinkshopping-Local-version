@@ -3,7 +3,7 @@
     <div class="jp-head">
       <div>
         <div class="jp-title">我的加入申请</div>
-        <div class="jp-sub">求职与渠道合作申请的处理进度，结果会同步到站内消息。</div>
+        <div class="jp-sub">求职与渠道合作申请的处理进度，结果会同步到站内消息</div>
       </div>
       <div class="jp-actions">
         <a-button size="small" :loading="loading" @click="load">刷新</a-button>

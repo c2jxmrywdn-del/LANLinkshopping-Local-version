@@ -16,7 +16,7 @@ class TechAnswerBoundaryTest {
     @Test
     void flagsAnswerClaimingPlatformIssuesAppraisalConclusion() {
         // 2026-11-04 容器实测到的真实越界回答，必须被拦下
-        String observed = "根据现有资料，平台可以提供科技成果评价报告。平台仅以详情页为准。";
+        String observed = "根据现有资料，平台可以提供科技成果评价报告平台仅以详情页为准";
         Optional<String> violation = TechAnswerBoundary.violationOf(observed);
         assertTrue(violation.isPresent(), "把「出具评价结论」说成平台能力，正是必须禁止的越界表述");
     }
@@ -29,15 +29,15 @@ class TechAnswerBoundaryTest {
 
     @Test
     void allowsCompliantAnswerThatAttributesConclusionsToInstitutions() {
-        String ok = "科技成果评价报告由具备能力的第三方机构出具，平台只做材料组织与流程跟踪。"
-                + "专利代理需由持牌代理机构承办，平台不代办。";
+        String ok = "科技成果评价报告由具备能力的第三方机构出具，平台只做材料组织与流程跟踪"
+                + "专利代理需由持牌代理机构承办，平台不代办";
         assertTrue(TechAnswerBoundary.violationOf(ok).isEmpty(),
                 "合规答案不能被误伤，否则这道闸会把有用回答全打掉");
     }
 
     @Test
     void allowsAnswerThatOnlyDescribesScreeningAsNonConclusion() {
-        String ok = "平台提供 AI 快筛，结果不构成评估结论，仅供参考。";
+        String ok = "平台提供 AI 快筛，结果不构成评估结论，仅供参考";
         assertTrue(TechAnswerBoundary.violationOf(ok).isEmpty());
     }
 

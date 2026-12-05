@@ -76,7 +76,7 @@ public class JoinApplicationService {
 
         String label = TYPE_JOB.equals(type) ? "求职申请" : "合作申请";
         messageService.send(userId, "system", label + "已提交",
-                "您的申请已提交，平台将在 3 个工作日内完成审核。",
+                "您的申请已提交，平台将在 3 个工作日内完成审核",
                 String.valueOf(app.getId()));
         log.info("[join] 新申请 id={}, userId={}, type={}", app.getId(), userId, type);
         return app;
@@ -125,8 +125,8 @@ public class JoinApplicationService {
         messageService.send(app.getUserId(), "system",
                 approved ? label + "已通过" : label + "未通过",
                 approved
-                        ? "您的申请已通过审核，我们会尽快与您联系。" + (note.isEmpty() ? "" : " 备注：" + note)
-                        : "您的申请未通过审核。原因：" + note,
+                        ? "您的申请已通过审核，我们会尽快与您联系" + (note.isEmpty() ? "" : " 备注：" + note)
+                        : "您的申请未通过审核原因：" + note,
                 String.valueOf(app.getId()));
         log.info("[join] 审核完成 id={}, approved={}, adminUserId={}", id, approved, adminUserId);
         return app;

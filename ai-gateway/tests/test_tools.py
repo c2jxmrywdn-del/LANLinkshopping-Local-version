@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -44,7 +45,8 @@ NOISE_HTML = """
 class ToolsRegistryTest(unittest.TestCase):
     def test_tool_defs_complete(self):
         names = {d["function"]["name"] for d in tools.TOOL_DEFS}
-        builtin_names = {"web_search", "fetch_page", "context7_docs", "think"}
+        builtin_names = {"web_search", "fetch_page", "context7_docs", "think",
+                         "calculate_expression"}
         self.assertTrue(builtin_names.issubset(names))
         mall_names = {
             "lanlink_search_products",
@@ -59,7 +61,7 @@ class ToolsRegistryTest(unittest.TestCase):
             "lanlink_monitor_delivery_sla",
         }
         self.assertTrue(mall_names.issubset(names))
-        self.assertEqual(len(names), 14)
+        self.assertEqual(len(names), 15)
         for d in tools.TOOL_DEFS:
             self.assertEqual(d["type"], "function")
             self.assertIn("parameters", d["function"])
@@ -73,6 +75,73 @@ class ToolsRegistryTest(unittest.TestCase):
         out = tools.execute_tool("think", "{not json")
         self.assertFalse(out["ok"])
         self.assertIn("JSON", out["error"])
+
+    def test_registered_tool_schemas_are_valid_and_closed(self):
+        from jsonschema import Draft202012Validator
+
+        for definition in tools.TOOL_DEFS + tools.local_tool_defs():
+            schema = definition["function"]["parameters"]
+            Draft202012Validator.check_schema(schema)
+            if schema.get("type") == "object":
+                self.assertIs(schema.get("additionalProperties"), False,
+                              definition["function"]["name"])
+
+    def test_context7_schema_accepts_executor_max_chars(self):
+        with patch.object(tools, "context7_docs", return_value={"ok": True}) as docs:
+            out = tools.execute_tool("context7_docs", {"library": "fastapi", "max_chars": 4000})
+        self.assertTrue(out["ok"])
+        docs.assert_called_once_with("fastapi", "", 4000)
+
+    def test_schema_errors_do_not_echo_invalid_values(self):
+        with patch.object(tools, "forward_to_backend") as forward:
+            out = tools.execute_tool("lanlink_search_knowledge", json.dumps({
+                "query": "退货", "topK": "sensitive-token"}))
+        self.assertFalse(out["ok"])
+        self.assertNotIn("sensitive-token", json.dumps(out, ensure_ascii=False))
+        forward.assert_not_called()
+
+    def test_execute_tool_rejects_missing_required_before_dispatch(self):
+        with patch.object(tools, "forward_to_backend") as forward:
+            out = tools.execute_tool("lanlink_search_products", "{}")
+        self.assertFalse(out["ok"])
+        self.assertIn("Schema", out["error"])
+        forward.assert_not_called()
+
+    def test_execute_tool_rejects_wrong_type_enum_and_unknown_field(self):
+        cases = [
+            {"query": "退货", "topK": "five"},
+            {"query": "退货", "scope": "unknown"},
+            {"query": "退货", "admin": True},
+        ]
+        for args in cases:
+            with self.subTest(args=args), patch.object(tools, "forward_to_backend") as forward:
+                out = tools.execute_tool("lanlink_search_knowledge", json.dumps(args))
+            self.assertFalse(out["ok"])
+            self.assertIn("Schema", out["error"])
+            forward.assert_not_called()
+
+    def test_safe_calculator_evaluates_decimal_expression(self):
+        out = tools.calculate_expression("(120 * 36.5) * 0.95")
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["result"], "4161.000")
+
+    def test_safe_calculator_preserves_long_decimal_literals(self):
+        out = tools.calculate_expression("0.1234567890123456789012345678 + 0")
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["result"], "0.1234567890123456789012345678")
+
+    def test_safe_calculator_rejects_code_and_resource_abuse(self):
+        for expression in ("__import__('os').system('echo x')", "2 ** 1000000",
+                           "1 / 0", "[1, 2, 3]", "unknown + 1"):
+            with self.subTest(expression=expression):
+                out = tools.calculate_expression(expression)
+                self.assertFalse(out["ok"])
+
+    def test_calculator_tool_schema_and_executor_align(self):
+        with patch.object(tools, "calculate_expression", return_value={"ok": True}) as calc:
+            out = tools.execute_tool("calculate_expression", {"expression": "17 * 23 + 19"})
+        self.assertTrue(out["ok"])
+        calc.assert_called_once_with("17 * 23 + 19")
 
     def test_think_modes(self):
         for mode in ("cot", "reflection", "multipath"):
@@ -226,11 +295,213 @@ class ToolsRegistryTest(unittest.TestCase):
             self.assertLessEqual(len(out2["content"]), 400)
 
 
+class ToolRegistryConcurrencyTest(unittest.TestCase):
+    def setUp(self):
+        self._handlers = dict(tools.LOCAL_HANDLERS)
+        self._defs = list(tools.LOCAL_TOOL_DEFS)
+        self._validators = dict(tools._TOOL_VALIDATORS)
+        self._names = set(tools._TOOL_NAMES)
+        self._mcp_names = set(tools.MCP_TOOL_NAMES)
+
+    def tearDown(self):
+        with tools._REGISTRY_LOCK:
+            tools.LOCAL_HANDLERS.clear()
+            tools.LOCAL_HANDLERS.update(self._handlers)
+            tools.LOCAL_TOOL_DEFS[:] = self._defs
+            tools._TOOL_VALIDATORS.clear()
+            tools._TOOL_VALIDATORS.update(self._validators)
+            tools._TOOL_NAMES.clear()
+            tools._TOOL_NAMES.update(self._names)
+            tools.MCP_TOOL_NAMES.clear()
+            tools.MCP_TOOL_NAMES.update(self._mcp_names)
+
+    def test_mcp_registration_is_atomic_with_role_guard(self):
+        name = "mcp_atomic_register"
+        definition = {"type": "function", "function": {
+            "name": name, "parameters": {"type": "object", "properties": {}}}}
+        original_prepare = tools._prepare_tool_definition
+        prepared = threading.Event()
+        release = threading.Event()
+        checked = threading.Event()
+        result = {}
+
+        def paused_prepare(value):
+            original_prepare(value)
+            prepared.set()
+            if not release.wait(2):
+                raise TimeoutError("test registration release timed out")
+
+        def register():
+            tools.register_mcp_local_tool(definition, lambda args: {"ok": True})
+
+        def check():
+            result["allowed"] = tools.is_tool_allowed_for_role(name, "support")
+            checked.set()
+
+        with patch.object(tools, "_prepare_tool_definition", side_effect=paused_prepare):
+            register_thread = threading.Thread(target=register)
+            register_thread.start()
+            self.assertTrue(prepared.wait(2))
+            check_thread = threading.Thread(target=check)
+            check_thread.start()
+            completed_while_paused = checked.wait(0.2)
+            release.set()
+            register_thread.join(3)
+            check_thread.join(3)
+
+        self.assertFalse(completed_while_paused, "MCP 角色门禁不应看到半注册状态")
+        self.assertFalse(result["allowed"])
+
+    def test_reregistration_cannot_pair_new_schema_with_old_handler(self):
+        name = "eval_atomic_register"
+        original_prepare = tools._prepare_tool_definition
+
+        def definition(field):
+            return {"type": "function", "function": {
+                "name": name, "parameters": {
+                    "type": "object", "properties": {field: {"type": "integer"}},
+                    "required": [field]}}}
+
+        tools.register_local_tool(
+            definition("old"), lambda args: tools._mk_result(True, handler="old"))
+        prepared = threading.Event()
+        release = threading.Event()
+        result_ready = threading.Event()
+        result = {}
+
+        def paused_prepare(value):
+            original_prepare(value)
+            prepared.set()
+            if not release.wait(2):
+                raise TimeoutError("test registration release timed out")
+
+        def register():
+            tools.register_local_tool(
+                definition("new"), lambda args: tools._mk_result(True, handler="new"))
+
+        def execute():
+            result.update(tools.execute_tool(name, {"new": 1}))
+            result_ready.set()
+
+        with patch.object(tools, "_prepare_tool_definition", side_effect=paused_prepare):
+            register_thread = threading.Thread(target=register)
+            register_thread.start()
+            self.assertTrue(prepared.wait(2))
+            execute_thread = threading.Thread(target=execute)
+            execute_thread.start()
+            completed_while_paused = result_ready.wait(0.2)
+            release.set()
+            register_thread.join(3)
+            execute_thread.join(3)
+
+        self.assertFalse(completed_while_paused, "注册未完成时不应出现新 schema + 旧 handler")
+        self.assertEqual(result.get("handler"), "new")
+
+
 class AgentLoopTest(unittest.TestCase):
     def setUp(self):
         os.environ["LLM_BACKEND"] = "mock"
         gw.LLM.backend_pref = "mock"
         self.client = TestClient(gw.app, headers=AUTH)
+
+    def test_multihop_reading_keeps_full_evidence_set(self):
+        docs = [{"id": str(i), "title": f"文档{i}", "category": "policy",
+                 "content": f"规则{i}"} for i in range(6)]
+        with patch.object(gw.KB, "search", return_value=docs), \
+                patch.object(gw, "_rerank", return_value=docs) as rerank, \
+                patch.object(gw.LLM, "chat", return_value=("当前退货期限是30天。", "fake", 0.1)):
+            response = self.client.post("/v1/chat/completions", headers={
+                **AUTH, "Cache-Control": "no-cache"}, json={
+                "model": "qwen2.5-7b", "use_kb": True,
+                "messages": [{"role": "user", "content": "旧规则和新规则冲突时，当前退货期限是多少？"}],
+            })
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(rerank.call_args.kwargs["keep"], 6)
+
+    def test_math_question_detection_is_conservative(self):
+        self.assertTrue(gw._is_math_question("计算 17 × 23 + 19"))
+        self.assertTrue(gw._is_math_question("满1000减120，3件单价420，最终应付多少"))
+        self.assertFalse(gw._is_math_question("商品ID 42的库存是多少"))
+        self.assertFalse(gw._is_math_question("计算商品 1 买 500 件的价格"))
+        self.assertFalse(gw._is_math_question("X200 商品的库存是多少"))
+        self.assertFalse(gw._is_math_question("查询 2026-11-27 的订单"))
+        self.assertFalse(gw._is_math_question("查询 SKU-2026-11-27 的含税单价是多少"))
+        self.assertFalse(gw._is_math_question("订单 2026-11-27 总金额是多少"))
+        self.assertTrue(gw._is_math_question("计算商品 1 和 2 的平均价格"))
+        self.assertTrue(gw._is_math_question("计算 17 - 23"))
+        self.assertFalse(gw._is_math_question("你好"))
+
+    def test_math_request_auto_injects_required_calculator(self):
+        captured = {}
+
+        def fake_agent_loop(model, messages, tools_defs, tool_choice, temperature,
+                            max_tokens, role="buyer", required_tool=None):
+            captured.update(tools=tools_defs, choice=tool_choice, required=required_tool)
+            return "410", "stop", [{"tool": "calculate_expression", "ok": True}], "fake", 0.1
+
+        with patch.object(gw, "_agent_loop", side_effect=fake_agent_loop):
+            response = self.client.post("/v1/chat/completions", json={
+                "model": "qwen2.5-7b", "use_kb": False,
+                "messages": [{"role": "user", "content": "计算 17 × 23 + 19"}],
+            })
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(captured["choice"], "required")
+        self.assertEqual(captured["required"], "calculate_expression")
+        self.assertEqual([d["function"]["name"] for d in captured["tools"]],
+                         ["calculate_expression"])
+
+    def test_required_calculator_repairs_missing_first_call(self):
+        responses = iter([
+            ({"role": "assistant", "content": "410"}, "stop", "fake", 0.01),
+            ({"role": "assistant", "content": "", "tool_calls": [{
+                "id": "calc", "type": "function", "function": {
+                    "name": "calculate_expression", "arguments": '{"expression":"17*23+19"}'}}]},
+             "tool_calls", "fake", 0.01),
+            ({"role": "assistant", "content": "410"}, "stop", "fake", 0.01),
+        ])
+        executed = []
+
+        def fake_execute(name, raw, summarize=None):
+            executed.append((name, raw))
+            return {"ok": True, "tool": name, "result": "410", "elapsedMs": 1}
+
+        with patch.object(gw.LLM, "chat_raw", side_effect=lambda *a, **kw: next(responses)), \
+                patch.object(gw.TOOLBOX, "execute_tool", side_effect=fake_execute):
+            text, finish, trace, backend, _ = gw._agent_loop(
+                "qwen2.5-7b", [{"role": "user", "content": "计算 17 × 23 + 19"}],
+                [gw._CALCULATOR_TOOL_DEF], "required", 0.0, 128,
+                required_tool="calculate_expression")
+        self.assertEqual(text, "410")
+        self.assertEqual(finish, "stop")
+        self.assertEqual(len(executed), 1)
+        self.assertEqual(trace[0]["tool"], "calculate_expression")
+
+    def test_schema_error_is_fed_back_with_tool_schema(self):
+        seen = []
+        responses = iter([
+            ({"role": "assistant", "content": "", "tool_calls": [{
+                "id": "bad", "type": "function", "function": {
+                    "name": "web_search", "arguments": "{}"}}]}, "tool_calls", "fake", 0.01),
+            ({"role": "assistant", "content": "需要搜索关键词"}, "stop", "fake", 0.01),
+        ])
+
+        def fake_chat_raw(messages, **kwargs):
+            seen.append([dict(m) for m in messages])
+            return next(responses)
+
+        tool_def = next(d for d in gw.TOOLBOX.TOOL_DEFS
+                        if d["function"]["name"] == "web_search")
+        with patch.object(gw.LLM, "chat_raw", side_effect=fake_chat_raw), \
+                patch.object(gw.TOOLBOX, "execute_tool", return_value={
+                    "ok": False, "validation_errors": ["query: required"]}):
+            text, _, trace, _, _ = gw._agent_loop(
+                "qwen2.5-7b", [{"role": "user", "content": "搜索"}],
+                [tool_def], "required", 0.0, 128)
+        tool_content = next(m["content"] for m in seen[1] if m.get("role") == "tool")
+        self.assertIn("repair_schema", tool_content)
+        self.assertIn("required", tool_content)
+        self.assertEqual(trace[0]["repair_attempts"], 0)
+        self.assertEqual(text, "需要搜索关键词")
 
     def test_auto_route_executes_tool_and_fuses_context(self):
         """模型第一轮自主发起 web_search，结果回灌后第二轮给出最终回答（上下文融合）。"""
@@ -278,6 +549,8 @@ class AgentLoopTest(unittest.TestCase):
                           tools=None, tool_choice=None):
             return {"role": "assistant", "content": "直接回答，不需要工具。"}, "stop", "fake", 0.01
 
+        gw.LLM.last_route = {"fallback": "heuristic", "fallback_trace": [
+            {"tool": "lanlink_search_products", "ok": True}]}
         with patch.object(gw.LLM, "chat_raw", side_effect=fake_chat_raw):
             r = self.client.post("/v1/chat/completions", json={
                 "model": "qwen2.5-7b", "use_kb": False, "tools": "auto",
@@ -286,6 +559,7 @@ class AgentLoopTest(unittest.TestCase):
         body = r.json()
         self.assertIn("直接回答", body["choices"][0]["message"]["content"])
         self.assertEqual(body["lanlink"]["tools"]["count"], 0)
+        self.assertEqual(body["lanlink"]["tools"]["trace"], [])
         self.assertEqual(body["choices"][0]["finish_reason"], "stop")
 
     def test_thinking_forced_off_with_tools(self):
@@ -357,6 +631,53 @@ class AgentLoopTest(unittest.TestCase):
             self.assertEqual(body["lanlink"]["tools"]["count"], 2)  # 两轮工具后强制收尾
         finally:
             gw._AGENT_MAX_ITERS = old
+
+
+class LlmRouteIsolationTest(unittest.TestCase):
+    def test_concurrent_requests_keep_their_own_route(self):
+        barrier = threading.Barrier(2)
+        errors = []
+
+        def record(name):
+            gw.LLM._record_route("text", name, name, {"reason": name})
+            barrier.wait(timeout=5)
+            if gw.LLM.last_route.get("requested_model") != name:
+                errors.append(gw.LLM.last_route)
+
+        gw.LLM.last_route = {"requested_model": "main"}
+        threads = [threading.Thread(target=record, args=(name,))
+                   for name in ("request-a", "request-b")]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertEqual(errors, [])
+        self.assertEqual(gw.LLM.last_route["requested_model"], "main")
+
+    def test_ollama_success_replaces_previous_fallback_route(self):
+        for method in ("chat", "chat_raw", "chat_stream"):
+            with self.subTest(method=method):
+                gw.LLM.last_route = {
+                    "fallback": "heuristic",
+                    "fallback_trace": [{"tool": "stale_tool", "ok": True}],
+                }
+                with patch.object(gw.LLM, "backend_pref", "ollama"), \
+                     patch.object(gw.LLM.ollama, "available", return_value=True), \
+                     patch.object(gw.LLM.ollama, "chat", return_value="ok"), \
+                     patch.object(gw.LLM.ollama, "chat_raw", return_value=(
+                         {"role": "assistant", "content": "ok"}, "stop")):
+                    if method == "chat":
+                        gw.LLM.chat([{"role": "user", "content": "hi"}], model="requested")
+                    elif method == "chat_raw":
+                        gw.LLM.chat_raw([{"role": "user", "content": "hi"}], model="requested")
+                    else:
+                        stream = gw.LLM.chat_stream(
+                            [{"role": "user", "content": "hi"}], model="requested")
+                        stream.close()
+                route = gw.LLM.last_route
+                self.assertEqual(route.get("requested_model"), "requested")
+                self.assertEqual(route.get("reason"), "ollama_backend")
+                self.assertNotIn("fallback_trace", route)
 
 
 class RoleBoundaryTest(unittest.TestCase):
@@ -802,7 +1123,10 @@ class LlmBackendUnavailableTest(unittest.TestCase):
         self.assertEqual(r.json()["error"]["type"], "context_overflow")
 
     def test_vision_runtime_error_returns_503(self):
-        with patch.object(gw.LLM, "chat_vision", side_effect=RuntimeError("VL 后端不可用")):
+        schedule = {"mode": "gpu", "model": "qwen2.5-vl",
+                    "reason": "vision_gpu", "allow": True, "vram": {}}
+        with patch.object(gw.LLM, "schedule_vision", return_value=schedule), \
+                patch.object(gw.LLM, "chat_vision", side_effect=RuntimeError("VL 后端不可用")):
             r = self.client.post("/v1/vision", headers=AUTH, json={
                 "model": "qwen2.5-vl", "prompt": "描述图片",
                 "image_base64": "aGVsbG8=", "mime": "image/png",
@@ -972,6 +1296,31 @@ class ToolExecutionRoleGuardTest(unittest.TestCase):
                 "auto", 0.3, 256, role="support")
 
         self.assertEqual(executed, ["lanlink_kb_search"])
+
+    def test_agent_loop_tool_choice_none_ignores_model_tool_calls(self):
+        executed = []
+
+        def fake_chat_raw(messages, temperature=0.3, max_tokens=512, model=None,
+                          tools=None, tool_choice=None, role=None):
+            return ({"role": "assistant", "content": "普通回答",
+                     "tool_calls": [{"id": "c1", "type": "function",
+                                     "function": {"name": "lanlink_kb_search",
+                                                  "arguments": "{\"query\":\"退货\"}"}}]},
+                    "tool_calls", "fake", 0.01)
+
+        with patch.object(gw.LLM, "chat_raw", side_effect=fake_chat_raw) as chat_raw, \
+                patch.object(gw.TOOLBOX, "execute_tool",
+                             side_effect=lambda *a, **kw: executed.append(a) or {"ok": True}), \
+                patch.object(gw, "_AGENT_MAX_ITERS", 1):
+            text, finish, trace, backend, _ = gw._agent_loop(
+                "qwen2.5-7b", [{"role": "user", "content": "退货"}],
+                [{"type": "function", "function": {"name": "lanlink_kb_search"}}],
+                "none", 0.3, 256, role="support")
+
+        self.assertEqual(executed, [], "tool_choice=none 时不应执行任何工具")
+        self.assertEqual(trace, [])
+        self.assertEqual(text, "普通回答")
+        self.assertEqual(chat_raw.call_count, 1)
 
     def test_external_tool_loop_honors_allowed_check(self):
         """外部模型的越界 tool_call 同样必须被 allowed_check 拦下。"""

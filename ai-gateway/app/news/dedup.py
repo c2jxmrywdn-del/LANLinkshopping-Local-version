@@ -122,8 +122,14 @@ class Deduplicator:
         except Exception:
             pass
         members = client.zrange(idx_key, 0, -1)
+        # ZSET 按 score（发布时间）升序返回，前 N 条是**最旧**的条目。
+        # 历史缺陷：直接取 members[:MAX_CANDIDATES_PER_SITE] 等于只比对最旧的一批，
+        # 而新闻转载/重发恰恰集中在最新批次，导致「与最新一条重复」的稿件漏检
+        # （实测同源 20 条同标题时，与最新条目比对只得到 needs_review 而非 near_duplicate）。
+        # 改为取最新的 N 条参与比对。
+        recent = members[-MAX_CANDIDATES_PER_SITE:] if len(members) > MAX_CANDIDATES_PER_SITE else members
         candidates = []
-        for m in members[:MAX_CANDIDATES_PER_SITE]:
+        for m in recent:
             m_str = m.decode() if isinstance(m, bytes) else str(m)
             meta_raw = client.hgetall(KEY_META.format(sha=m_str))
             if not meta_raw:
@@ -132,8 +138,6 @@ class Deduplicator:
                     v.decode() if isinstance(v, bytes) else v
                     for k, v in meta_raw.items()}
             candidates.append({"sha": m_str, **meta})
-        if len(members) > MAX_CANDIDATES_PER_SITE:
-            candidates = candidates[:MAX_CANDIDATES_PER_SITE]
 
         # ---- L3 标题近重（硬拒层）----
         related: list[str] = []

@@ -1,11 +1,11 @@
 /**
- * P1-19 SEO 基线守卫：public/sitemap.xml 与 public/robots.txt 必须与 src/router/index.js 保持一致。
+ * P1-19 SEO 基线守卫：public/sitemap.xml 与 public/robots.txt 必须与 src/router/index.js 保持一致
  * 覆盖面：
  * ① sitemap 每条 <loc> 能被 router 解析到真实路由（不得落到 not-found），且不含私域前缀；
  * ② router 公开静态路由（无 auth/admin、非动态参数、非 redirect）除白名单外必须全部进入 sitemap（防漏收录）；
  * ③ sitemap 路径不得命中 robots.txt 任何 Disallow 前缀（防「收录即被封禁」自相矛盾）；
- * ④ robots.txt 结构校验（Sitemap 指向、私域 Disallow 清单齐全）。
- * 依据路由清单：tasks/membership/credit-term/price-monitor 等在 router 中 meta.auth=true，均属私域。
+ * ④ robots.txt 结构校验（Sitemap 指向、私域 Disallow 清单齐全）
+ * 依据路由清单：tasks/membership/credit-term/price-monitor 等在 router 中 meta.auth=true，均属私域
  */
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'

@@ -63,14 +63,14 @@ public class SupportMediaParseConsumer {
     private static final int DOCUMENT_SUMMARY_CHARS = 500;
 
     private static final String IMAGE_PROMPT = """
-            这是客服会话中访客上传的图片。请用中文简要描述画面内容，并原样提取图中可见的关键文字
-            （订单号、金额、商品名、地址、联系方式等）。只输出描述与文字，不要寒暄或解释。""";
+            这是客服会话中访客上传的图片请用中文简要描述画面内容，并原样提取图中可见的关键文字
+            （订单号、金额、商品名、地址、联系方式等）只输出描述与文字，不要寒暄或解释""";
     private static final String VIDEO_FRAME_PROMPT = """
-            这是访客上传视频中的一帧。请用中文简要描述画面内容，并提取画面中可见的关键文字。
-            只输出描述与文字，不要寒暄或解释。""";
+            这是访客上传视频中的一帧请用中文简要描述画面内容，并提取画面中可见的关键文字
+            只输出描述与文字，不要寒暄或解释""";
     private static final String SCANNED_PDF_PROMPT = """
-            这是一份扫描版 PDF 的一页。请用中文提取本页的核心文字内容（保留关键数字、单号、金额），
-            不要描述版式，不要寒暄或解释。""";
+            这是一份扫描版 PDF 的一页请用中文提取本页的核心文字内容（保留关键数字、单号、金额），
+            不要描述版式，不要寒暄或解释""";
 
     /**
      * OCR 与视觉并发用独立线程池而不是 commonPool：HTTP 调用是阻塞的，长时间占用

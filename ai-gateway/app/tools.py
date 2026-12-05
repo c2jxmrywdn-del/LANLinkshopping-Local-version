@@ -12,17 +12,22 @@
 - 实测结论（2026-10-27 排查）：DuckDuckGo 全系被墙不可用；Bing 容器内 200 可解析；
   Context7 MCP（mcp.context7.com/mcp）免 key 全链路可用；百度为备用引擎。
 """
+import ast
 import html
 import ipaddress
 import json
 import logging
+import operator
 import os
 import re
 import socket
+import threading
 import time
+from decimal import Decimal, DecimalException, localcontext
 from urllib.parse import quote, urljoin, urlparse
 
 import httpx
+from jsonschema import Draft202012Validator
 
 logger = logging.getLogger("lanlink.ai-gateway")
 
@@ -224,6 +229,7 @@ ROLE_TOOL_MAP = {
         "web_search",
         "fetch_page",
         "think",
+        "calculate_expression",
         # 资讯结构化抓取（/v1/news/extract 同名门禁）：出站抓取过 robots+SSRF 守卫，
         # 网关侧不落任何库，仅返回结构化正文与判重结论。
         "news_extract",
@@ -233,12 +239,14 @@ ROLE_TOOL_MAP = {
         "lanlink_approve_procurement_flow",
         "lanlink_query_knowledge",
         "think",
+        "calculate_expression",
     },
     "fulfillment": {
         "lanlink_track_logistics",
         "lanlink_monitor_delivery_sla",
         "lanlink_query_knowledge",
         "think",
+        "calculate_expression",
     },
     # 客服角色只读：客服只负责查商品/报价/知识/物流并解释，任何写操作
     # （建草稿、财务审批、SLA 干预）都必须留在后台人工流程；
@@ -249,6 +257,7 @@ ROLE_TOOL_MAP = {
         "lanlink_calculate_quotation",
         "lanlink_query_knowledge",
         "lanlink_track_logistics",
+        "calculate_expression",
     },
     # 平台内部服务账号（Java 后端自己的 AI 调用：客服 MCP 编排、知识库
     # `chatViaGatewayTools`、媒体感知、TTS 等）。这些链路只需要「查而不改」，
@@ -268,6 +277,7 @@ ROLE_TOOL_MAP = {
         "web_search",
         "fetch_page",
         "think",
+        "calculate_expression",
         # 与 buyer 同口径：后端资讯编排（AI_NEWS_PIPELINE）走 service 角色调
         # /v1/news/extract:batch；不出 READONLY_BACKEND_TOOLS（空/未知角色仍 fail-closed）。
         "news_extract",
@@ -295,6 +305,7 @@ READONLY_BACKEND_TOOLS = frozenset({
     "fetch_page",
     "context7_docs",
     "think",
+    "calculate_expression",
 })
 
 
@@ -341,11 +352,13 @@ MCP_TOOL_NAMES: set[str] = set()
 
 
 def register_mcp_tool_name(name: str) -> None:
-    MCP_TOOL_NAMES.add(name)
+    with _REGISTRY_LOCK:
+        MCP_TOOL_NAMES.add(name)
 
 
 def unregister_mcp_tool_name(name: str) -> None:
-    MCP_TOOL_NAMES.discard(name)
+    with _REGISTRY_LOCK:
+        MCP_TOOL_NAMES.discard(name)
 
 
 def _parse_mcp_role_tools() -> dict[str, frozenset[str]]:
@@ -394,7 +407,7 @@ def readonly_tool_defs() -> list[dict]:
     「能看见但调用必 403」的假能力——正是本函数要消除的不一致。
     """
     backend = [t for t in TOOL_DEFS if t["function"]["name"] in READONLY_BACKEND_TOOLS]
-    local = [t for t in LOCAL_TOOL_DEFS
+    local = [t for t in local_tool_defs()
              if is_tool_allowed_for_role(t["function"]["name"], "unknown-role")]
     return backend + local
 
@@ -420,13 +433,13 @@ def get_tools_by_role(role: str | None = None, include_unscoped: bool = True) ->
         # 只给显式需要完整清单的内部调用方（当前没有生产调用）。
         if not role and not include_unscoped:
             return readonly_tool_defs()
-        return TOOL_DEFS + LOCAL_TOOL_DEFS
+        return TOOL_DEFS + local_tool_defs()
     allowed = ROLE_TOOL_MAP.get(role.lower().strip())
     if not allowed:
         return readonly_tool_defs()
     # 本地工具同样要按该角色过滤：`lanlink_ask_data` 只对 4 个明确角色开放，
     # 无条件带上 LOCAL_TOOL_DEFS 会让清单里出现「看得见但调用必 403」的工具。
-    local = [t for t in LOCAL_TOOL_DEFS
+    local = [t for t in local_tool_defs()
              if is_tool_allowed_for_role(t["function"]["name"], role)]
     return [t for t in TOOL_DEFS if t["function"]["name"] in allowed] + local
 
@@ -465,14 +478,17 @@ def is_tool_allowed_for_role(tool_name: str, role: str | None) -> bool:
     # 「解析期丢弃条目（_parse_mcp_role_tools）+ 映射无该键自然落 frozenset()」
     # 双层保证。本函数是清单与执行的单一真值源：get_tools_by_role 与
     # readonly_tool_defs 的本地过滤都调它，清单自动与执行同口径。
-    if tool_name in MCP_TOOL_NAMES:
+    with _REGISTRY_LOCK:
+        is_mcp = tool_name in MCP_TOOL_NAMES
+        is_local = tool_name in LOCAL_HANDLERS
+    if is_mcp:
         normalized_mcp = (role or "").strip().lower()
         if normalized_mcp in ("all", "*"):
             return True
         if not normalized_mcp:
             return False
         return tool_name in MCP_ROLE_TOOL_MAP.get(normalized_mcp, frozenset())
-    if is_local_tool(tool_name):
+    if is_local:
         normalized_local = (role or "").strip().lower()
         if normalized_local in ("all", "*"):
             return True
@@ -552,8 +568,25 @@ BUILTIN_TOOL_DEFS = [
                 "properties": {
                     "library": {"type": "string", "description": "框架/库名（可带 /仓库 ID）"},
                     "topic": {"type": "string", "description": "要检索的具体主题（可选）"},
+                    "max_chars": {"type": "integer", "minimum": 500, "maximum": 32000,
+                                  "description": "返回内容最大字符数，默认 8000"},
                 },
                 "required": ["library"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "calculate_expression",
+            "description": "安全计算算术表达式，支持括号、+ - * / // % **。数学题先将文字转成表达式再调用，不自行心算。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "expression": {"type": "string", "minLength": 1, "maxLength": 500,
+                                   "description": "仅含数字、小数、括号和算术运算符的表达式"},
+                },
+                "required": ["expression"],
             },
         },
     },
@@ -581,6 +614,23 @@ BUILTIN_TOOL_DEFS = [
 
 TOOL_DEFS = MALL_TOOL_DEFS + BUILTIN_TOOL_DEFS
 _TOOL_NAMES = {d["function"]["name"] for d in TOOL_DEFS}
+_TOOL_VALIDATORS: dict[str, Draft202012Validator] = {}
+_REGISTRY_LOCK = threading.RLock()
+
+
+def _prepare_tool_definition(definition: dict) -> None:
+    schema = definition["function"].get("parameters")
+    if not isinstance(schema, dict):
+        raise ValueError(f"工具缺少 parameters Schema: {definition['function'].get('name')}")
+    if schema.get("type") == "object":
+        schema["additionalProperties"] = False
+    Draft202012Validator.check_schema(schema)
+    _TOOL_VALIDATORS[definition["function"]["name"]] = Draft202012Validator(schema)
+
+
+for _definition in TOOL_DEFS:
+    _prepare_tool_definition(_definition)
+
 
 # 网关本地只读工具（不转发 Java）：由 main.py 在启动时用真实依赖注册。
 # 只允许读操作——写操作必须留在后端做鉴权、审计与事务。
@@ -589,23 +639,42 @@ LOCAL_TOOL_DEFS: list[dict] = []
 
 
 def register_local_tool(definition: dict, handler) -> None:
-    name = definition["function"]["name"]
-    if name in _TOOL_NAMES and name not in LOCAL_HANDLERS:
-        # 同名会同时出现在 TOOL_DEFS 与本地表里，模型收到两份重名工具；
-        # 更糟的是本地分支排在 Java 转发之前，等于把商城工具静默换门。
-        raise ValueError(f"本地工具名称与既有工具冲突: {name}")
-    LOCAL_TOOL_DEFS[:] = [d for d in LOCAL_TOOL_DEFS if d["function"]["name"] != name]
-    LOCAL_TOOL_DEFS.append(definition)
-    LOCAL_HANDLERS[name] = handler
-    _TOOL_NAMES.add(name)
+    with _REGISTRY_LOCK:
+        name = definition["function"]["name"]
+        if name in _TOOL_NAMES and name not in LOCAL_HANDLERS:
+            # 同名会同时出现在 TOOL_DEFS 与本地表里，模型收到两份重名工具；
+            # 更糟的是本地分支排在 Java 转发之前，等于把商城工具静默换门。
+            raise ValueError(f"本地工具名称与既有工具冲突: {name}")
+        _prepare_tool_definition(definition)
+        LOCAL_TOOL_DEFS[:] = [d for d in LOCAL_TOOL_DEFS if d["function"]["name"] != name]
+        LOCAL_TOOL_DEFS.append(definition)
+        LOCAL_HANDLERS[name] = handler
+        _TOOL_NAMES.add(name)
+
+
+def register_mcp_local_tool(definition: dict, handler) -> None:
+    with _REGISTRY_LOCK:
+        register_local_tool(definition, handler)
+        MCP_TOOL_NAMES.add(definition["function"]["name"])
+
+
+def unregister_local_tool(name: str) -> None:
+    with _REGISTRY_LOCK:
+        LOCAL_TOOL_DEFS[:] = [d for d in LOCAL_TOOL_DEFS if d["function"]["name"] != name]
+        LOCAL_HANDLERS.pop(name, None)
+        _TOOL_NAMES.discard(name)
+        _TOOL_VALIDATORS.pop(name, None)
+        MCP_TOOL_NAMES.discard(name)
 
 
 def local_tool_defs() -> list[dict]:
-    return list(LOCAL_TOOL_DEFS)
+    with _REGISTRY_LOCK:
+        return list(LOCAL_TOOL_DEFS)
 
 
 def is_local_tool(name: str) -> bool:
-    return name in LOCAL_HANDLERS
+    with _REGISTRY_LOCK:
+        return name in LOCAL_HANDLERS
 
 # ============================ 内部后端工具转发与数据围栏 ============================
 
@@ -1204,6 +1273,57 @@ def context7_docs(library: str, topic: str = "", max_chars: int = 0) -> dict:
         return _mk_result(False, library=library, error=f"Context7 调用失败: {exc}")
 
 
+_CALC_BINARY_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+_CALC_UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+
+def calculate_expression(expression: str) -> dict:
+    expression = (expression or "").strip()
+    if not expression or len(expression) > 500:
+        return _mk_result(False, error="expression 长度必须为 1-500")
+    try:
+        tree = ast.parse(expression, mode="eval")
+        if sum(1 for _ in ast.walk(tree)) > 100:
+            return _mk_result(False, error="表达式过于复杂")
+
+        def evaluate(node, depth=0):
+            if depth > 20:
+                raise ValueError("表达式层级过深")
+            if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+                literal = ast.get_source_segment(expression, node) or str(node.value)
+                value = Decimal(literal)
+                if abs(value) > Decimal("1e12"):
+                    raise ValueError("数值超出允许范围")
+                return value
+            if isinstance(node, ast.UnaryOp) and type(node.op) in _CALC_UNARY_OPS:
+                return _CALC_UNARY_OPS[type(node.op)](evaluate(node.operand, depth + 1))
+            if isinstance(node, ast.BinOp) and type(node.op) in _CALC_BINARY_OPS:
+                left = evaluate(node.left, depth + 1)
+                right = evaluate(node.right, depth + 1)
+                if isinstance(node.op, ast.Pow) and abs(right) > 100:
+                    raise ValueError("指数超出允许范围")
+                return _CALC_BINARY_OPS[type(node.op)](left, right)
+            raise ValueError("仅支持数值、括号和算术运算符")
+
+        with localcontext() as context:
+            context.prec = 28
+            result = evaluate(tree.body)
+            if not result.is_finite() or abs(result) > Decimal("1e18"):
+                raise ValueError("计算结果超出允许范围")
+            rendered = str(result)
+        return _mk_result(True, expression=expression, result=rendered)
+    except (SyntaxError, ValueError, DecimalException, OverflowError) as exc:
+        return _mk_result(False, expression=expression, error=f"表达式无效: {exc}")
+
+
 # ============================ 增强思考 ============================
 
 _THINK_GUIDE = {
@@ -1231,8 +1351,13 @@ def think(thought: str, mode: str = "cot", next_action: str = "") -> dict:
 
 def execute_tool(name: str, raw_arguments, summarize=None, user_id=None, user_auth_token=None) -> dict:
     """执行一个工具调用；任何异常都折叠为 ok=False 的 JSON（模型可读），绝不抛出。"""
-    if name not in _TOOL_NAMES:
-        return _mk_result(False, error=f"未知工具: {name}", available=sorted(_TOOL_NAMES))
+    with _REGISTRY_LOCK:
+        known = name in _TOOL_NAMES
+        validator = _TOOL_VALIDATORS.get(name)
+        handler = LOCAL_HANDLERS.get(name)
+        available = sorted(_TOOL_NAMES)
+    if not known:
+        return _mk_result(False, error=f"未知工具: {name}", available=available)
     if isinstance(raw_arguments, str):
         try:
             args = json.loads(raw_arguments or "{}")
@@ -1240,13 +1365,27 @@ def execute_tool(name: str, raw_arguments, summarize=None, user_id=None, user_au
             return _mk_result(False, tool=name, error=f"arguments 不是合法 JSON: {exc}")
     elif isinstance(raw_arguments, dict):
         args = raw_arguments
-    else:
+    elif raw_arguments is None:
         args = {}
+    else:
+        return _mk_result(False, tool=name, error="arguments 必须是 JSON object")
+    if not isinstance(args, dict):
+        return _mk_result(False, tool=name, error="arguments 必须是 JSON object")
+    if validator is not None:
+        errors = sorted(validator.iter_errors(args),
+                        key=lambda exc: (list(exc.absolute_path), exc.message))
+        if errors:
+            details = []
+            for exc in errors[:8]:
+                path = ".".join(str(part) for part in exc.absolute_path) or "arguments"
+                details.append(f"{path}: {exc.validator}")
+            return _mk_result(False, tool=name, error="arguments 不符合工具 Schema",
+                              validation_errors=details)
     t0 = time.time()
     try:
-        if name in LOCAL_HANDLERS:
+        if handler is not None:
             # 本地只读工具优先：必须在 MALL_TOOL_NAMES 之前，否则同名会被当成 Java 转发
-            out = LOCAL_HANDLERS[name](args)
+            out = handler(args)
         elif name in MALL_TOOL_NAMES:
             out = forward_to_backend(name, args, user_id=user_id, user_auth_token=user_auth_token)
         elif name == "web_search":
@@ -1257,6 +1396,8 @@ def execute_tool(name: str, raw_arguments, summarize=None, user_id=None, user_au
         elif name == "context7_docs":
             out = context7_docs(str(args.get("library") or ""),
                                 str(args.get("topic") or ""), int(args.get("max_chars") or 0))
+        elif name == "calculate_expression":
+            out = calculate_expression(str(args.get("expression") or ""))
         else:
             out = think(str(args.get("thought") or ""),
                         str(args.get("mode") or "cot"), str(args.get("next_action") or ""))

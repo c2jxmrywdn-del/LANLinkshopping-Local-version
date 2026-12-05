@@ -29,7 +29,12 @@ from app import main as gw  # noqa: E402
 from app.compliance import robots_gate  # noqa: E402
 from app.compliance.robots_gate import RobotsGate  # noqa: E402
 from app.news import structured_extract  # noqa: E402
-from app.news.dedup import Deduplicator, stored_for  # noqa: E402
+from app.news.dedup import (  # noqa: E402
+    MAX_CANDIDATES_PER_SITE,
+    Deduplicator,
+    _site_of,
+    stored_for,
+)
 from app.news.fingerprint import (body_fingerprint, hamming64, simhash64,  # noqa: E402
                                   simhash_hex, title_ratio)
 
@@ -407,6 +412,74 @@ class DedupTest(unittest.TestCase):
                                   body=body + "（转载）", published_at="")
         self.assertEqual(second["verdict"], "near_duplicate")
         self.assertFalse(stored_for(second["verdict"]))
+
+    def test_l3_compares_newest_candidates_not_oldest(self):
+        """同源候选超过 MAX_CANDIDATES_PER_SITE 时，必须与**最新**条目比对。
+
+        历史缺陷：zrange(idx_key, 0, -1) 按发布时间升序返回，直接切前 15 条拿到的是
+        最旧的一批，而新闻转载/重发集中在最新批次，导致「与最新一条重复」漏检
+        （实测同源 20 条同标题时，与最新条目比对只得 needs_review）。
+
+        构造要点（缺一不可，否则测试会假通过）：
+        1. 20 条占位稿必须**两两不相似**（ratio < 0.75），否则彼此被判 near_duplicate
+           而根本不登记进 idx，候选池永远到不了 15 条；
+        2. 占位稿必须全部落在目标稿往前 72h 内，否则被 zremrangebyscore 清掉；
+        3. 目标标题必须是**全新**的（不与任何占位稿相似），否则它会出现在旧实现
+           取的最旧 15 条里，缺陷无法暴露。
+        """
+        # 20 条两两不相似（实测最大 pairwise ratio = 0.25）的占位稿
+        fillers = [
+            "螺纹钢社会库存连续三周下降 贸易商补库意愿增强",
+            "华东水泥价格上调二十元 错峰生产压缩供给",
+            "焦炭第二轮提降落地 钢厂利润小幅修复",
+            "电解铝社会库存去化 铝价重心上移",
+            "纯碱现货报价走低 检修装置陆续重启",
+            "涤纶长丝产销回落 聚酯工厂降负运行",
+            "瓦楞纸市场交投清淡 纸厂库存小幅累积",
+            "铁矿砂到港量回升 港口现货基差走弱",
+            "热轧卷板成交放量 华东现货小幅探涨",
+            "无缝管价格持稳 管厂订单排产延至下月",
+            "钢格板出口订单增加 反倾销调查影响有限",
+            "原油进口量环比下降 炼厂开工率维持低位",
+            "废钢采购价小幅上调 电弧炉复产提速",
+            "动力煤港口库存高位 下游日耗季节性回落",
+            "碳酸钠市场观望情绪浓厚 厂家报价暂稳",
+            "液晶面板价格企稳 终端备货需求回升",
+            "PCB铜箔加工费上调 覆铜板成本承压",
+            "轴承钢市场平稳 机械行业订单边际改善",
+            "化肥价格小幅回落 尿素装置开工提升",
+            "PVC糊树脂报价上调 华东货源偏紧",
+        ]
+        title = "镀锌管社会库存连续四周下降 华东贸易商补库意愿增强"
+        from datetime import datetime, timedelta, timezone
+        base = datetime(2026, 12, 4, 0, 0, 0, tzinfo=timezone.utc)
+        for i, filler_title in enumerate(fillers):
+            # 40h → 2h 之前，每条间隔 2h，全部落在目标稿 72h 窗口内
+            older = (base - timedelta(hours=40 - i * 2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            filled = self.dedup.check(
+                url=f"http://a.com/news/old-{i}",
+                title=filler_title,
+                body=f"历史正文内容编号{i}，与目标稿件主题无关，用于占满候选池。" * 3,
+                published_at=older)
+            self.assertEqual(filled["verdict"], "unique",
+                             f"占位稿 {i} 必须成功登记，否则候选池撑不到 15 条")
+        # 候选池必须真的超过 MAX_CANDIDATES_PER_SITE，取序缺陷才有意义
+        idx_key = f"newsp:fp:idx:{_site_of('http://a.com/news/old-0')}"
+        self.assertGreater(len(self.redis.zrange(idx_key, 0, -1)),
+                           MAX_CANDIDATES_PER_SITE,
+                           "候选池未超过上限，无法验证取序方向")
+        # 再写入 1 条最新稿
+        body = "镀锌管社会库存连续四周下降，华东贸易商补库意愿增强，报价小幅上调。" * 2
+        self.dedup.check(url="http://a.com/news/newest", title=title,
+                         body=body, published_at="2026-12-04T00:00:00Z")
+        # 与最新稿标题完全相同、正文不同的重发稿：必须判 near_duplicate
+        second = self.dedup.check(
+            url="http://a.com/news/repost",
+            title=title,
+            body=body + "（转载自他站）",
+            published_at="2026-12-04T01:00:00Z")
+        self.assertEqual(second["verdict"], "near_duplicate",
+                         "与最新条目重复的稿件必须被拦下，不能因候选池取到最旧批次而漏检")
 
     def test_l3_grey_zone_needs_review_and_audit(self):
         """0.75 ≤ ratio < 0.9 → needs_review，newsp:review 审计留痕。

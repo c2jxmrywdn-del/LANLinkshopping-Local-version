@@ -1,11 +1,11 @@
 /**
- * Vite 开发代理的入口校验（纯函数，供 vite.config.js 与单测共用）。
+ * Vite 开发代理的入口校验（纯函数，供 vite.config.js 与单测共用）
  *
  * 背景：开发代理原先无条件把 Origin 改写成 127.0.0.1:5173，并静态注入客服代理密钥，
  * 使任意站点/局域网客户端都能借本机 5173 拿到客服媒体预签名，绕过后端来源白名单；
- * 同时 `/api` 泛代理把后端 `/actuator/prometheus` 也透传出去。
+ * 同时 `/api` 泛代理把后端 `/actuator/prometheus` 也透传出去
  *
- * 这里只做判定，不做转发；返回 null 表示放行。
+ * 这里只做判定，不做转发；返回 null 表示放行
  */
 
 const LOOPBACK_REMOTES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
@@ -29,7 +29,7 @@ export function parseAllowedOrigins(raw) {
 }
 
 /**
- * 判定一次代理请求是否允许转发。
+ * 判定一次代理请求是否允许转发
  *
  * @param {{url?: string, headers?: Record<string,string>, socket?: {remoteAddress?: string}}} req
  * @param {{requireAllowedOrigin?: boolean, allowedOrigins?: string[]}} options

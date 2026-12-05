@@ -44,7 +44,7 @@ const zh = {
     loadFailDesc: '请检查网络后重试',
     retry: '重试',
     discardTitle: '放弃未保存的修改？',
-    discardContent: '当前编辑内容尚未保存，切换后修改将丢失。',
+    discardContent: '当前编辑内容尚未保存，切换后修改将丢失',
     leaveConfirm: '当前页面有未保存的修改，确定离开吗？',
     ok: '确定', cancelText: '取消',
     profile: {
@@ -107,13 +107,13 @@ const zh = {
       ruleConfirmMismatch: '两次输入的密码不一致',
       strength: '密码强度',
       pwdConfirmTitle: '确认修改密码？',
-      pwdConfirmContent: '修改密码后，下次登录需使用新密码。',
+      pwdConfirmContent: '修改密码后，下次登录需使用新密码',
       pwdSuccess: '密码修改成功',
       submit: '提交',
       twofa: '两步验证（TOTP）',
       twofaOn: '已启用',
       twofaOff: '未启用',
-      twofaDesc: '启用后登录需额外输入动态验证码，提升账号安全性。',
+      twofaDesc: '启用后登录需额外输入动态验证码，提升账号安全性',
       firstTime: '首次验证时间',
       enable2fa: '启用两步验证',
       disable2fa: '关闭两步验证',
@@ -126,7 +126,7 @@ const zh = {
       twofaVerifyEnable: '验证并启用',
       twofaEnabled: '两步验证已启用',
       twofaDisableTitle: '关闭两步验证',
-      twofaDisableTip: '关闭后账号安全性将降低，请输入当前动态验证码确认。',
+      twofaDisableTip: '关闭后账号安全性将降低，请输入当前动态验证码确认',
       twofaConfirmDisable: '确认关闭',
       twofaDisabled: '两步验证已关闭',
       codeRequired: '请输入 6 位验证码',
@@ -149,23 +149,23 @@ const zh = {
       fontStandard: '标准', fontLarge: '放大 120%', fontSmall: '缩小 80%',
       privacy: '隐私权限',
       recommend: '个性化推荐',
-      recommendTip: '开启后将根据你的浏览与购买偏好推荐商品（对应隐私政策第 3 条）。',
+      recommendTip: '开启后将根据你的浏览与购买偏好推荐商品（对应隐私政策第 3 条）',
       ads: '广告推送',
-      adsTip: '开启后允许平台向你推送营销广告信息（对应隐私政策第 5 条）。',
+      adsTip: '开启后允许平台向你推送营销广告信息（对应隐私政策第 5 条）',
       thirdAuth: '第三方授权管理',
       thirdEmpty: '暂无第三方应用授权',
       revoke: '撤回授权',
       revokeTitle: '撤回授权？',
-      revokeContent: '撤回后，该应用将无法再访问你的账号信息。',
+      revokeContent: '撤回后，该应用将无法再访问你的账号信息',
       revoked: '授权已撤回',
       scopes: '授权范围',
       authTime: '授权时间',
       reset: '恢复默认设置',
       resetTitle: '恢复默认设置？',
-      resetContent: '仅重置系统设置（通知、外观、隐私），不影响个人信息。',
+      resetContent: '仅重置系统设置（通知、外观、隐私），不影响个人信息',
       resetDone: '已恢复默认设置',
       humanCs: '人工客服',
-      humanCsIntro: '智能客服无法解决时，可提交人工工单，客服将在服务时间尽快回复。',
+      humanCsIntro: '智能客服无法解决时，可提交人工工单，客服将在服务时间尽快回复',
       csHotline: '客服热线',
       csHotlineValue: '400-888-0 LAN',
       csEmail: '客服邮箱',
@@ -203,7 +203,7 @@ const zh = {
   admin: {
     supportTickets: {
       title: '人工客服工单',
-      lead: '处理用户在「设置 → 人工客服」提交的留言工单；回复或关闭后用户将收到站内消息。',
+      lead: '处理用户在「设置 → 人工客服」提交的留言工单；回复或关闭后用户将收到站内消息',
       refresh: '刷新',
       allStatus: '全部状态',
       handle: '处理',
@@ -227,7 +227,7 @@ const zh = {
     },
     knowledge: {
       title: '本地知识库',
-      lead: '强化本地 AI 对本站的学习：把平台真实数据与业务政策灌入向量知识库，智能客服据此语义检索并作答。',
+      lead: '强化本地 AI 对本站的学习：把平台真实数据与业务政策灌入向量知识库，智能客服据此语义检索并作答',
       stats: '库状态',
       totalDocs: '知识块',
       embed: '嵌入提供方',
@@ -250,7 +250,7 @@ const zh = {
       searchAvg: '平均检索耗时',
       currentModel: '当前模型',
       externalTitle: '外部资讯自动抓取',
-      externalLead: '从 RSS 资讯源自动抓取市场资讯，去重后写入向量知识库（来源：市场资讯）。',
+      externalLead: '从 RSS 资讯源自动抓取市场资讯，去重后写入向量知识库（来源：市场资讯）',
       externalFetchBtn: '立即抓取外部资讯',
       externalFetched: '抓取',
       externalInserted: '新增',
@@ -322,7 +322,7 @@ const zh = {
     freeShippingOver: '满 ¥{x} 包邮',
     // 大件推荐引导（ShipModal）
     heavyHintLabel: '重量体积提示',
-    heavyHintText: '大件货物（>50kg 或 >0.3m³ 或单件>2.5m）请如实填写重量体积与超长超重勾选，推荐引擎将为您匹配大件专线与叉车/上楼增值服务。'
+    heavyHintText: '大件货物（>50kg 或 >0.3m³ 或单件>2.5m）请如实填写重量体积与超长超重勾选，推荐引擎将为您匹配大件专线与叉车/上楼增值服务'
   },
   supportVoice: {
     transcript: '语音转写',
@@ -343,8 +343,8 @@ const zh = {
     transfer: '转接人工客服',
     backToAi: '返回智能客服',
     transferred: '已转接人工客服',
-    hoursNote: '人工客服在线时间为工作日 9:00 - 18:00。',
-    queueNote: '当前时段无值班客服将进入留言队列，人工客服回复后将同步展示。',
+    hoursNote: '人工客服在线时间为工作日 9:00 - 18:00',
+    queueNote: '当前时段无值班客服将进入留言队列，人工客服回复后将同步展示',
     markerMessage: '转接请求：需要人工客服协助'
   }
 }
@@ -730,19 +730,19 @@ const UI_ZH_EN = {
   '首页':'Home','商城':'Mall','账期':'Credit Terms','我的订单':'My Orders','商户管理':'Merchants','商户入驻':'Become a Merchant','流量管理':'Traffic Management','我的商品':'My Products','关于我们':'About Us',
   '消息':'Messages','购物车':'Cart','登录 / 注册':'Login / Register','退出登录':'Log out','退出':'Log out','返回前台':'Back to Storefront',
   '当前身份':'Current Identity','我的钱包':'My Wallet','企业账期':'Business Credit','活动中心':'Activity Center','会员中心':'Membership Center','个人资料':'Profile','消息中心':'Messages','收货地址':'Shipping Addresses','登录安全':'Login Security','账户设置':'Account Settings',
-  '让每一次连接，都产生价值。':'Make every connection create value.','隐私与 Cookie':'Privacy & Cookies','知识产权声明':'Intellectual Property',
+  '让每一次连接，都产生价值':'Make every connection create value.','隐私与 Cookie':'Privacy & Cookies','知识产权声明':'Intellectual Property',
   '关于我们页面导航':'About page navigation','联系平台':'Contact Platform','进入商城':'Enter Mall','跳过':'Skip',
   '项目作者':'Project Author','版权所有':'All Rights Reserved','未经授权请勿擅自复制、冒用或商业化':'Unauthorized copying, impersonation or commercialization is prohibited.',
   '社交平台':'Social Platforms','开发者交流区':'Developer Community','项目讨论区':'Project Discussions','社区交流':'Community','项目联系 / 日常沟通':'Project contact / daily communication','备用联系邮箱':'Secondary contact email',
   '联系我们':'Contact Us','主要邮箱':'Primary Email','备用邮箱':'Secondary Email','复制邮箱':'Copy Email','已复制':'Copied','复制成功':'Copied successfully',
-  'WhatsApp':'WhatsApp','打开 WhatsApp':'Open WhatsApp','直接打开 WhatsApp':'Open WhatsApp directly','显示二维码':'Show QR Code','收起二维码':'Hide QR Code','扫码添加 / 联系 OuyangJason':'Scan to connect with OuyangJason','点击“显示二维码”查看扫码方式，也可直接打开 WhatsApp。':'Tap “Show QR Code” to scan, or open WhatsApp directly.',
+  'WhatsApp':'WhatsApp','打开 WhatsApp':'Open WhatsApp','直接打开 WhatsApp':'Open WhatsApp directly','显示二维码':'Show QR Code','收起二维码':'Hide QR Code','扫码添加 / 联系 OuyangJason':'Scan to connect with OuyangJason','点击“显示二维码”查看扫码方式，也可直接打开 WhatsApp':'Tap “Show QR Code” to scan, or open WhatsApp directly.',
   '平台定位':'Platform Overview','能力矩阵':'Capability Map','平台架构':'Platform Architecture','服务条款':'Terms of Service','知识产权':'Intellectual Property',
   '不是单一商城，而是一条完整的交易链路':'More than a storefront — a complete commerce journey','五种身份，一套协同逻辑':'Five identities, one collaboration model','从获客到复购，能力彼此衔接':'From acquisition to repurchase, every capability connects.',
   '我们解决什么':'What We Solve','平台生态':'Platform Ecosystem','演示平台':'Demo Platform',
   '商品与采购':'Products & Procurement','商户经营':'Merchant Operations','营销中台':'Marketing Hub','平台运营':'Platform Operations',
   '交易':'Transactions','营销':'Marketing','增长':'Growth','订单':'Orders','钱包':'Wallet','支付':'Payments','活动':'Campaigns','促销':'Promotions','会员':'Membership','流量':'Traffic','转化':'Conversion','诊断':'Diagnostics',
   '访客':'Guest','普通用户':'Buyer','VIP 用户':'VIP User','商户':'Merchant','管理员':'Administrator','浏览':'Browse','采购':'Procure','权益':'Benefits','经营':'Operate','运营':'Administer',
-  '让采购、商品与增长':'Connect procurement, products and growth','在同一个网络里连接。':'within one network.','欢迎来到 LANLinkshopping':'Welcome to LANLinkshopping',
+  '让采购、商品与增长':'Connect procurement, products and growth','在同一个网络里连接':'within one network.','欢迎来到 LANLinkshopping':'Welcome to LANLinkshopping',
   '搜索':'Search','筛选':'Filter','重置':'Reset','确认':'Confirm','取消':'Cancel','保存':'Save','编辑':'Edit','删除':'Delete','新增':'Add','提交':'Submit','下一步':'Next','上一步':'Previous','返回':'Back','查看':'View','详情':'Details','关闭':'Close','完成':'Done','加载中':'Loading','暂无数据':'No data','暂无':'None','重试':'Retry','刷新':'Refresh',
   '商品':'Product','商品详情':'Product Details','商品分类':'Product Categories','行业分类':'Industry Categories','全部商品':'All Products','热销商品':'Best Sellers','热门商品':'Popular Products','推荐商品':'Recommended Products','库存':'Inventory','销量':'Sales','价格':'Price','起价':'From','数量':'Quantity','规格':'Specifications','单位':'Unit','品牌':'Brand','产地':'Origin','描述':'Description','参数':'Specifications','包装':'Packaging','商品编号':'SKU','上架':'Published','下架':'Unpublished',
   '加入购物车':'Add to Cart','立即购买':'Buy Now','收藏':'Add to Favorites','已收藏':'Favorited','分享':'Share','加入成功':'Added successfully','购买数量':'Purchase Quantity','小计':'Subtotal','合计':'Total','应付金额':'Amount Due','去结算':'Checkout','继续购物':'Continue Shopping','购物车为空':'Your cart is empty',
@@ -764,7 +764,7 @@ const UI_ZH_EN = {
   '请选择':'Please select','请输入':'Please enter','请输入验证码':'Please enter the verification code','验证码':'Verification Code','获取验证码':'Get Code','重新获取':'Resend','秒后重发':'s before resend',
   '登录成功':'Signed in successfully','注册成功':'Registration successful','登录失败':'Sign-in failed','注册':'Register','登录':'Sign in','忘记密码':'Forgot password','没有账号？':'No account?','已有账号？':'Already have an account?','退出成功':'Signed out',
   // 登录/注册互切提示语：按整段短语建词条，避免逐词替换残留中文造成"请 Register"式中英混杂
-  '首次使用？请':'First time here? Please','创建账号。':'to create an account.','已有账号？请':'Already have an account? Please',
+  '首次使用？请':'First time here? Please','创建账号':'to create an account.','已有账号？请':'Already have an account? Please',
   // 高频业务复合词条（整词建条，配合防混杂护栏让核心界面完整翻译，避免逐词拼接）
   '订单号':'Order No.','支付状态':'Payment Status','支付渠道':'Payment Channel','支付时间':'Payment Time','订单金额':'Order Amount','订单摘要':'Order Summary',
   '已支付':'Paid','未支付':'Unpaid','支付成功':'Payment Successful','支付已确认':'Payment Confirmed','立即支付':'Pay Now','企业钱包':'Corporate Wallet','支付宝':'alipay','微信支付':'WeChat Pay',
@@ -780,18 +780,18 @@ const UI_ZH_EN = {
   '用户账号 / 邮箱':'Account / Email','请输入用户账号或邮箱':'Please enter account or email','请输入正确的手机号或邮箱格式':'Please enter a valid phone or email','请输入注册手机号或邮箱':'Please enter registered phone or email','请输入注册时设置的密码':'Please enter your password','请输入已注册的手机号':'Please enter registered phone','密码重置链接已发送至您的邮箱，请查收':'Password reset link sent to your email',
   '密码':'Password','确认密码':'Confirm Password','手机号格式不正确':'Invalid phone number','邮箱格式不正确':'Invalid email address',
   '策略版本':'Policy version','最近更新':'Last updated','当前状态':'Current status','尚未选择':'Not selected','策略版本 v1.0':'Policy v1.0',
-  '项目作者：Jason Ouyang':'Project Author: Jason Ouyang','本页面公开的联系方式由项目作者本人提供，仅用于项目展示、交流与联系。':'The contact details on this page are provided by the project author for project presentation, communication and academic exchange.',
-  '毕业设计原创性及知识产权声明':'Originality & Intellectual Property Statement','请尊重知识产权':'Please Respect Intellectual Property','未经许可请勿使用、冒用或商业化。':'Do not use, impersonate or commercialize without permission.',
+  '项目作者：Jason Ouyang':'Project Author: Jason Ouyang','本页面公开的联系方式由项目作者本人提供，仅用于项目展示、交流与联系':'The contact details on this page are provided by the project author for project presentation, communication and academic exchange.',
+  '毕业设计原创性及知识产权声明':'Originality & Intellectual Property Statement','请尊重知识产权':'Please Respect Intellectual Property','未经许可请勿使用、冒用或商业化':'Do not use, impersonate or commercialize without permission.',
   '开发者社区':'Developer Community',
   '聚合 · 连接 · 一体多元解决方案':'Aggregate · Connect · Integrated Multi-Solution','关于 LANLinkshopping':'About LANLinkshopping','查看详情':'View Details',
-  '行业':'Industry','行业列表':'Industry List','全部行业':'All Industries','行业数据暂时无法更新':'Industry data is temporarily unavailable','自动同步':'Auto Sync','同步中…':'Syncing…','该行业暂无细分分类':'No subcategories in this industry yet','行业已自动接入，等待商品分类配置。':'This industry is connected automatically and is waiting for category configuration.','综合商品中心':'All-Industry Product Center','覆盖平台当前全部行业采购供给。':'Covers procurement supply across all industries on the platform.','采购入口':'Procurement','热销采购':'Best-Selling Procurement','查看全平台供给':'View platform-wide supply','按销量快速筛选':'Quickly filter by sales','采购活动':'Procurement Campaigns','满减与行业折扣':'Threshold discounts and industry offers','类':'categories','进入':'Enter',
+  '行业':'Industry','行业列表':'Industry List','全部行业':'All Industries','行业数据暂时无法更新':'Industry data is temporarily unavailable','自动同步':'Auto Sync','同步中…':'Syncing…','该行业暂无细分分类':'No subcategories in this industry yet','行业已自动接入，等待商品分类配置':'This industry is connected automatically and is waiting for category configuration.','综合商品中心':'All-Industry Product Center','覆盖平台当前全部行业采购供给':'Covers procurement supply across all industries on the platform.','采购入口':'Procurement','热销采购':'Best-Selling Procurement','查看全平台供给':'View platform-wide supply','按销量快速筛选':'Quickly filter by sales','采购活动':'Procurement Campaigns','满减与行业折扣':'Threshold discounts and industry offers','类':'categories','进入':'Enter',
   '待审核':'Pending Review','已通过':'Approved','已驳回':'Rejected','审核通过':'Approve','审核完成':'Review Completed','资质核验':'Qualification Check','提交申请':'Application Submitted','材料':'Materials','已入驻':'Onboarded','原因':'Reason','工商信息':'Business Registration','主体类型':'Entity Type','注册资本':'Registered Capital','入驻方式':'Onboarding Method','企业ID':'Enterprise ID','商户ID':'Merchant ID','纳税申报':'Tax Filing','证照材料':'Licensing Documents','申请时间':'Application Time','营业执照':'Business License','查看原件':'View Original','近期纳税记录':'Recent Tax Records','税务登记号':'Tax Registration No.','纳税记录材料':'Tax Record Documents','记录':'Record','已具备资质':'Existing Qualifications','驳回原因':'Rejection Reason','操作':'Actions','快速查看':'Quick View','档案':'Profile','通过':'Approve','驳回':'Reject','商户档案详情':'Merchant Profile Details','驳回入驻申请':'Reject Onboarding Application','驳回原因（必填，将展示给商户用于整改）':'Rejection reason (required; shown to the merchant for remediation)','请输入驳回原因':'Please enter a rejection reason','确认通过':'Confirm Approval','审核通过该商户入驻申请':'Approve this merchant onboarding application',
   // 入驻证照：示例照片与图片回退（CertSampleHint / CertImage）
   '示例':'Sample',
   '营业执照示例照片':'Business license sample','完税凭证示例照片':'Tax payment certificate sample','危险化学品经营许可证示例照片':'Hazardous Chemicals Business License sample',
-  '红色边框、国徽、统一社会信用代码与发照机关公章需完整入镜，四角不裁切。':'Include the red border, national emblem, unified social credit code and issuing-authority seal; do not crop the corners.',
-  '电子税务局完税证明或纳税记录，需含纳税人识别号、税款所属期与税务机关印章。':'E-tax bureau payment certificate or tax record showing the taxpayer ID, tax period and tax-authority seal.',
-  '真实《危险化学品经营许可证》（副本）：需含许可证编号、经营方式、许可范围、有效期与发证机关印章；示例中编号、统一社会信用代码、企业名称、住所、法定代表人及二维码已打码。':'A real Hazardous Chemicals Business License (duplicate): include the license number, business mode, permitted scope, validity period and issuing-authority seal; in this sample the number, unified social credit code, company name, address, legal representative and QR code are masked.',
+  '红色边框、国徽、统一社会信用代码与发照机关公章需完整入镜，四角不裁切':'Include the red border, national emblem, unified social credit code and issuing-authority seal; do not crop the corners.',
+  '电子税务局完税证明或纳税记录，需含纳税人识别号、税款所属期与税务机关印章':'E-tax bureau payment certificate or tax record showing the taxpayer ID, tax period and tax-authority seal.',
+  '真实《危险化学品经营许可证》（副本）：需含许可证编号、经营方式、许可范围、有效期与发证机关印章；示例中编号、统一社会信用代码、企业名称、住所、法定代表人及二维码已打码':'A real Hazardous Chemicals Business License (duplicate): include the license number, business mode, permitted scope, validity period and issuing-authority seal; in this sample the number, unified social credit code, company name, address, legal representative and QR code are masked.',
   '原件未上传':'Original not uploaded','原件加载失败':'Original failed to load','上传中':'Uploading','加载失败':'Load failed',
   '营业执照图片加载失败，请重新上传':'Failed to load the business license image; please upload again',
   '许可证图片加载失败，请重新上传':'Failed to load the permit image; please upload again',
@@ -804,20 +804,20 @@ const UI_ZH_EN = {
   '本季度应报月份：':'Months due this quarter:','按季度提交：':'Submit quarterly:',
   '各 1 份《企业所得税》完税凭证（PDF/JPG/PNG，共 3 份）':'one corporate income tax certificate per month (PDF/JPG/PNG; 3 files in total)',
   '季度完税材料：':'Quarterly tax records:','完税记录月度上报':'Monthly Tax Record Reporting',
-  '入驻首季按季度提交近 3 个月（共 3 份）；之后每月上报上一自然月记录，次月 15 日前完成，最多延期 15 天。':'Submit 3 months of records (3 files) in the first quarter; afterwards report the previous calendar month by the 15th of the following month, with a grace period of up to 15 days.',
+  '入驻首季按季度提交近 3 个月（共 3 份）；之后每月上报上一自然月记录，次月 15 日前完成，最多延期 15 天':'Submit 3 months of records (3 files) in the first quarter; afterwards report the previous calendar month by the 15th of the following month, with a grace period of up to 15 days.',
   '本期所属：':'Current period:','（企业所得税）':'(Corporate Income Tax)',
   '完税记录上报情况 · 逾期未报将影响商铺经营评级':'Tax record reporting · overdue submissions affect your merchant rating',
-  '真实《税收完税证明》：需含企业所得税税种、税款所属期、入（退）库日期与税务机关印章；票证号、纳税人识别号、金额已打码。':'A real Tax Payment Certificate showing the corporate income tax type, tax period, treasury entry date and tax authority seal; voucher no., taxpayer ID and amounts are masked.',
+  '真实《税收完税证明》：需含企业所得税税种、税款所属期、入（退）库日期与税务机关印章；票证号、纳税人识别号、金额已打码':'A real Tax Payment Certificate showing the corporate income tax type, tax period, treasury entry date and tax authority seal; voucher no., taxpayer ID and amounts are masked.',
   '平台运营 13800000000':'Platform Ops 13800000000','采购方':'Buyer','商户/供应商':'Merchant / Supplier','注册身份':'Registration Role','邮箱（选填）':'Email (optional)','11 位手机号':'11-digit phone number','至少 8 位，含字母与数字':'At least 8 characters, including letters and numbers','两次输入的密码不一致':'The passwords do not match','密码强度不足，至少 8 位且含字母与数字':'Password is too weak; use at least 8 characters with letters and numbers','演示账号（密码均 123456）':'Demo accounts (all passwords are 123456)','演示: 13900000001':'Demo: 13900000001','演示密码: 123456':'Demo password: 123456','动态验证码':'One-Time Code','验证并登录':'Verify & Sign In','返回重新登录':'Back to Sign In','去登录':'Go to Sign In','注册账号':'Create Account','请填写 6 位动态验证码':'Enter the 6-digit one-time code','验证码错误或未获取':'Invalid or missing verification code',
-  '必要 Cookie 用于登录、会话和安全功能；可选 Cookie 用于记住偏好、分析平台使用情况及改善营销体验。':'Necessary cookies support sign-in, sessions and security; optional cookies remember preferences, analyze usage and improve marketing experiences.','你可以接受全部，也可以仅启用必要 Cookie。':'You can accept all cookies or enable only necessary cookies.','必要 Cookie 用于身份认证、会话保持、CSRF 防护和核心交易流程，无法关闭。':'Necessary cookies support authentication, sessions, CSRF protection and core transaction flows and cannot be disabled.','当前状态：尚未选择':'Current status: Not selected','当前：':'Current:','更新时间：':'Updated:','管理必要、偏好、分析和营销 Cookie。必要 Cookie 始终启用。':'Manage necessary, preference, analytics and marketing cookies. Necessary cookies are always enabled.','当前平台默认不启用第三方广告追踪':'Third-party ad tracking is disabled by default on this platform',
+  '必要 Cookie 用于登录、会话和安全功能；可选 Cookie 用于记住偏好、分析平台使用情况及改善营销体验':'Necessary cookies support sign-in, sessions and security; optional cookies remember preferences, analyze usage and improve marketing experiences.','你可以接受全部，也可以仅启用必要 Cookie':'You can accept all cookies or enable only necessary cookies.','必要 Cookie 用于身份认证、会话保持、CSRF 防护和核心交易流程，无法关闭':'Necessary cookies support authentication, sessions, CSRF protection and core transaction flows and cannot be disabled.','当前状态：尚未选择':'Current status: Not selected','当前：':'Current:','更新时间：':'Updated:','管理必要、偏好、分析和营销 Cookie必要 Cookie 始终启用':'Manage necessary, preference, analytics and marketing cookies. Necessary cookies are always enabled.','当前平台默认不启用第三方广告追踪':'Third-party ad tracking is disabled by default on this platform',
   '扫码登录':'Scan to Sign In','扫码登录二维码':'Sign-in QR code','扫码支付二维码':'Payment QR code',
-  '本地未接入扫码换票后端，演示确认后以平台演示账号登录。':'No QR ticket-exchange backend locally; demo confirmation signs in with the demo account.',
+  '本地未接入扫码换票后端，演示确认后以平台演示账号登录':'No QR ticket-exchange backend locally; demo confirmation signs in with the demo account.',
   '微信扫码支付':'WeChat QR Pay',
   '请使用微信「扫一扫」完成支付，支付成功后订单状态自动更新':'Scan with WeChat to pay; the order status updates automatically once paid',
   '支付渠道未配置，以下为演示二维码（可真实扫描查看订单信息）':'Payment channel not configured — a demo QR is shown and is still scannable',
   '刷新二维码':'Refresh QR code','模拟支付成功':'Simulate payment success','返回其它支付方式':'Back to other payment methods',
   '或使用账号登录':'or sign in with your account',
-  '面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路。':'An integrated B2B procurement & supply platform covering products, orders, wallet, credit terms, membership and logistics.',
+  '面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路':'An integrated B2B procurement & supply platform covering products, orders, wallet, credit terms, membership and logistics.',
   '演示平台 · 数据仅用于功能验证':'Demo platform · data is used for feature validation only',
   '全行业采购供给':'All-industry procurement','企业钱包与账期':'Corporate wallet & credit terms','会员权益与活动':'Member benefits & campaigns',
   '正在探测可用渠道…':'Detecting available providers…',
@@ -832,7 +832,7 @@ const UI_ZH_EN = {
   'AI 运力多目标智能比价推荐':'AI Multi-Goal Carrier Comparison',
   '极致性价比 · 零担首选':'Best Value · LTL First','极速时效 · 工业特快':'Fastest · Industrial Express','原厂品质 · 特种重货专线':'Premium · Heavy Cargo Line',
   '预估运费':'Est. Freight','已选用该方案':'Selected','一键应用该方案':'Apply This Plan',
-  '填写重量体积与目的地后，AI 将自动并行试算全网最优承运方案。':'Fill in weight, volume and destination, and AI will compare carriers across the network in parallel.',
+  '填写重量体积与目的地后，AI 将自动并行试算全网最优承运方案':'Fill in weight, volume and destination, and AI will compare carriers across the network in parallel.',
   '物流服务商':'Logistics Provider','运费模板（选填）':'Freight Template (optional)','选择服务商':'Select a provider','留空不计运费':'Leave empty for no freight',
   '国际线路暂不支持线上发货，请联系客服询价':'International shipping is quote-only. Please contact support',
   '重量体积提示':'Weight & Volume',
@@ -843,14 +843,66 @@ const UI_ZH_EN = {
 const _zhOrder = Object.keys(UI_ZH_EN).sort((a,b)=>b.length-a.length)
 // 单遍正则替换：400+ 词条原本逐条 includes+split/join（O(词条数×文本长)），
 // 对中文文本节点是主线程热点；合并为一个 alternation 正则后单次 replace（O(文本长)），
-// 结果与逐条替换等价（_zhOrder 已按长度降序，长词优先命中）。
+// 结果与逐条替换等价（_zhOrder 已按长度降序，长词优先命中）
 const _zhPattern = new RegExp(_zhOrder.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g')
 const _nodeSources = new WeakMap()
 const _attrSources = new WeakMap()
 let _observer = null
 let _domApplying = false
 
+/** 页面文案不使用中文句号；输入框、文本域和可编辑区域里的用户原文保留 */
+const _IDEOGRAPHIC_FULL_STOP = '\u3002'
+
+function _withoutIdeographicFullStop(value) {
+  if (typeof value !== 'string' || !value.includes(_IDEOGRAPHIC_FULL_STOP)) return value
+  return value.replaceAll(_IDEOGRAPHIC_FULL_STOP, '')
+}
+
+function _isUserEnteredText(node) {
+  const el = node && node.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement
+  if (!el || !el.tagName) return false
+  const tag = el.tagName
+  if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'INPUT') return true
+  return Boolean(el.isContentEditable)
+}
+
+function _stripIdeographicFullStops(root) {
+  if (!root) return
+  if (root.nodeType === Node.TEXT_NODE) {
+    if (_isUserEnteredText(root)) return
+    const next = _withoutIdeographicFullStop(root.nodeValue || '')
+    if (next !== root.nodeValue) root.nodeValue = next
+    return
+  }
+  if (typeof document === 'undefined' || !document.createTreeWalker) return
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (_isUserEnteredText(node)) return NodeFilter.FILTER_REJECT
+      return node.nodeValue && node.nodeValue.includes(_IDEOGRAPHIC_FULL_STOP)
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_SKIP
+    }
+  })
+  const nodes = []
+  while (walker.nextNode()) nodes.push(walker.currentNode)
+  for (const node of nodes) node.nodeValue = _withoutIdeographicFullStop(node.nodeValue)
+  const attrs = ['placeholder', 'title', 'aria-label', 'alt']
+  const elements = []
+  if (root.nodeType === Node.ELEMENT_NODE) elements.push(root)
+  root.querySelectorAll?.('*').forEach((el) => elements.push(el))
+  for (const el of elements) {
+    if (!el.hasAttribute) continue
+    for (const attr of attrs) {
+      if (!el.hasAttribute(attr)) continue
+      const current = el.getAttribute(attr)
+      const next = _withoutIdeographicFullStop(current)
+      if (next !== current) el.setAttribute(attr, next)
+    }
+  }
+}
+
 function _translateString(value, toEn) {
+  value = _withoutIdeographicFullStop(value)
   if (!value || !toEn || !/[\u4e00-\u9fff]/.test(value)) return value
 
   // 1) 整句词条（保留原有首尾空白，避免布局文本粘连）
@@ -873,17 +925,17 @@ function _translateString(value, toEn) {
   let out = value.replace(_zhPattern, (m) => (UI_ZH_EN[m] ?? m) + MARK)
   // 中文原文无空格，多个词条连译会粘连成 "Please enterReceiverName"；
   // 在词条边界（标记处）补空格还原单词分隔——仅当下一个字符是词字符时补，
-  // 句尾标记与标点前标记直接丢弃，避免尾随空格与 "code 。" 式错位。
+  // 句尾标记与标点前标记直接丢弃，避免尾随空格与 "code " 式错位
   out = out.replace(/\u0001(?=[A-Za-z0-9])/g, ' ').replace(/\u0001/g, '')
   // 防混杂护栏：翻译后仍含中文说明词条只覆盖了部分片段，
-  // 输出"请 Register 创建账号。"式中英拼接会很难看——此时整体保留原文，
-  // 待词条补齐后再完整翻译。整句要么全译、要么保持原文，绝不拼接。
+  // 输出"请 Register 创建账号"式中英拼接会很难看——此时整体保留原文，
+  // 待词条补齐后再完整翻译整句要么全译、要么保持原文，绝不拼接
   return /[\u4e00-\u9fff]/.test(out) ? value : out
 }
 
 /**
  * 翻译业务数据中的可译文案（如昵称、头像 alt），供组件在渲染前直接使用，
- * 避免中文缩写或 "张三 的头像" 之类拼接串残留。
+ * 避免中文缩写或 "张三 的头像" 之类拼接串残留
  */
 export function translateDataText(value) {
   if (locale.value !== 'en-US') return value
@@ -915,13 +967,13 @@ function _walkAndTranslate(root=document.body) {
   for(const node of nodes){
     let source=_nodeSources.get(node)
     if(source===undefined){
-      source=node.nodeValue
+      source=_withoutIdeographicFullStop(node.nodeValue)
       _nodeSources.set(node,source)
     }else if(node.nodeValue!==source && node.nodeValue!==_translateString(source,true)){
-      // Vue 等框架会原地更新文本节点（如 "同步中" → "实时"）。
+      // Vue 等框架会原地更新文本节点（如 "同步中" → "实时"）
       // 若当前值既不是缓存原文、也不是它的译文，说明原文已变，必须刷新缓存，
-      // 否则会把新内容误判为“未翻译”并用旧译文覆盖回去。
-      source=node.nodeValue
+      // 否则会把新内容误判为“未翻译”并用旧译文覆盖回去
+      source=_withoutIdeographicFullStop(node.nodeValue)
       _nodeSources.set(node,source)
     }
     const next=_translateString(source,true)
@@ -929,7 +981,7 @@ function _walkAndTranslate(root=document.body) {
   }
   const attrs=['placeholder','title','aria-label','alt']
   // 新增子树时 root 自身的属性也必须处理：Vue 常把 title/aria-label 直接写在
-  // 新插入的根节点上（如社交登录按钮、商品卡片），只遍历子孙会漏译。
+  // 新插入的根节点上（如社交登录按钮、商品卡片），只遍历子孙会漏译
   const attrRoots=[]
   if (root.nodeType === Node.ELEMENT_NODE) attrRoots.push(root)
   if (root.querySelectorAll) root.querySelectorAll('*').forEach(el=>attrRoots.push(el))
@@ -939,7 +991,7 @@ function _walkAndTranslate(root=document.body) {
       if(!el.hasAttribute(attr)) continue
       let cache=_attrSources.get(el)
       if(!cache){cache={};_attrSources.set(el,cache)}
-      const current=el.getAttribute(attr)
+      const current=_withoutIdeographicFullStop(el.getAttribute(attr))
       if(cache[attr]===undefined) cache[attr]=current
       else if(current!==cache[attr] && current!==_translateString(cache[attr],true)) cache[attr]=current
       const next=_translateString(cache[attr],true)
@@ -974,8 +1026,10 @@ function applyDomLocale(){
   document.documentElement.classList.add('notranslate')
   if(_observer) _observer.disconnect()
   _domApplying=true
+  _stripIdeographicFullStops(document.body)
   if(locale.value==='en-US') _walkAndTranslate(document.body)
   else _restoreChinese(document.body)
+  _stripIdeographicFullStops(document.body)
   // 标题所有权收口到 utils/seo.js：路由级 TDK 生效期间保持路由标题，
   // 否则回落到语言级兜底标题（原先直接改写 document.title 会覆盖路由级注入）
   applyLocaleTitle(locale.value==='en-US' ? 'LANLinkshopping · Connected Commerce' : 'LANLinkshopping · 聚合型B2B电商平台')
@@ -987,16 +1041,19 @@ let _mutationCount = 0
 let _mutationWindowStart = 0
 const MAX_MUTATIONS_PER_SEC = 60
 
-// 大批量渲染（表格/后台仪表盘）会在一秒内产生上百条 DOM 变更。
-// 此时不做逐条处理，合并为一次全量扫描，既避免卡顿，也不会漏译后续渲染的内容。
+// 大批量渲染（表格/后台仪表盘）会在一秒内产生上百条 DOM 变更
+// 此时不做逐条处理，合并为一次全量扫描，既避免卡顿，也不会漏译后续渲染的内容
 let _pendingFullScan = null
 function _scheduleFullScan(){
   if (_pendingFullScan) return
   _pendingFullScan = setTimeout(() => {
     _pendingFullScan = null
-    if (locale.value !== 'en-US' || !document.body) return
+    if (!document.body) return
     _domApplying = true
-    try { _walkAndTranslate(document.body) } finally { _domApplying = false }
+    try {
+      _stripIdeographicFullStops(document.body)
+      if (locale.value === 'en-US') _walkAndTranslate(document.body)
+    } finally { _domApplying = false }
   }, 150)
 }
 
@@ -1004,7 +1061,8 @@ function _observeDom(){
   if(typeof MutationObserver==='undefined' || !document.body) return
   if(_observer) _observer.disconnect()
   _observer=new MutationObserver(mutations=>{
-    if(_domApplying || locale.value!=='en-US') return
+    if(_domApplying || typeof document === 'undefined') return
+    const toEn = locale.value==='en-US'
 
     // 熔断保护：1秒内超过 MAX_MUTATIONS_PER_SEC 次变更，判断存在外部扩展（如浏览器翻译）死循环，立即熔断断开
     const now = Date.now()
@@ -1027,7 +1085,8 @@ function _observeDom(){
       for(const m of mutations){
         if(m.type==='characterData' && m.target){
           const node=m.target
-          if(_isIgnoredNode(node)) continue
+          _stripIdeographicFullStops(node)
+          if(!toEn || _isIgnoredNode(node)) continue
           const cur=node.nodeValue||''
           if(/[一-鿿]/.test(cur)){
             _nodeSources.set(node,cur)
@@ -1036,7 +1095,8 @@ function _observeDom(){
           }
         } else if(m.type==='childList'){
           m.addedNodes.forEach(n=>{
-            if(_isIgnoredNode(n)) return
+            _stripIdeographicFullStops(n)
+            if(!toEn || _isIgnoredNode(n)) return
             if(n.nodeType===Node.ELEMENT_NODE) _walkAndTranslate(n);
             else if(n.nodeType===Node.TEXT_NODE && n.nodeValue?.trim()){
               const val = n.nodeValue
@@ -1049,19 +1109,21 @@ function _observeDom(){
           })
         } else if(m.type==='attributes'){
           const el=m.target
-          if(_isIgnoredNode(el, true)) continue
           const attr=m.attributeName
-          if(['placeholder','title','aria-label','alt'].includes(attr)){
-            let cache=_attrSources.get(el); if(!cache){cache={};_attrSources.set(el,cache)}
-            if(cache[attr]===undefined) cache[attr]=el.getAttribute(attr)
-            const next=_translateString(cache[attr],true)
-            if(el.getAttribute(attr)!==next) el.setAttribute(attr,next)
-          }
+          if(!['placeholder','title','aria-label','alt'].includes(attr)) continue
+          const stripped=_withoutIdeographicFullStop(el.getAttribute(attr))
+          if(el.getAttribute(attr)!==stripped) el.setAttribute(attr,stripped)
+          if(!toEn || _isIgnoredNode(el, true)) continue
+          let cache=_attrSources.get(el); if(!cache){cache={};_attrSources.set(el,cache)}
+          if(cache[attr]===undefined) cache[attr]=stripped
+          else if(stripped!==cache[attr] && stripped!==_translateString(cache[attr],true)) cache[attr]=stripped
+          const next=_translateString(cache[attr],true)
+          if(el.getAttribute(attr)!==next) el.setAttribute(attr,next)
         }
       }
     } finally {
       _domApplying=false
-      if(locale.value==='en-US' && document.body){
+      if(typeof document !== 'undefined' && document.body && _observer){
         _observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','alt']})
       }
     }
@@ -1079,14 +1141,14 @@ export function initI18nDom(){
 }
 
 /**
- * 系统语言自动识别并落地（多维特征：时区 / 浏览器语言 / Intl 区域指纹 / IP 归属地）。
+ * 系统语言自动识别并落地（多维特征：时区 / 浏览器语言 / Intl 区域指纹 / IP 归属地）
  *
  * 约定：
  *  - **用户显式选择优先**：只要 localStorage 里有 ll_locale 就直接采用，不做任何自动覆盖，
  *    因此登录后手动切换的语言不会被识别逻辑改回去；
  *  - 识别过程不写入 localStorage（不污染"是否已手动选择"这一事实），仅设置当前 locale；
  *  - 离线信号高置信时跳过 IP 请求，兼顾启动速度与隐私外发最小化；
- *  - 失败静默降级为站点默认语言，绝不阻塞启动。
+ *  - 失败静默降级为站点默认语言，绝不阻塞启动
  * @returns {Promise<{locale:string, confidence:number, source:string}|null>}
  */
 export async function applyAutoLocale() {
@@ -1106,10 +1168,10 @@ export async function applyAutoLocale() {
 }
 
 /**
- * 同步取「已有语言选择」，不发任何网络请求。
+ * 同步取「已有语言选择」，不发任何网络请求
  *
- * <p>用途：首屏挂载。老用户（localStorage 里已有语言）走这条路可以**零等待**渲染，
- * 不再等 `/i18n/locale-hint` 的往返。返回 null 表示首次访客，需要异步识别。
+ * <p>用途：首屏挂载老用户（localStorage 里已有语言）走这条路可以**零等待**渲染，
+ * 不再等 `/i18n/locale-hint` 的往返返回 null 表示首次访客，需要异步识别
  */
 export function applySavedLocaleSync() {
   if (typeof window === 'undefined') return null

@@ -2,21 +2,21 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { AudioQueuePlayer } from './audioQueuePlayer'
 
 /**
- * 保序播放回归测试。
+ * 保序播放回归测试
  *
  * <p>背景缺陷：后端用 16 线程并发合成 TTS，`tts_chunk` 的到达顺序与 sequenceId
- * 无关（实测 [3,4,1,5,2]）。原 `enqueue` 是「push → sort → 只要空闲就取队首」，
- * 第一个到达的 seq=3 会立刻开播，用户听到前后颠倒的答复。
+ * 无关（实测 [3,4,1,5,2]）原 `enqueue` 是「push → sort → 只要空闲就取队首」，
+ * 第一个到达的 seq=3 会立刻开播，用户听到前后颠倒的答复
  *
  * <p>这里用假的 AudioContext / AudioBuffer 驱动真实 AudioQueuePlayer，
- * 断言「实际播放顺序」而不是「队列内容」。
+ * 断言「实际播放顺序」而不是「队列内容」
  */
 
 function makeFakeAudioBuffer(duration = 1) {
   return { duration }
 }
 
-/** 构造一个最小可用的 AudioContext 替身。 */
+/** 构造一个最小可用的 AudioContext 替身 */
 function installFakeAudioContext() {
   class FakeBufferSource {
     constructor() {

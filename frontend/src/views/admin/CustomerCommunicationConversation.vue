@@ -21,7 +21,7 @@
         <a-card class="thread-card" :bordered="false">
           <template #title>沟通记录 <a-tag>{{ messages.length }} 条</a-tag></template>
           <template #extra><span class="muted">客户可继续在网页客服窗口查看人工回复</span></template>
-          <a-alert v-if="!messages.length" type="info" show-icon message="暂无沟通记录" description="客户再次向网站专属客服发送消息后，会在这里建立完整消息时间线。" />
+          <a-alert v-if="!messages.length" type="info" show-icon message="暂无沟通记录" description="客户再次向网站专属客服发送消息后，会在这里建立完整消息时间线" />
           <div v-else class="thread">
             <div v-for="item in messages" :key="item.id" class="message-row" :class="messageClass(item)">
               <div class="message-head">
@@ -50,12 +50,12 @@
             <span>快捷回复</span>
             <a-button v-for="preset in replyPresets" :key="preset.label" size="small" @click="draft=preset.text">{{ preset.label }}</a-button>
           </div>
-          <a-textarea v-model:value="draft" :rows="4" :maxlength="2000" show-count placeholder="输入清晰、可执行的业务回复；不要索要密码、验证码或银行卡等敏感信息。" />
+          <a-textarea v-model:value="draft" :rows="4" :maxlength="2000" show-count placeholder="输入清晰、可执行的业务回复；不要索要密码、验证码或银行卡等敏感信息" />
           <div class="reply-footer">
             <a-checkbox v-model:checked="internalNote">作为内部备注（客户不可见）</a-checkbox>
             <a-button type="primary" :loading="sending" :disabled="!draft.trim()" @click="sendReply">{{ internalNote ? '添加内部备注' : '发送给客户' }}</a-button>
           </div>
-          <a-alert v-if="!internalNote" type="info" show-icon message="发送后，客户打开聊天窗口时会同步看到该回复。" class="reply-hint" />
+          <a-alert v-if="!internalNote" type="info" show-icon message="发送后，客户打开聊天窗口时会同步看到该回复" class="reply-hint" />
         </a-card>
       </a-col>
 
@@ -79,7 +79,7 @@
         </a-card>
 
         <a-card title="从对话沉淀知识" class="side-card learning-card" :bordered="false">
-          <a-alert type="warning" show-icon message="需要人工问答对" description="选择一条客户问题与一条人工客服回答。机器人回答不能直接作为人工知识样本；候选需再次审核。" />
+          <a-alert type="warning" show-icon message="需要人工问答对" description="选择一条客户问题与一条人工客服回答机器人回答不能直接作为人工知识样本；候选需再次审核" />
           <a-form layout="vertical" class="learning-form">
             <a-form-item label="客户问题">
               <a-select v-model:value="selectedQuestionId" placeholder="选择一条客户问题" :options="customerMessages.map(m=>({label:shortLabel(m),value:m.id}))" show-search option-filter-prop="label" @change="updateCandidateDefaults" />
@@ -99,7 +99,7 @@
       </a-col>
     </a-row>
   </div>
-  <a-card v-else :bordered="false"><a-spin v-if="loading" tip="正在加载会话…" /><a-result v-else status="warning" title="会话暂不可用" sub-title="会话可能已被移除，也可能是网络或权限问题。请重试，或返回会话工作台重新选择。"><template #extra><a-space><a-button @click="load">重新加载</a-button><a-button type="primary" @click="go('admin-communications-inbox')">返回会话工作台</a-button></a-space></template></a-result></a-card>
+  <a-card v-else :bordered="false"><a-spin v-if="loading" tip="正在加载会话…" /><a-result v-else status="warning" title="会话暂不可用" sub-title="会话可能已被移除，也可能是网络或权限问题请重试，或返回会话工作台重新选择"><template #extra><a-space><a-button @click="load">重新加载</a-button><a-button type="primary" @click="go('admin-communications-inbox')">返回会话工作台</a-button></a-space></template></a-result></a-card>
 </template>
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
@@ -115,9 +115,9 @@ const selectedQuestionId=ref(undefined), selectedAnswerId=ref(undefined), entryI
 const statusOptions=[{label:'待处理',value:'open'},{label:'待客服回复',value:'waiting_agent'},{label:'等待客户',value:'waiting_customer'},{label:'已解决',value:'resolved'}]
 const priorityOptions=[{label:'低',value:'low'},{label:'普通',value:'normal'},{label:'高',value:'high'},{label:'紧急',value:'urgent'}]
 const replyPresets=[
- {label:'请补充问题',text:'您好，为便于准确协助您，请补充说明您正在操作的页面以及遇到的具体情况。请勿发送密码、短信验证码或银行卡等敏感信息。'},
- {label:'已收到反馈',text:'您好，您的问题我们已收到。我们会根据平台现有功能与记录进一步核实，并在有明确结果后回复您。'},
- {label:'知识范围说明',text:'您好，当前智能客服仅回答平台知识库已收录的电商操作问题。涉及实时价格、库存、个人订单或钱包明细时，请通过平台对应业务页面核实。'}
+ {label:'请补充问题',text:'您好，为便于准确协助您，请补充说明您正在操作的页面以及遇到的具体情况请勿发送密码、短信验证码或银行卡等敏感信息'},
+ {label:'已收到反馈',text:'您好，您的问题我们已收到我们会根据平台现有功能与记录进一步核实，并在有明确结果后回复您'},
+ {label:'知识范围说明',text:'您好，当前智能客服仅回答平台知识库已收录的电商操作问题涉及实时价格、库存、个人订单或钱包明细时，请通过平台对应业务页面核实'}
 ]
 const customerMessages=computed(()=>messages.value.filter(m=>m.senderType==='customer'))
 const agentMessages=computed(()=>messages.value.filter(m=>m.senderType==='agent' && Number(m.internalNote)!==1))
@@ -151,26 +151,26 @@ async function load(){
 }
 async function assign(){
  actionLoading.value=true
- try{await adminApi.communicationAssign(route.params.conversationId);message.success('会话已分配给当前管理员。');await load()}
- catch{message.error('认领失败，请检查权限或重试。')}
+ try{await adminApi.communicationAssign(route.params.conversationId);message.success('会话已分配给当前管理员');await load()}
+ catch{message.error('认领失败，请检查权限或重试')}
  finally{actionLoading.value=false}
 }
 async function unassign(){
  actionLoading.value=true
- try{await adminApi.communicationUnassign(route.params.conversationId);message.success('已取消分配。');await load()}
- catch{message.error('取消分配失败。')}
+ try{await adminApi.communicationUnassign(route.params.conversationId);message.success('已取消分配');await load()}
+ catch{message.error('取消分配失败')}
  finally{actionLoading.value=false}
 }
 async function saveStatus(){
  actionLoading.value=true
- try{await adminApi.communicationSetStatus(route.params.conversationId,statusValue.value);message.success('会话状态已更新。');await load()}
- catch{message.error('保存状态失败。')}
+ try{await adminApi.communicationSetStatus(route.params.conversationId,statusValue.value);message.success('会话状态已更新');await load()}
+ catch{message.error('保存状态失败')}
  finally{actionLoading.value=false}
 }
 async function savePriority(){
  actionLoading.value=true
- try{await adminApi.communicationSetPriority(route.params.conversationId,priorityValue.value);message.success('优先级已更新。');await load()}
- catch{message.error('保存优先级失败。')}
+ try{await adminApi.communicationSetPriority(route.params.conversationId,priorityValue.value);message.success('优先级已更新');await load()}
+ catch{message.error('保存优先级失败')}
  finally{actionLoading.value=false}
 }
 async function sendReply(){
@@ -179,23 +179,23 @@ async function sendReply(){
  sending.value=true
  try{
   await adminApi.communicationReply(route.params.conversationId,{content,internalNote:internalNote.value})
-  message.success(internalNote.value?'内部备注已保存。':'回复已发送，客户下次同步时可见。')
+  message.success(internalNote.value?'内部备注已保存':'回复已发送，客户下次同步时可见')
   draft.value='';await load()
- }catch{message.error('发送失败，请检查权限、网络或重试。')}
+ }catch{message.error('发送失败，请检查权限、网络或重试')}
  finally{sending.value=false}
 }
 async function createCandidate(){
  const keywords=[...new Set(keywordText.value.split(/[,，、\n]/).map(k=>k.trim()).filter(Boolean))]
- if(!keywords.length){message.warning('至少输入一个关键词。');return}
+ if(!keywords.length){message.warning('至少输入一个关键词');return}
  learningLoading.value=true
  try{
   const result=await adminApi.communicationCreateLearningCandidate(route.params.conversationId,{
    questionMessageId:selectedQuestionId.value,answerMessageId:selectedAnswerId.value,entryId:entryId.value.trim(),keywords
   })
   const id=result?.id
-  message.success('已创建待审核学习候选；线上客服尚未改变。')
+  message.success('已创建待审核学习候选；线上客服尚未改变')
   if(id)router.push({name:'admin-communications-learning-detail',params:{candidateId:id}})
- }catch(e){message.error(e?.message||'候选创建失败；请检查问题范围、关键词或条目 ID。')}
+ }catch(e){message.error(e?.message||'候选创建失败；请检查问题范围、关键词或条目 ID')}
  finally{learningLoading.value=false}
 }
 function openMessage(item){router.push({name:'admin-communication-message-detail',params:{conversationId:route.params.conversationId,messageId:item.id}})}

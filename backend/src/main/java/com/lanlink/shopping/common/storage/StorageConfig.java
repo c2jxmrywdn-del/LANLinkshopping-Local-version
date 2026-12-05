@@ -63,14 +63,14 @@ public class StorageConfig {
         if (access.isEmpty() || secret.isEmpty()) {
             throw new IllegalStateException(
                     "对象存储已启用但 LANLINK_S3_ACCESS_KEY / LANLINK_S3_SECRET_KEY 为空，"
-                            + "拒绝以缺失凭据启动。请在 .env 填写专用应用账号（参考 .env.example 对象存储段），"
-                            + "或设 LANLINK_STORAGE_ENABLED=false 回退本地盘。");
+                            + "拒绝以缺失凭据启动请在 .env 填写专用应用账号（参考 .env.example 对象存储段），"
+                            + "或设 LANLINK_STORAGE_ENABLED=false 回退本地盘");
         }
         if (WEAK_CREDENTIAL.equalsIgnoreCase(access) || WEAK_CREDENTIAL.equalsIgnoreCase(secret)) {
             throw new IllegalStateException(
-                    "对象存储凭据仍为出厂弱默认值 minioadmin，拒绝启动。"
+                    "对象存储凭据仍为出厂弱默认值 minioadmin，拒绝启动"
                             + "请在 .env 配置 LANLINK_S3_ACCESS_KEY/SECRET_KEY 为专用最小权限账号"
-                            + "（minio-init 已幂等创建 lanlink-app），root 凭据只留在 MINIO_ROOT_*。");
+                            + "（minio-init 已幂等创建 lanlink-app），root 凭据只留在 MINIO_ROOT_*");
         }
     }
 }

@@ -170,11 +170,11 @@ public class IntentUnderstandingService {
         for (IntentRule rule : RULES) {
             table.append("- ").append(rule.code()).append(": ").append(rule.label()).append('\n');
         }
-        return "你是 LANLinkshopping（聚合型 B2B 电商平台）的意图分类器。\n"
-                + "只输出 JSON：{\"intent\": \"<code>\"}，不要解释、不要多余文本。\n"
+        return "你是 LANLinkshopping（聚合型 B2B 电商平台）的意图分类器\n"
+                + "只输出 JSON：{\"intent\": \"<code>\"}，不要解释、不要多余文本\n"
                 + "intent 必须取自下列 code 之一（不要自造）：\n"
                 + table
-                + "无法归入任何一类时输出 {\"intent\": \"other\"}。";
+                + "无法归入任何一类时输出 {\"intent\": \"other\"}";
     }
 
     /** 模型输出容错：markdown 围栏、内嵌 JSON、裸标签三级解析 */
@@ -248,8 +248,8 @@ public class IntentUnderstandingService {
         result.put("confidence", confidence);
         result.put("ambiguous", !decisive);
         result.put("source", "local-fast");
-        result.put("clarification", decisive ? "" : "请说明您要处理的是账号、商品、订单、商户、钱包、物流还是售后问题。");
-        result.put("reason", "规则快速匹配（应答元数据，不调用模型）。");
+        result.put("clarification", decisive ? "" : "请说明您要处理的是账号、商品、订单、商户、钱包、物流还是售后问题");
+        result.put("reason", "规则快速匹配（应答元数据，不调用模型）");
         result.put("candidates", ruleCandidates(text));
         result.put("vectorScore", null);
         logIntent(question, intent, "local-fast");
@@ -279,9 +279,9 @@ public class IntentUnderstandingService {
         String intent = best == null ? "other" : best.code();
         String category = best == null ? "其他" : best.label();
         String source = "local";
-        String reason = best == null ? "未命中已配置意图；建议澄清业务对象或操作。"
-                : rulesDecisive ? "根据当前问题及最近对话关键词加权匹配（命中位置越靠前权重越高）。"
-                : "命中多个相近意图且无法决胜；需要补充业务对象或具体操作。";
+        String reason = best == null ? "未命中已配置意图；建议澄清业务对象或操作"
+                : rulesDecisive ? "根据当前问题及最近对话关键词加权匹配（命中位置越靠前权重越高）"
+                : "命中多个相近意图且无法决胜；需要补充业务对象或具体操作";
         double confidence = best == null ? 0.0
                 : Math.min(0.99, 0.55 + bestScore * 0.08 - (rulesDecisive ? 0 : 0.12));
         Double vectorScore = null;
@@ -297,7 +297,7 @@ public class IntentUnderstandingService {
             intent = externalLabel;
             category = labelOf(externalLabel, category);
             source = "external";
-            reason = "规则未命中或存在歧义，由已配置的外部模型增强判定（意图标签白名单校验通过）。";
+            reason = "规则未命中或存在歧义，由已配置的外部模型增强判定（意图标签白名单校验通过）";
         } else if (!rulesDecisive) {
             // 3) 规则未命中/真正歧义 → 优先本地 7B 文本模型（白名单标签）
             String llmLabel = tryLlmClassify(question);
@@ -307,7 +307,7 @@ public class IntentUnderstandingService {
                 confidence = 0.8;
                 source = "llm";
                 ambiguous = false;
-                reason = "规则未命中或存在歧义，由本地 qwen2.5 文本模型判定（意图标签白名单校验通过）。";
+                reason = "规则未命中或存在歧义，由本地 qwen2.5 文本模型判定（意图标签白名单校验通过）";
             } else {
                 // 4) 本地模型不可用 → 向量 hybrid 兜底（规则命中意图带 +0.10 先验）
                 IntentVectorService.Classification vector = tryVectorClassify(question, ruleCandidates);
@@ -320,7 +320,7 @@ public class IntentUnderstandingService {
                     ambiguous = false;
                     reason = "规则未命中或存在歧义，向量 hybrid 检索（0.55×嵌入余弦 + 0.45×字面 bigram）"
                             + "匹配最相近意图示例（得分 " + formatScore(vector.score())
-                            + "，与次优意图分差 " + formatScore(vector.margin()) + "）。";
+                            + "，与次优意图分差 " + formatScore(vector.margin()) + "）";
                     List<Map<String, Object>> mergedVector = new ArrayList<>();
                     for (IntentVectorService.Candidate candidate : vector.candidates()) {
                         mergedVector.add(candidate.toMap());
@@ -344,7 +344,7 @@ public class IntentUnderstandingService {
         result.put("confidence", confidence);
         result.put("ambiguous", ambiguous);
         result.put("source", source);
-        result.put("clarification", ambiguous ? "请说明您要处理的是账号、商品、订单、商户、钱包、物流还是售后问题。" : "");
+        result.put("clarification", ambiguous ? "请说明您要处理的是账号、商品、订单、商户、钱包、物流还是售后问题" : "");
         result.put("reason", reason);
         result.put("candidates", candidates == null ? List.of() : candidates);
         result.put("vectorScore", vectorScore);

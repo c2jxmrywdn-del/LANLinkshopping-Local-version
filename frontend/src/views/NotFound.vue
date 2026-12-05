@@ -3,7 +3,7 @@
     <div class="nf-card">
       <div class="nf-code">404</div>
       <h1>页面不存在</h1>
-      <p>您访问的链接可能已失效、被移动，或地址输入有误。</p>
+      <p>您访问的链接可能已失效、被移动，或地址输入有误</p>
       <div class="nf-actions">
         <a-button type="primary" class="pill" @click="$router.push('/')">返回首页</a-button>
         <a-button class="pill" @click="$router.back()">返回上一页</a-button>

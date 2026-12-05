@@ -139,6 +139,45 @@ public final class NewsSourceCatalog {
         String lower = url.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) return null;
         // 去掉空白与反斜杠，避免浏览器解析歧义
-        return url.replace("\\", "/").replace(" ", "%20");
+        url = url.replace("\\", "/").replace(" ", "%20");
+        // 搜索引擎跳转页解包：Bing 新闻 RSS 的 link 形如
+        //   http://www.bing.com/news/apiclick.aspx?ref=FexRss&url=https%3a%2f%2fnews.10jqka.com.cn%2f...
+        // 直接把跳转页当原文链接会让用户点开看到一个重定向壳、也无法溯源到真实媒体，
+        // 这里取出 url 参数并解码，还原成源站地址。
+        return unwrapSearchRedirect(url);
+    }
+
+    /** 解包搜索引擎/聚合器的跳转链接（Bing apiclick、Google url?q=），还原真实源站地址。 */
+    static String unwrapSearchRedirect(String url) {
+        if (url == null || url.isEmpty()) return url;
+        String lower = url.toLowerCase(Locale.ROOT);
+        boolean isRedirect = lower.contains("bing.com/news/apiclick")
+                || lower.contains("bing.com/ck/a")
+                || (lower.contains("google.com/url") && lower.contains("q="))
+                || lower.contains("duckduckgo.com/l/");
+        if (!isRedirect) return url;
+        try {
+            java.net.URI uri = java.net.URI.create(url);
+            String query = uri.getRawQuery();
+            if (query == null) return url;
+            for (String pair : query.split("&")) {
+                int eq = pair.indexOf('=');
+                if (eq <= 0) continue;
+                String key = pair.substring(0, eq);
+                if (!"url".equalsIgnoreCase(key) && !"q".equalsIgnoreCase(key) && !"uddg".equalsIgnoreCase(key)) {
+                    continue;
+                }
+                String value = java.net.URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+                String inner = value.trim();
+                String innerLower = inner.toLowerCase(Locale.ROOT);
+                if ((innerLower.startsWith("http://") || innerLower.startsWith("https://"))
+                        && !innerLower.contains("bing.com/") && !innerLower.contains("google.com/")) {
+                    return inner.length() <= 500 ? inner : inner.substring(0, 500);
+                }
+            }
+        } catch (Exception ignored) {
+            // 解析失败保留原链接，不影响展示
+        }
+        return url;
     }
 }

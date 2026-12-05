@@ -1,5 +1,5 @@
 <template>
-  <div class="result"><a-card :bordered="false" class="card"><div class="check"><AppleIcon name="confirm" :size="32" /></div><div class="eyebrow">WALLET / COMPLETE</div><h1>充值已完成</h1><p>资金已进入钱包余额，可用于后续订单支付。</p><div class="actions"><a-button type="primary" size="large" @click="$router.push('/wallet')">查看钱包</a-button><a-button size="large" @click="$router.push('/wallet/transactions')">查看流水</a-button></div><a-divider/><div class="meta">流水参考：{{ $route.params.id }}</div></a-card></div>
+  <div class="result"><a-card :bordered="false" class="card"><div class="check"><AppleIcon name="confirm" :size="32" /></div><div class="eyebrow">WALLET / COMPLETE</div><h1>充值已完成</h1><p>资金已进入钱包余额，可用于后续订单支付</p><div class="actions"><a-button type="primary" size="large" @click="$router.push('/wallet')">查看钱包</a-button><a-button size="large" @click="$router.push('/wallet/transactions')">查看流水</a-button></div><a-divider/><div class="meta">流水参考：{{ $route.params.id }}</div></a-card></div>
 </template>
 <script setup>
 import AppleIcon from '../components/ui/AppleIcon.vue'

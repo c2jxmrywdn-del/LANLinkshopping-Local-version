@@ -60,31 +60,14 @@ function Write-PresetFile {
     if (-not (Test-Path $textModel)) { throw "text model not found: $textModel" }
     if (-not (Test-Path $vlModel)) { throw "VL model not found: $vlModel" }
     if (-not (Test-Path $mmproj)) { throw "mmproj not found: $mmproj" }
-    $lines = @(
-        '[*]',
-        'jinja = 1',
-        'log-colors = off',
-        'cache-type-k = q8_0',
-        'cache-type-v = q8_0',
-        'flash-attn = on',
-        'n-gpu-layers = 99',
-        '',
-        '[qwen2.5-7b]',
-        ('model = ' + $textModel),
-        'ctx-size = 16384',
-        'rope-scaling = yarn',
-        'rope-scale = 4',
-        'yarn-orig-ctx = 4096',
-        '',
-        '[qwen2.5-vl]',
-        ('model = ' + $vlModel),
-        ('mmproj = ' + $mmproj),
-        'ctx-size = 8192',
-        'image-min-tokens = 1024',
-        ''
-    )
-    Set-Content -Path $presetPath -Value $lines -Encoding ASCII
-    Write-Host "[router] preset written: $presetPath"
+    $sourcePreset = Join-Path $PSScriptRoot 'llama-container-preset.ini'
+    if (-not (Test-Path $sourcePreset)) { throw "canonical preset not found: $sourcePreset" }
+    $content = [IO.File]::ReadAllText($sourcePreset)
+    $content = $content.Replace('/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf', $textModel)
+    $content = $content.Replace('/models/Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf', $vlModel)
+    $content = $content.Replace('/models/mmproj-F16.gguf', $mmproj)
+    Set-Content -Path $presetPath -Value $content -Encoding ASCII
+    Write-Host "[router] preset written from canonical config: $presetPath"
 }
 
 if ($Status) {

@@ -9,10 +9,10 @@
     <!-- 左：品牌叙事栏（21st.dev 分栏范式；窄屏隐藏，保证移动端表单优先） -->
     <section class="auth__brand">
       <div class="auth__brand-inner">
-        <!-- 品牌字标与首页同一套：LAN / shopping 白，Link 琥珀。不要改成单色。 -->
+        <!-- 品牌字标与首页同一套：LAN / shopping 白，Link 琥珀不要改成单色 -->
         <BrandWordmark class="auth__logo" size="clamp(28px, 3.2vw, 40px)" />
         <h1 class="auth__claim">聚合 · 连接 · 一体多元解决方案</h1>
-        <p class="auth__desc">面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路。</p>
+        <p class="auth__desc">面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路</p>
         <ul class="auth__points">
           <li><span>01</span>全行业采购供给</li>
           <li><span>02</span>企业钱包与账期</li>
@@ -48,7 +48,7 @@
                    @click="openForgot" @keyup.enter="openForgot">忘记密码？</a>
               </div>
               <a-button type="primary" html-type="submit" block size="large" :loading="loading">登录</a-button>
-              <div class="tip">首次使用？请 <a @click="tab = 'register'">注册</a> 创建账号。</div>
+              <div class="tip">首次使用？请 <a @click="tab = 'register'">注册</a> 创建账号</div>
 
               <!-- 演示账号快捷填入 -->
               <div class="demo-fill notranslate" translate="no">
@@ -57,6 +57,13 @@
                   <a-button size="small" @click="fillDemo('buyer')">采购方 (13900000001)</a-button>
                   <a-button size="small" @click="fillDemo('merchant')">商户 (13700000002)</a-button>
                   <a-button size="small" @click="fillDemo('admin')">平台运营 (13800000000)</a-button>
+                </div>
+                <!-- 平台业务类型账号：登录页只列账号类型，角色标签在登录后由页头显示 -->
+                <div class="demo-fill__label demo-fill__label--sub">平台业务账号（服务方，密码均为 123456）：</div>
+                <div class="demo-fill__btns">
+                  <a-button size="small" @click="fillDemo('expert')">平台专家 (13900000003)</a-button>
+                  <a-button size="small" @click="fillDemo('broker')">技术经纪人 (13900000004)</a-button>
+                  <a-button size="small" @click="fillDemo('staff')">业务专员 (13900000005)</a-button>
                 </div>
               </div>
             </a-form>
@@ -84,7 +91,7 @@
               @confirmed="onQrConfirmed"
               @use-password="tab = 'login'"
             />
-            <div class="tip">本地未接入扫码换票后端，演示确认后以平台演示账号登录。</div>
+            <div class="tip">本地未接入扫码换票后端，演示确认后以平台演示账号登录</div>
           </a-tab-pane>
 
           <!-- ===== 注册 ===== -->
@@ -190,14 +197,18 @@ const loading = ref(false)
 const regLoading = ref(false)
 const form = reactive({ phone: '', password: '' })
 const reg = reactive({ phone: '', email: '', nickname: '', code: '', password: '', confirm: '' })
-/** 邀请链接带来的邀请码（?invite=INVxxx）；为空表示自然注册。 */
+/** 邀请链接带来的邀请码（?invite=INVxxx）；为空表示自然注册 */
 const inviteFromLink = computed(() => String(route.query.invite || '').trim())
 
 // 演示账号快捷填入配置
 const DEMO_CREDENTIALS = {
   buyer: { phone: '13900000001', password: '123456' },
   merchant: { phone: '13700000002', password: '123456' },
-  admin: { phone: '13800000000', password: '123456' }
+  admin: { phone: '13800000000', password: '123456' },
+  // 平台业务类型账号（服务方）
+  expert: { phone: '13900000003', password: '123456' },
+  broker: { phone: '13900000004', password: '123456' },
+  staff: { phone: '13900000005', password: '123456' }
 }
 function fillDemo(role) {
   const cred = DEMO_CREDENTIALS[role]
@@ -248,7 +259,7 @@ async function afterLoginSuccess(next, method = 'password') {
   await cart.load()
   trackEvent('login', { method })
   message.success('登录成功')
-  // 必须等导航结束。社交回跳的 finally 如果紧接着 replace 回 /login，会把这次跳转盖掉。
+  // 必须等导航结束社交回跳的 finally 如果紧接着 replace 回 /login，会把这次跳转盖掉
   await router.push(safeInternalPath(next) || safeInternalPath(route.query.redirect) || '/')
 }
 
@@ -300,9 +311,9 @@ async function doRegister() {
   if (!/^\d{6}$/.test(reg.code || '')) { message.error('请输入 6 位验证码'); return }
   regLoading.value = true
   try {
-    // 验证码由后端校验（前端不再持有随机码）；roleCode 已废弃，服务端固定 buyer。
-    // inviteCode：从邀请链接 /register?invite=INVxxx 带入，后端据此绑定邀请关系。
-    // 注意：无论邀请码来自哪种角色，注册接口只会分配买家身份；商户身份必须走入驻审核。
+    // 验证码由后端校验（前端不再持有随机码）；roleCode 已废弃，服务端固定 buyer
+    // inviteCode：从邀请链接 /register?invite=INVxxx 带入，后端据此绑定邀请关系
+    // 注意：无论邀请码来自哪种角色，注册接口只会分配买家身份；商户身份必须走入驻审核
     const inviteCode = String(route.query.invite || '').trim() || undefined
     await user.register({
       phone: reg.phone, password: reg.password, nickname: reg.nickname, code: reg.code,
@@ -434,7 +445,7 @@ async function handleSocialCallback() {
   }
 
   loading.value = true
-  // 成功离开登录页之后不能再 replace 回 /login，否则刚建立的会话会被自己弹回登录表单。
+  // 成功离开登录页之后不能再 replace 回 /login，否则刚建立的会话会被自己弹回登录表单
   let leftLogin = false
   try {
     if (intent === 'bind') {
@@ -518,8 +529,8 @@ onMounted(() => {
 .auth__panel {
   position: relative; z-index: 1;
   display: flex; align-items: center; justify-content: center; padding: 40px 24px;
-  /* 浅色面板留住表单可读性；留 10% 透度让着色器隐约透出。
-     刻意不用 backdrop-filter：大面积逐帧重模糊会明显拖累这个常驻动画背景。 */
+  /* 浅色面板留住表单可读性；留 10% 透度让着色器隐约透出
+     刻意不用 backdrop-filter：大面积逐帧重模糊会明显拖累这个常驻动画背景 */
   background: rgba(247, 249, 252, .90);
   border-left: 1px solid rgba(255, 255, 255, .20);
 }
@@ -557,6 +568,7 @@ onMounted(() => {
   font-size: 12px;
   border-radius: 4px;
 }
+.demo-fill__label--sub { margin-top: 10px; }
 
 /* 忘记密码入口：密码框下方、登录按钮上方，右对齐贴近常见习惯 */
 .forgot-row { display: flex; justify-content: flex-end; margin: -4px 0 12px; }

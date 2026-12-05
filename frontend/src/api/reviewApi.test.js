@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-// 拦截 axios 封装层：只断言 reviewApi 新端点的 URL 与参数形态，不发真实请求。
+// 拦截 axios 封装层：只断言 reviewApi 新端点的 URL 与参数形态，不发真实请求
 // mock 工厂内不能引用顶层变量（vi.mock 会被提升），句柄挂在全局容器上
 const calls = { get: [], post: [] }
 vi.mock('./request', () => ({

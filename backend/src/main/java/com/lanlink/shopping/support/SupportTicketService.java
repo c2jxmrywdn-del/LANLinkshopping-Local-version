@@ -131,7 +131,7 @@ public class SupportTicketService {
         ticket.setUpdateTime(LocalDateTime.now());
         mapper.updateById(ticket);
         messageService.send(ticket.getUserId(), "support", "人工客服已回复您的工单",
-                "您的工单「" + ticket.getTitle() + "」已有新的回复，请前往「设置 → 人工客服」查看。", String.valueOf(ticket.getId()));
+                "您的工单「" + ticket.getTitle() + "」已有新的回复，请前往「设置 → 人工客服」查看", String.valueOf(ticket.getId()));
         return ticket;
     }
 
@@ -146,7 +146,7 @@ public class SupportTicketService {
         mapper.updateById(ticket);
         if ("CLOSED".equals(s)) {
             messageService.send(ticket.getUserId(), "support", "人工客服工单已关闭",
-                    "您的工单「" + ticket.getTitle() + "」已处理完成并关闭。", String.valueOf(ticket.getId()));
+                    "您的工单「" + ticket.getTitle() + "」已处理完成并关闭", String.valueOf(ticket.getId()));
         }
         return ticket;
     }
@@ -159,7 +159,7 @@ public class SupportTicketService {
             for (User a : admins) {
                 if (a.getUserId() == null) continue;
                 messageService.send(a.getUserId(), "support", "新的人工客服工单待处理",
-                        "用户提交了工单「" + ticket.getTitle() + "」，请前往客服工作台处理。", String.valueOf(ticket.getId()));
+                        "用户提交了工单「" + ticket.getTitle() + "」，请前往客服工作台处理", String.valueOf(ticket.getId()));
             }
         } catch (Exception e) {
             log.warn("[support-ticket] notify admins failed: {}", e.getMessage());

@@ -15,7 +15,7 @@
       type="error"
       show-icon
       message="账单详情加载失败"
-      description="请检查网络连接后重试，或返回账单中心。"
+      description="请检查网络连接后重试，或返回账单中心"
       class="notice"
     >
       <template #action><a-button size="small" @click="load">重试</a-button></template>
@@ -42,7 +42,7 @@
         show-icon
         class="notice"
         message="有对公转账待财务核销"
-        :description="`待确认金额 ¥${money(pendingAmount)}，核销前不冲减账单；核销后自动恢复对应授信额度。`"
+        :description="`待确认金额 ¥${money(pendingAmount)}，核销前不冲减账单；核销后自动恢复对应授信额度`"
       />
 
       <div class="cols">
@@ -88,14 +88,14 @@
             type="success"
             show-icon
             message="账单已结清"
-            description="本账单对应授信已全部释放。"
+            description="本账单对应授信已全部释放"
           />
           <a-alert
             v-else-if="bill.status === 'CANCELLED'"
             type="info"
             show-icon
             message="账单已取消"
-            description="订单取消后未使用授信已释放，无需还款。"
+            description="订单取消后未使用授信已释放，无需还款"
           />
           <template v-else>
             <div class="wallet-row">
@@ -132,7 +132,7 @@
 
               <a-form-item v-if="method === 'transfer'" label="转账参考号 / 附言">
                 <a-input v-model:value="referenceNo" :maxlength="64" show-count placeholder="选填，例如银行流水号或转账附言" />
-                <p class="hint">提交后生成待确认记录，平台财务核销后自动冲减账单并恢复授信。</p>
+                <p class="hint">提交后生成待确认记录，平台财务核销后自动冲减账单并恢复授信</p>
               </a-form-item>
 
               <a-button
@@ -145,7 +145,7 @@
               >
                 {{ method === 'transfer' ? '提交转账登记' : '确认还款' }}
               </a-button>
-              <p class="hint">企业钱包还款实时入账；对公转账需财务核销后入账。</p>
+              <p class="hint">企业钱包还款实时入账；对公转账需财务核销后入账</p>
             </a-form>
           </template>
         </a-card>
@@ -297,8 +297,8 @@ function confirmRepay() {
   Modal.confirm({
     title: transfer ? '确认提交转账登记？' : '确认还款？',
     content: transfer
-      ? `本次登记对公转账 ¥${money(value)}，提交后需平台财务核销，核销前不冲减账单。`
-      : `将从企业钱包扣款 ¥${money(value)}，还款后授信额度实时恢复。`,
+      ? `本次登记对公转账 ¥${money(value)}，提交后需平台财务核销，核销前不冲减账单`
+      : `将从企业钱包扣款 ¥${money(value)}，还款后授信额度实时恢复`,
     okText: transfer ? '提交登记' : '确认还款',
     cancelText: '取消',
     onOk: doRepay

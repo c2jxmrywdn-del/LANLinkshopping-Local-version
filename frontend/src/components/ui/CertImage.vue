@@ -28,10 +28,10 @@
 import { computed, ref, watch } from 'vue'
 
 /**
- * 证照图片 + 回退机制。
+ * 证照图片 + 回退机制
  *  - src 为空（未上传）→ 渲染占位块，文案取 emptyText；
  *  - src 加载失败（破图 / 404 / 存储不可用）→ 切换为占位块，文案取 errorText；
- *  - src 变化（重新上传 / 换商户）时自动复位失败标记，避免一次失败永久兜底。
+ *  - src 变化（重新上传 / 换商户）时自动复位失败标记，避免一次失败永久兜底
  */
 const props = defineProps({
   src: { type: String, default: '' },

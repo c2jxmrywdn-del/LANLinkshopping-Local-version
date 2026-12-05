@@ -86,12 +86,12 @@
 
       <div v-else-if="activeIndustry" class="empty-state">
         <strong>该行业暂无细分分类</strong>
-        <span>行业已自动接入，等待商品分类配置。</span>
+        <span>行业已自动接入，等待商品分类配置</span>
       </div>
 
       <div v-else class="empty-state">
         <strong>综合商品中心</strong>
-        <span>覆盖平台当前全部行业采购供给。</span>
+        <span>覆盖平台当前全部行业采购供给</span>
       </div>
     </section>
 

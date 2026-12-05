@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心</div>
         <h1>商品管理</h1>
-        <p>发布、编辑商品并跟踪审核进度，审核通过后即可上架销售。</p>
+        <p>发布、编辑商品并跟踪审核进度，审核通过后即可上架销售</p>
       </div>
       <div class="hero-actions">
         <a-button size="large" class="pill" @click="$router.push('/merchant/center/pricing')"><AppleIcon name="chart" :size="15" /> 价格监控</a-button>
@@ -109,7 +109,7 @@
 
         <a-alert v-if="detail.reviewStatus === 2" type="error" show-icon class="d-alert"
                  :message="'驳回原因：' + (detail.rejectReason || '不符合平台规范')"
-                 description="修改内容并重新提交后，商品将再次进入平台审核。" />
+                 description="修改内容并重新提交后，商品将再次进入平台审核" />
 
         <a-descriptions :column="1" size="small" bordered class="d-desc">
           <a-descriptions-item label="商品编号">#{{ detail.prodId }}</a-descriptions-item>
@@ -212,7 +212,7 @@ function toggleSale(record, next) {
   if (next) return doIt()
   Modal.confirm({
     title: '确认下架该商品？',
-    content: `下架后「${record.title}」将不可被买家浏览与购买，可随时重新上架。`,
+    content: `下架后「${record.title}」将不可被买家浏览与购买，可随时重新上架`,
     okText: '确认下架', cancelText: '取消',
     onOk: doIt
   })

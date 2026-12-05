@@ -122,7 +122,7 @@ for (const [k, v] of Object.entries(palette)) {
   const inBand = (k.includes('skyblue') && s >= 30 && s <= 45) ? '✅' : '—'
   lines.push(`| \`${k}\` | ${v.name} | ${v.hex} | ${rgb(v.hex)} | ${hsl(v.hex)} | ${inBand} |`)
 }
-lines.push('', '> 说明：`--ll-primary*` 系列承担白字可读性，饱和度必然高于 45%，不在“浅底填充色”的 30–45% 约束内（WCAG 优先）。', '')
+lines.push('', '> 说明：`--ll-primary*` 系列承担白字可读性，饱和度必然高于 45%，不在“浅底填充色”的 30–45% 约束内（WCAG 优先）', '')
 lines.push('## 2. 对比度测试用例', '')
 lines.push('| 用例 | 前景 | 背景 | 对比度 | 要求 | 判定 | 依据 |')
 lines.push('| --- | --- | --- | --- | --- | --- | --- |')
@@ -146,7 +146,7 @@ lines.push('| 禁用 | 文字与背景同时降透明（灰化），且 `pointer
 lines.push('| 选中菜单/下拉 | antd 同步渲染高亮底 + 选中图标/勾选态 |')
 lines.push('', '## 5. 结论', '')
 let fail = cases.filter(c => grade(ratio(resolve(c.fg), resolve(c.bg)), c.need) === 'FAIL').length
-lines.push(fail === 0 ? '✅ 全部用例 PASS，满足 WCAG 2.1 AA。' : `⚠️ 有 ${fail} 项用例 FAIL，需要调整。`, '')
+lines.push(fail === 0 ? '✅ 全部用例 PASS，满足 WCAG 2.1 AA' : `⚠️ 有 ${fail} 项用例 FAIL，需要调整`, '')
 
 mkdirSync(join(root, 'docs'), { recursive: true })
 writeFileSync(join(root, 'docs', '小清新浅天蓝-对比度测试报告.md'), lines.join('\n'), 'utf8')

@@ -6,7 +6,7 @@
  * 覆盖范围：站内所有承载文字的深色底/深色渐变区域（前台顶栏、Hero 品牌渐变、
  * 启动过渡、后台深色侧栏、客服头部、后台客服工作台 Hero、会员/商城卡片、
  * 首页 Banner、隐私中心与钱包流水 Hero、深色模式表面），以及本轮一并修正的
- * 浅色底小字号弱对比文字（商城/首页/关于/商品详情/作者卡）。
+ * 浅色底小字号弱对比文字（商城/首页/关于/商品详情/作者卡）
  *
  * 依据 WCAG 2.1 AA：
  *   - 普通文本与背景 ≥ 4.5:1（大文本 ≥ 3:1，非文本 UI 组件 ≥ 3:1）
@@ -213,10 +213,10 @@ lines.push('> 生成脚本：`frontend/scripts/contrast-audit.mjs`（可重复�
 lines.push('## 1. 审计范围与方法', '')
 lines.push('- 覆盖站内所有承载文字的深色底/深色渐变区域：前台顶栏、首页与关于页 Hero 渐变、启动过渡页、')
 lines.push('  后台深色侧栏、客服头部、后台客服工作台 Hero、会员中心 Hero、商城商品卡、首页 Banner、')
-lines.push('  隐私中心与钱包流水 Hero、深色模式表面；并一并修正浅色底上的小字号弱对比文字。')
-lines.push('- 半透明文字先与所在背景做 **alpha 合成**，再按合成后的实色计算对比度（text-shadow 不计入 WCAG）。')
-lines.push('- 渐变背景取 **最亮端**；图片叠罩按 **纯白图片** 作为最不利取值。')
-lines.push('- 判定标准：普通文本 ≥ 4.5:1，大文本 ≥ 3:1，非文本 UI 组件 ≥ 3:1。')
+lines.push('  隐私中心与钱包流水 Hero、深色模式表面；并一并修正浅色底上的小字号弱对比文字')
+lines.push('- 半透明文字先与所在背景做 **alpha 合成**，再按合成后的实色计算对比度（text-shadow 不计入 WCAG）')
+lines.push('- 渐变背景取 **最亮端**；图片叠罩按 **纯白图片** 作为最不利取值')
+lines.push('- 判定标准：普通文本 ≥ 4.5:1，大文本 ≥ 3:1，非文本 UI 组件 ≥ 3:1')
 lines.push('')
 lines.push('## 2. 对比度审计明细（' + rows.length + ' 项）', '')
 lines.push('| 区域 | 文字 | 合成后前景 | 背景 | 对比度 | 要求 | 判定 |')
@@ -227,7 +227,7 @@ for (const r of rows) {
 lines.push('')
 lines.push('## 3. 失败项', '')
 if (fail.length === 0) {
-  lines.push('无。全部用例满足 WCAG 2.1 AA。')
+  lines.push('无全部用例满足 WCAG 2.1 AA')
 } else {
   lines.push('| 区域 | 文字 | 对比度 | 要求 |')
   lines.push('| --- | --- | --- | --- |')
@@ -236,8 +236,8 @@ if (fail.length === 0) {
 lines.push('')
 lines.push('## 4. 结论', '')
 lines.push(fail.length === 0
-  ? '✅ 全部 PASS，深色背景区与浅色底小字号文字均满足 WCAG 2.1 AA（普通文本 ≥ 4.5:1）。'
-  : `⚠️ 仍有 ${fail.length} 项 FAIL。`)
+  ? '✅ 全部 PASS，深色背景区与浅色底小字号文字均满足 WCAG 2.1 AA（普通文本 ≥ 4.5:1）'
+  : `⚠️ 仍有 ${fail.length} 项 FAIL`)
 lines.push('')
 
 mkdirSync(join(root, 'docs'), { recursive: true })

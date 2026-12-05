@@ -75,7 +75,7 @@ class KnowledgeRagServiceTest {
         assertEquals(0.0, KnowledgeRagService.lexicalScore(null, "标题", "正文"), 1e-9);
         assertEquals(0.0, KnowledgeRagService.lexicalScore("   ", "标题", "正文"), 1e-9);
         assertEquals(0.0, KnowledgeRagService.lexicalScore("企业账期", null, null), 1e-9);
-        assertEquals(0.0, KnowledgeRagService.lexicalScore("。。。!!", "标题", "正文"), 1e-9);
+        assertEquals(0.0, KnowledgeRagService.lexicalScore("!!", "标题", "正文"), 1e-9);
     }
 
     @Test
@@ -286,11 +286,11 @@ class KnowledgeRagServiceTest {
         RedisVectorStore.Hit relevant = hit("id-b", "kb", "企业账期", "企业账期申请流程与还款方式", 1.0);
         RedisVectorStore.Hit irrelevant = hit("id-a", "kb", "购物车结算", "购物车结算与订单支付", 0.1);
         when(store.search(any(float[].class), anyInt(), any())).thenReturn(List.of(relevant, irrelevant));
-        stubRouterAnswer("企业账期可在线申请。");
+        stubRouterAnswer("企业账期可在线申请");
 
         Map<String, Object> out = service.ask("企业账期怎么申请", 5, null);
 
-        assertEquals("企业账期可在线申请。", out.get("answer"));
+        assertEquals("企业账期可在线申请", out.get("answer"));
         assertEquals(1, ((Number) out.get("hits")).intValue(), "低分命中应被 ASK_MIN_SCORE 过滤");
         assertEquals(1, ((List<?>) out.get("sources")).size());
         assertNull(out.get("notice"));
@@ -346,7 +346,7 @@ class KnowledgeRagServiceTest {
                 "Enterprise credit terms are available for verified business buyers; apply in the merchant center.", 0.7);
         RedisVectorStore.Hit zh = hit("id-zh", "kb", "企业账期", "企业账期申请流程与还款方式说明", 0.95);
         when(store.search(any(float[].class), anyInt(), any())).thenReturn(List.of(zh, en));
-        stubRouterAnswer("根据资料，企业账期可以在商户中心申请。");
+        stubRouterAnswer("根据资料，企业账期可以在商户中心申请");
 
         Map<String, Object> out = service.ask("How do I apply for enterprise credit terms?", 5, null);
 
@@ -373,7 +373,7 @@ class KnowledgeRagServiceTest {
     void askEnglishQuestionWithoutLatinBlocksUsesEnglishFallback() {
         when(store.search(any(float[].class), anyInt(), any()))
                 .thenReturn(List.of(hit("id-zh", "kb", "企业账期", "企业账期申请流程与还款方式说明", 0.9)));
-        stubRouterAnswer("根据资料，企业账期可以申请。");
+        stubRouterAnswer("根据资料，企业账期可以申请");
 
         Map<String, Object> out = service.ask("How do I apply for enterprise credit terms?", 5, null);
 

@@ -7,9 +7,9 @@
 <script setup>
 /**
  * AnimatedShinyText — Magic UI animated-shiny-text 的 Vue 移植（上游 magicuidesign/magicui，
- * MIT；原始源码 docs/ui-reference/magicui/animated-shiny-text.tsx）。纯 CSS：
+ * MIT；原始源码 docs/ui-reference/magicui/animated-shiny-text.tsx）纯 CSS：
  * 文字裁切渐变（transparent → 高亮 → transparent），background-position 8s 循环——
- * 前 30% 扫过、之后停留（比匀速循环更有节奏感）。深色模式中间高亮自动切换白色。
+ * 前 30% 扫过、之后停留（比匀速循环更有节奏感）深色模式中间高亮自动切换白色
  */
 defineProps({
   /** 扫光带宽度 px */

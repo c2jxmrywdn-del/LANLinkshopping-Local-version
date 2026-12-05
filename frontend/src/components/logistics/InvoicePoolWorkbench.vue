@@ -245,7 +245,7 @@
           type="info"
           show-icon
           class="mb-3"
-          :message="`发票 ${activeInvoice.invoiceNo} 价税合计 ¥${activeInvoice.totalAmount}，进项税额 ¥${activeInvoice.taxAmount}。仅可用于全额或超额冲抵承运商结算单。`"
+          :message="`发票 ${activeInvoice.invoiceNo} 价税合计 ¥${activeInvoice.totalAmount}，进项税额 ¥${activeInvoice.taxAmount}仅可用于全额或超额冲抵承运商结算单`"
         />
         <a-form layout="vertical">
           <a-form-item label="待冲抵核销结算单 ID" required>

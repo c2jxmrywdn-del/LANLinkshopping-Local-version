@@ -16,8 +16,8 @@
  *
  * 双彗星绕 2px 边框环：边环是旋转 conic-gradient，两层 CSS alpha mask（mask-composite:
  * exclude）裁切；角速度本身由弹簧驱动（k=30, d=11），hover 升至 240°/s、离开惯性滑回
- * 42°/s；每帧只写一个自定义属性 --mk-beam-a，内容永不重绘。滚出视口/标签页隐藏暂停；
- * reduced-motion 静态停靠 40°；forced-colors 降级为纯边框。
+ * 42°/s；每帧只写一个自定义属性 --mk-beam-a，内容永不重绘滚出视口/标签页隐藏暂停；
+ * reduced-motion 静态停靠 40°；forced-colors 降级为纯边框
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 
@@ -63,8 +63,8 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 const PARKED_ANGLE = 40
 
 /**
- * 单颗彗星：~45° 尾巴渐亮至 4° 亮头。尾部用 color-mix 4% 过渡而非 transparent
- * （transparent 是 rgba(0,0,0,0)，conic 经过它会明显发灰）。
+ * 单颗彗星：~45° 尾巴渐亮至 4° 亮头尾部用 color-mix 4% 过渡而非 transparent
+ * （transparent 是 rgba(0,0,0,0)，conic 经过它会明显发灰）
  */
 function comet(tail, head, tip, midAlpha, start) {
   return [
@@ -201,8 +201,8 @@ export default { inheritAttrs: false }
 </script>
 
 <style scoped>
-/* 面板默认外观（原版：relative + 1px 边框 + 深色面板底 + p-7）。
-   全部包 :where() 归零特异性 —— 调用方传入的任意 class 都能直接覆盖。 */
+/* 面板默认外观（原版：relative + 1px 边框 + 深色面板底 + p-7）
+   全部包 :where() 归零特异性 —— 调用方传入的任意 class 都能直接覆盖 */
 :where(.mk-panel) {
   position: relative;
   width: 100%;

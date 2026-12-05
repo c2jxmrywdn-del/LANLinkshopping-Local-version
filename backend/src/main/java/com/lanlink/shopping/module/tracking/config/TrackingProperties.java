@@ -136,7 +136,7 @@ public class TrackingProperties {
                     + MIN_CALLBACK_TOKEN_LENGTH + " 位随机串，且不得为 " + LEGACY_DEV_TOKEN + "）；"
                     + "URL-token 渠道（mock/track17）回调将被拒绝";
             if (prod) {
-                throw new IllegalStateException(message + "。生产环境禁止使用默认/短 token。");
+                throw new IllegalStateException(message + "生产环境禁止使用默认/短 token");
             }
             log.warn("[tracking] {}（当前 profile 非 prod，仅告警；回调仍会被验签拒绝）", message);
         }

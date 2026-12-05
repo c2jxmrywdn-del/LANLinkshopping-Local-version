@@ -286,7 +286,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_search_products",
-                                "description", "检索 LANLink 商城在售工业品与聚合现货。支持品类、关键词、价格区间筛选及库存排序。",
+                                "description", "检索 LANLink 商城在售工业品与聚合现货支持品类、关键词、价格区间筛选及库存排序",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -304,7 +304,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_get_product_detail",
-                                "description", "获取指定商品的实时库存、起订量(MOQ)、B2B 阶梯批发价与专票/物流履约承诺。",
+                                "description", "获取指定商品的实时库存、起订量(MOQ)、B2B 阶梯批发价与专票/物流履约承诺",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -318,7 +318,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_calculate_quotation",
-                                "description", "根据采购数量实时试算大宗采购阶梯折扣单价、总金额、预估税费与运费。",
+                                "description", "根据采购数量实时试算大宗采购阶梯折扣单价、总金额、预估税费与运费",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -333,7 +333,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_create_cart_draft",
-                                "description", "生成采购意向草稿单并返回一键购买结算跳转深链，供买家在前端核实确认并支付（人在回路）。",
+                                "description", "生成采购意向草稿单并返回一键购买结算跳转深链，供买家在前端核实确认并支付（人在回路）",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -348,7 +348,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_query_knowledge",
-                                "description", "查询 LANLink 平台采购规则知识库：涵盖增值税专用发票开具门槛与流程、企业授信账期、售后退换货政策及运损赔付规范。",
+                                "description", "查询 LANLink 平台采购规则知识库：涵盖增值税专用发票开具门槛与流程、企业授信账期、售后退换货政策及运损赔付规范",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -363,7 +363,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_track_logistics",
-                                "description", "查询指定订单的最新履约状态、快递单号与详细物流运输节点。需提供订单编号。",
+                                "description", "查询指定订单的最新履约状态、快递单号与详细物流运输节点需提供订单编号",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -377,7 +377,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_audit_procurement_draft",
-                                "description", "财务审核采购草稿单合规性、企业可用授信额度（t_credit_account）与单价偏离度风控核验。",
+                                "description", "财务审核采购草稿单合规性、企业可用授信额度（t_credit_account）与单价偏离度风控核验",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -393,7 +393,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_approve_procurement_flow",
-                                "description", "财务审批流放行或驳回操作。放行时签发具有时效的审批放行 Token (approvalToken)，用于下游支付下单流程校验。",
+                                "description", "财务审批流放行或驳回操作放行时签发具有时效的审批放行 Token (approvalToken)，用于下游支付下单流程校验",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -409,7 +409,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_monitor_delivery_sla",
-                                "description", "订单与物流履约时效 SLA 监控。检测订单发货、干线运输、派送等各环节是否存在超时、滞留或异常告警预警。",
+                                "description", "订单与物流履约时效 SLA 监控检测订单发货、干线运输、派送等各环节是否存在超时、滞留或异常告警预警",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(
@@ -423,7 +423,7 @@ public class AiToolsInternalController {
                         "type", "function",
                         "function", Map.of(
                                 "name", "lanlink_search_knowledge",
-                                "description", "统一只读检索 LANLink 本地商品与采购政策知识库。返回带来源引用的片段；商品命中附带实时价格/库存，外部模型不得直连底层数据库。",
+                                "description", "统一只读检索 LANLink 本地商品与采购政策知识库返回带来源引用的片段；商品命中附带实时价格/库存，外部模型不得直连底层数据库",
                                 "parameters", Map.of(
                                         "type", "object",
                                         "properties", Map.of(

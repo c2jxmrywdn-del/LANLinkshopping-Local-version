@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -104,6 +105,8 @@ class TestPrompts(unittest.TestCase):
         self.assertEqual(msgs[0]["role"], "system")
         self.assertEqual(msgs[1]["role"], "user")
         self.assertIn("知识库内容", msgs[0]["content"])
+        self.assertIn("首句", msgs[0]["content"])
+        self.assertIn("文档标题", msgs[0]["content"])
         self.assertIn("螺纹钢多少钱", msgs[1]["content"])
         self.assertEqual(scene, "product")
 
@@ -408,6 +411,23 @@ class TestModelRouting(unittest.TestCase):
         self.assertEqual(models[1]["kind"], KIND_VL)
         self.assertFalse(models[1]["loaded"])
 
+    def test_low_level_backend_rejects_forbidden_model_before_network(self):
+        from app.llm import LlamaCppBackend
+
+        backend = LlamaCppBackend("http://127.0.0.1:1", "qwen2.5-7b")
+        with patch("app.llm.urllib.request.urlopen",
+                   side_effect=AssertionError("network must not be called")) as urlopen:
+            with self.assertRaisesRegex(ValueError, "禁用"):
+                backend.chat([{"role": "user", "content": "你好"}], model="qwen3.5-2b")
+        urlopen.assert_not_called()
+
+    def test_parse_router_models_excludes_forbidden_qwen35(self):
+        payload = {"data": [
+            {"id": "qwen3.5-2b", "status": {"value": "loaded"}},
+            {"id": "qwen2.5-7b", "status": {"value": "loaded"}},
+        ]}
+        self.assertEqual([m["id"] for m in ModelManager.parse_models(payload)], ["qwen2.5-7b"])
+
     def test_parse_single_model_path(self):
         payload = {"object": "list", "data": [
             {"id": "D:/models/Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf"}]}
@@ -443,6 +463,33 @@ class TestOpenAICompat(unittest.TestCase):
         from fastapi.testclient import TestClient
         from app.main import app
         cls.client = TestClient(app, headers=AUTH)
+
+    def test_forbidden_model_is_rejected_at_request_boundary(self):
+        response = self.client.post("/v1/chat/completions", headers=AUTH, json={
+            "model": "qwen3.5-2b", "use_kb": False,
+            "messages": [{"role": "user", "content": "你好"}],
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("禁用", response.json()["error"]["message"])
+
+    def test_vision_rejects_forbidden_model_at_request_boundary(self):
+        response = self.client.post("/v1/vision", headers=AUTH, json={
+            "model": "qwen3.5-2b", "image_base64": "AA==",
+            "prompt": "描述图片",
+        })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("禁用", response.json()["error"]["message"])
+
+    def test_vision_mimo_rejects_forbidden_model_before_upstream(self):
+        async def upstream(payload):
+            raise AssertionError("upstream must not be called")
+
+        with patch("app.perception._mimo_chat", side_effect=upstream):
+            response = self.client.post("/v1/vision-mimo", headers=AUTH, json={
+                "model": "qwen3.5-2b", "imageBase64": "AA==", "prompt": "描述图片",
+            })
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("禁用", response.json()["error"]["message"])
 
     def test_list_models(self):
         r = self.client.get("/v1/models")
@@ -721,6 +768,92 @@ class TestChatDefaults(unittest.TestCase):
         for key in ("queued", "queue_wait_ms", "lock_timeout", "vision_model"):
             self.assertIn(key, r.json()["lanlink"])
 
+    def test_cache_invalidate_timeout_returns_503(self):
+        with patch.object(self.gateway.CACHE, "invalidate", side_effect=TimeoutError("busy")):
+            r = self.client.post("/cache/invalidate", json={"role": "buyer"})
+        self.assertEqual(r.status_code, 503)
+        self.assertEqual(r.json()["error"]["type"], "cache_invalidation_busy")
+
+    def test_explicit_mock_vision_runs_without_gpu(self):
+        with patch.object(self.gateway.LLM, "backend_pref", "mock"):
+            r = self.client.post("/v1/vision", json={
+                "model": "qwen2.5-vl", "prompt": "描述图片",
+                "image_base64": "aGVsbG8=", "mime": "image/png",
+            })
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["lanlink"]["backend"], "mock:heuristic")
+
+    def test_text_scheduler_error_does_not_end_another_request(self):
+        before = self.gateway.LLM.gate.status()["active_text_requests"]
+        with patch.object(self.gateway.LLM, "schedule_text",
+                          side_effect=RuntimeError("scheduler failed")), \
+                patch.object(self.gateway.LLM, "end_text_request") as end_text:
+            with self.assertRaises(RuntimeError):
+                self.client.post("/v1/chat/completions", headers=AUTH, json={
+                    "model": "qwen2.5-7b", "use_kb": False,
+                    "messages": [{"role": "user", "content": "你好"}],
+                })
+        end_text.assert_not_called()
+        self.assertEqual(self.gateway.LLM.gate.status()["active_text_requests"], before)
+
+    def test_stream_initialization_failure_does_not_leak_text_count(self):
+        before = self.gateway.LLM.gate.status()["active_text_requests"]
+        with patch.object(self.gateway.LLM, "backend_pref", "mock"), \
+                patch("app.main._StreamPolisher", side_effect=RuntimeError("stream init failed")):
+            with self.assertRaisesRegex(RuntimeError, "stream init failed"):
+                self.client.post("/v1/chat/completions", headers=AUTH, json={
+                    "model": "qwen2.5-7b", "stream": True, "use_kb": False,
+                    "messages": [{"role": "user", "content": "你好"}],
+                })
+        self.assertEqual(self.gateway.LLM.gate.status()["active_text_requests"], before)
+
+    def test_vision_schedule_rejection_returns_503_before_stream_headers(self):
+        from unittest.mock import patch
+        schedule = {"mode": "fallback", "model": "qwen2.5-vl",
+                    "reason": "gpu_state_unavailable", "allow": False, "vram": {}}
+        with patch.object(self.gateway.LLM, "schedule_vision", return_value=schedule), \
+                patch.object(self.gateway.LLM, "chat") as chat:
+            r = self.client.post("/v1/chat/completions", json={
+                "model": "qwen2.5-vl", "stream": True, "use_kb": False,
+                "messages": [{"role": "user", "content": "描述这张图片"}],
+            })
+        self.assertEqual(r.status_code, 503, r.text)
+        self.assertNotIn("text/event-stream", r.headers.get("content-type", ""))
+        chat.assert_not_called()
+
+    def test_vision_completion_does_not_count_itself_as_active_text(self):
+        from unittest.mock import patch
+        schedule = {"mode": "gpu", "model": "qwen2.5-vl",
+                    "reason": "vision_gpu", "allow": True, "vram": {}}
+
+        def fake_chat(*args, **kwargs):
+            self.assertEqual(self.gateway.LLM.gate.status()["active_text_requests"], 0,
+                             "VL 请求不能先增加 text 计数再等待 VL 锁")
+            return "图片内容", "mock", 0.0
+
+        with patch.object(self.gateway.LLM, "schedule_vision", return_value=schedule), \
+                patch.object(self.gateway.LLM, "chat", side_effect=fake_chat):
+            r = self.client.post("/v1/chat/completions", json={
+                "model": "qwen2.5-vl", "use_kb": False,
+                "messages": [{"role": "user", "content": "描述这张图片"}],
+            })
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.gateway.LLM.gate.status()["active_text_requests"], 0)
+
+    def test_vision_endpoint_missing_allow_fails_closed(self):
+        from unittest.mock import patch
+        schedule = {"mode": "fallback", "model": "qwen2.5-vl",
+                    "reason": "gpu_state_unavailable", "vram": {}}
+        with patch.object(self.gateway.LLM, "schedule_vision", return_value=schedule), \
+                patch.object(self.gateway.LLM, "chat_vision") as chat_vision:
+            r = self.client.post("/v1/vision", json={
+                "model": "qwen2.5-vl", "prompt": "描述图片",
+                "image_base64": "aGVsbG8=", "mime": "image/png",
+            })
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(r.json()["lanlink"]["backend"], "none")
+        chat_vision.assert_not_called()
+
     # ---------------------- 思考模式 ----------------------
 
     def test_thinking_hides_reasoning_by_default(self):
@@ -842,6 +975,26 @@ class TestConcurrentModelGate(unittest.TestCase):
             "qwen2.5-vl" if kind == KIND_VL else "qwen2.5-7b")
         return client
 
+    def test_explicit_mock_bypasses_vision_scheduler(self):
+        client = self._make_client()
+        client.backend_pref = "mock"
+        client.scheduler.decide_vision = lambda: (_ for _ in ()).throw(RuntimeError("no GPU"))
+        self.assertTrue(client.schedule_vision()["allow"])
+
+    def test_vision_scheduler_error_fails_closed_in_deployment(self):
+        client = self._make_client()
+        client.scheduler.decide_vision = lambda: (_ for _ in ()).throw(RuntimeError("bad metrics"))
+        decision = client.schedule_vision()
+        self.assertFalse(decision["allow"])
+        self.assertEqual(decision["reason"], "scheduler_error")
+
+    def test_vision_scheduler_error_is_allowed_in_explicit_mock_mode(self):
+        client = self._make_client()
+        client.backend_pref = "mock"
+        client.scheduler.decide_vision = lambda: (_ for _ in ()).throw(RuntimeError("no GPU"))
+        decision = client.schedule_vision()
+        self.assertTrue(decision["allow"])
+
     def test_client_llama_calls_serialized(self):
         import threading
         import time
@@ -879,6 +1032,9 @@ class TestConcurrentModelGate(unittest.TestCase):
         self.assertTrue(acquired)
         try:
             text, backend, _ = client.chat([{"role": "user", "content": "你好"}])
+            status = client.gate.status()
+            self.assertTrue(status["busy"], "锁超时请求不得释放其他请求持有的锁")
+            self.assertEqual(status["holder"], KIND_TEXT)
         finally:
             client.gate.release()
         self.assertTrue(backend.startswith("mock"))
@@ -896,12 +1052,52 @@ class TestConcurrentModelGate(unittest.TestCase):
         acquired, _ = client.gate.acquire(KIND_TEXT, 1.0)
         try:
             text, backend, _ = client.chat_vision("看图", "aGVsbG8=", "image/png")
+            status = client.gate.status()
+            self.assertTrue(status["busy"], "视觉锁超时不得释放文本请求持有的锁")
+            self.assertEqual(status["holder"], KIND_TEXT)
         finally:
             client.gate.release()
             os.environ.pop("LLAMA_VISION_YIELD_SEC", None)
         self.assertEqual(backend, "none")
         self.assertIn("排队超时", text)
         self.assertTrue(client.last_route.get("lock_timeout"))
+
+    def test_raw_lock_timeout_preserves_foreign_lock(self):
+        client = self._make_client()
+        client.lock_timeout = 0.05
+        client.llama.chat_raw = lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("锁超时后不应调用 llama.cpp"))
+        client.ollama.available = lambda: False
+        acquired, _ = client.gate.acquire(KIND_TEXT, 1.0)
+        self.assertTrue(acquired)
+        try:
+            message, finish, backend, _ = client.chat_raw(
+                [{"role": "user", "content": "你好"}])
+            status = client.gate.status()
+            self.assertTrue(status["busy"], "工具链路锁超时不得释放其他请求持有的锁")
+            self.assertEqual(status["holder"], KIND_TEXT)
+        finally:
+            client.gate.release()
+        self.assertEqual(finish, "stop")
+        self.assertTrue(backend.startswith("mock"))
+        self.assertTrue(message["content"])
+
+    def test_stream_lock_timeout_preserves_foreign_lock(self):
+        client = self._make_client()
+        client.lock_timeout = 0.05
+        client.llama._post_stream = lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("锁超时后不应调用 llama.cpp"))
+        client.ollama.available = lambda: False
+        acquired, _ = client.gate.acquire(KIND_TEXT, 1.0)
+        self.assertTrue(acquired)
+        try:
+            stream = client.chat_stream([{"role": "user", "content": "你好"}])
+            status = client.gate.status()
+            self.assertTrue(status["busy"], "流式锁超时不得释放其他请求持有的锁")
+            self.assertEqual(status["holder"], KIND_TEXT)
+            self.assertTrue(stream.backend.startswith("mock"))
+        finally:
+            client.gate.release()
 
 
 class TestGatewayAuth(unittest.TestCase):

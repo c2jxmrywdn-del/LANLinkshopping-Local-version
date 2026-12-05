@@ -6,8 +6,8 @@
     <header class="mp-head">
       <div class="mp-head-copy">
         <span class="mp-eyebrow"><i class="live-dot"></i>MARKET PULSE · 每日行情</span>
-        <h2 id="mp-title">看懂今天的价格，<em>再做明天的决定。</em></h2>
-        <p class="mp-sub">选定商品，用 K 线与成交量还原 30 / 60 / 90 天的价格轨迹；市场情绪、上游供应链、基础原材料、国际化与政策五维因子同步更新，随时可以让 AI 解释涨跌。</p>
+        <h2 id="mp-title">看懂今天的价格，<em>再做明天的决定</em></h2>
+        <p class="mp-sub">选定商品，用 K 线与成交量还原 30 / 60 / 90 天的价格轨迹；市场情绪、上游供应链、基础原材料、国际化与政策五维因子同步更新，随时可以让 AI 解释涨跌</p>
       </div>
       <div class="mp-head-side">
         <div class="mp-date-row">
@@ -74,8 +74,8 @@
           <button v-if="selectedId" type="button" @click="router.push('/product/' + selectedId)">{{ isEn ? 'View product' : '查看商品' }} →</button>
         </footer>
 
-        <!-- 右侧因子列更高，卡片被拉高后这里会空出一块。
-             这里跟行业基准（外部行情）和资讯流走，不复读本商品自己的平盘收盘价。 -->
+        <!-- 右侧因子列更高，卡片被拉高后这里会空出一块
+             这里跟行业基准（外部行情）和资讯流走，不复读本商品自己的平盘收盘价 -->
         <div v-if="recentSessions.length" class="mp-tape" :aria-label="isEn ? 'External market' : '外部行情'">
           <div class="mp-tape-head">
             <span>{{ isEn ? 'Session' : '日期' }}</span>
@@ -139,11 +139,11 @@
             >
               <span class="f-evidence">{{ f.newsRefs[0].title }}<span class="src">{{ f.newsRefs[0].source }}</span><span class="f-ext" aria-hidden="true">↗</span></span>
             </button>
-            <p v-else class="f-evidence muted">{{ isEn ? 'No direct signal for this product in recent news.' : '近期资讯中没有该商品的直接信号，暂按中性处理。' }}</p>
+            <p v-else class="f-evidence muted">{{ isEn ? 'No direct signal for this product in recent news.' : '近期资讯中没有该商品的直接信号，暂按中性处理' }}</p>
           </li>
         </ul>
         <div class="mp-factor-foot">
-          <p>{{ isEn ? '50 marks a neutral composite index; each arc length shows the factor’s product-weighted strength share.' : '综合指数 50 为中性；弧段长度表示各因子按商品权重加权后的强度占比。' }}</p>
+          <p>{{ isEn ? '50 marks a neutral composite index; each arc length shows the factor’s product-weighted strength share.' : '综合指数 50 为中性；弧段长度表示各因子按商品权重加权后的强度占比' }}</p>
           <button type="button" @click="router.push('/price-monitor')">{{ isEn ? 'Full evidence' : '查看完整证据' }} →</button>
         </div>
       </aside>
@@ -159,8 +159,8 @@
           <button type="button" class="mp-text-link" @click="router.push('/price-monitor')">{{ isEn ? 'All news' : '全部资讯' }} →</button>
         </header>
 
-        <!-- 资讯来源说明：当前条目来自公开信息聚合，后续接入权威媒体机构。
-             单独一行、字号低于正文，避免抢走资讯标题的视觉重心。 -->
+        <!-- 资讯来源说明：当前条目来自公开信息聚合，后续接入权威媒体机构
+             单独一行、字号低于正文，避免抢走资讯标题的视觉重心 -->
         <p class="mp-news-source-note">
           <i aria-hidden="true">ⓘ</i>
           <span>{{ isEn ? 'News will be sourced in partnership with authoritative media organizations.' : '本板块资讯未来会与权威媒体机构展开合作' }}</span>
@@ -230,7 +230,7 @@
 
         <div v-if="!user.logged" class="ai-locked">
           <div class="ai-orbit" aria-hidden="true"><span></span><i></i></div>
-          <p>{{ isEn ? 'Sign in to let AI read the candlesticks, five factors and today’s news, then explain the move and suggest next steps.' : '登录后，AI 会结合当前商品的 K 线、五维因子与今日资讯，解释涨跌原因并给出可执行建议。' }}</p>
+          <p>{{ isEn ? 'Sign in to let AI read the candlesticks, five factors and today’s news, then explain the move and suggest next steps.' : '登录后，AI 会结合当前商品的 K 线、五维因子与今日资讯，解释涨跌原因并给出可执行建议' }}</p>
           <div class="ai-preview">
             <div><b>{{ isEn ? 'Candles + volume' : 'K 线 + 成交量' }}</b><span>{{ isEn ? 'Replay real price changes' : '还原真实调价轨迹' }}</span></div>
             <div><b>{{ isEn ? 'Five factors' : '五维因子' }}</b><span>{{ isEn ? 'Locate the dominant driver' : '定位主导驱动' }}</span></div>
@@ -250,10 +250,10 @@
               </div>
             </div>
             <p class="ai-suggestion">{{ ai.suggestion }}</p>
-            <p v-if="ai.source === 'RULE'" class="ai-fallback">{{ isEn ? 'External model unavailable — the local rule engine answered instead.' : '外部模型暂不可用，本次由本地规则引擎分析。' }}</p>
+            <p v-if="ai.source === 'RULE'" class="ai-fallback">{{ isEn ? 'External model unavailable — the local rule engine answered instead.' : '外部模型暂不可用，本次由本地规则引擎分析' }}</p>
           </template>
           <div v-else class="ai-intro">
-            <p>{{ isEn ? 'Run a one-click read of this product’s candlesticks, factors and news.' : '一键读取当前商品的 K 线、五维因子与资讯，生成价格解读。' }}</p>
+            <p>{{ isEn ? 'Run a one-click read of this product’s candlesticks, factors and news.' : '一键读取当前商品的 K 线、五维因子与资讯，生成价格解读' }}</p>
             <button type="button" class="mp-ghost" :disabled="aiLoading" @click="loadAi">{{ isEn ? 'Analyze now' : '让 AI 分析' }}</button>
           </div>
 
@@ -356,7 +356,7 @@ const productOptions = computed(() => products.value.map(p => ({
 
 const selected = computed(() => products.value.find(p => p.prodId === selectedId.value) || null)
 
-/** 每日资讯：当前商品的实时新闻，不拿商品自述充数。 */
+/** 每日资讯：当前商品的实时新闻，不拿商品自述充数 */
 const dailyNews = ref([])
 
 /** 因子卡头部覆盖徽标：已分析 N/M（N=快照索引行数，M=在售商品总数） */
@@ -368,7 +368,7 @@ const coverageText = computed(() => {
 })
 const coverageTip = computed(() => isEn.value
   ? 'Snapshot coverage of the auto-analysis chain; refreshes hourly at :50.'
-  : '自动分析链的快照覆盖进度，整点 50 分滚动刷新。')
+  : '自动分析链的快照覆盖进度，整点 50 分滚动刷新')
 
 /** 当前商品的快照态：已分析（带时间）/ 未分析（空态指引：整点 50 分自动纳入） */
 const selectedAnalyzed = computed(() => analyzedMap.value[selectedId.value] || null)
@@ -384,8 +384,8 @@ const selectedCoverageTip = computed(() => isEn.value
     ? 'Snapshot generated by the auto-analysis chain (five factors + web evidence).'
     : 'This product joins the auto-analysis chain automatically; check back after the next :50 run.')
   : (selectedAnalyzed.value
-    ? '快照由自动分析链生成（五维因子 + 网络资讯证据）。'
-    : '该商品由自动分析链自动纳入，整点 50 分后即可查看快照。'))
+    ? '快照由自动分析链生成（五维因子 + 网络资讯证据）'
+    : '该商品由自动分析链自动纳入，整点 50 分后即可查看快照'))
 const factorIndex = computed(() => factorData.value?.sentimentIndex ?? null)
 const stance = computed(() => {
   const idx = factorIndex.value
@@ -403,7 +403,7 @@ const factorScopeChip = computed(() => {
 })
 const factorScopeNote = computed(() => isEn.value
   ? 'Factors are computed from this product’s price track and related news, so each product has its own factors.'
-  : '因子按当前商品的价格轨迹与相关资讯计算，不同商品因子不同。')
+  : '因子按当前商品的价格轨迹与相关资讯计算，各商品的因子不同')
 
 /** 主导因子的可读名称（优先用 factors 里的 key 做本地化，兼容后端直接给 label） */
 function dominantLabel() {
@@ -418,24 +418,24 @@ function dominantLabel() {
 
 const factorLine = computed(() => {
   const idx = factorIndex.value
-  if (idx == null) return isEn.value ? 'Waiting for this product’s latest factor signals.' : '等待当前商品最新的因子信号。'
+  if (idx == null) return isEn.value ? 'Waiting for this product’s latest factor signals.' : '等待当前商品最新的因子信号'
   if (isEn.value) {
     return `This product’s five-factor index is ${idx}/100 — ${stance.value.text.toLowerCase()}. Dominant factor: ${dominantLabel()}.`
   }
-  return `当前商品五维因子综合指数 ${idx}/100，商品信号${stance.value.text}；当前主导因子：${dominantLabel()}。`
+  return `当前商品五维因子综合指数 ${idx}/100，商品信号${stance.value.text}；当前主导因子：${dominantLabel()}`
 })
 
 /**
  * 因子卡摘要：中文态直接用后端 summary；英文态用 systematicAnalysis 的结构化数值
- * （priceChange30dPct / relativePct / dominant）自己拼英文，避免展示中文 summary。
- * 后端字段缺失（并行开发 / 旧接口）时回退本地 factorLine 拼接。
+ * （priceChange30dPct / relativePct / dominant）自己拼英文，避免展示中文 summary
+ * 后端字段缺失（并行开发 / 旧接口）时回退本地 factorLine 拼接
  */
 const factorSummaryText = computed(() => {
   const data = factorData.value
   if (!data) return factorLine.value
   if (!isEn.value) {
     // 中文态：优先用后端「系统性分析结论」（含自身涨跌 / 相对行业 / 库存等本商品数值），
-    // 其次用综合指数摘要，最后回退本地拼接，避免两行长文案重复播报。
+    // 其次用综合指数摘要，最后回退本地拼接，避免两行长文案重复播报
     const conclusion = typeof data.systematicAnalysis?.conclusion === 'string'
       ? data.systematicAnalysis.conclusion.trim() : ''
     const summary = typeof data.summary === 'string' ? data.summary.trim() : ''
@@ -465,7 +465,7 @@ const quoteChangeText = computed(() => {
 })
 const totalTrades = computed(() => candles.value.reduce((n, c) => n + (Number(c.trades) || 0), 0))
 
-/** 图下空白：行业基准涨跌（外部行情）+ 当天资讯。资讯每 2 分钟重拉，基准随行情刷新。 */
+/** 图下空白：行业基准涨跌（外部行情）+ 当天资讯资讯每 2 分钟重拉，基准随行情刷新 */
 const recentSessions = computed(() => {
   const bench = Array.isArray(trend.value?.benchmark) ? [...trend.value.benchmark] : []
   const ordered = [...bench].sort((a, b) => String(a.day).localeCompare(String(b.day)))
@@ -580,8 +580,8 @@ const statItems = computed(() => {
   ]
 })
 
-/** 仪表环：按五维强度占比着色（沿用 Finance Bento Allocation 的占比着色逻辑）。
- *  后端新增 per-product 的 weight 时把权重乘进 strength；字段缺失（旧数据）按 strength 原值。 */
+/** 仪表环：按五维强度占比着色（沿用 Finance Bento Allocation 的占比着色逻辑）
+ *  后端新增 per-product 的 weight 时把权重乘进 strength；字段缺失（旧数据）按 strength 原值 */
 const factorColors = { sentiment: '#C8A45C', supply: '#B5654F', material: '#7E9BB8', international: '#7FA89B', politics: '#8566A8' }
 const gaugeSegments = computed(() => {
   const weighted = factors.value.map(f => {
@@ -742,7 +742,7 @@ async function loadProducts() {
   loading.value = true
   try {
     // 24 = 后端 market/products 上限（有调价留痕的在售商品按最近调价排序置顶）
-    // 后端刚重启时第一次请求会失败，空列表会把行情卡停在「未分析」。这里短间隔重试。
+    // 后端刚重启时第一次请求会失败，空列表会把行情卡停在「未分析」这里短间隔重试
     let rows = null
     let lastError = null
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -817,8 +817,8 @@ async function loadFactors() {
 }
 
 async function loadNews() {
-  // 每日资讯与选中商品解耦：不传 prodId、不因商品为空而清空板块。
-  // 后端 /news/daily 走库内 RSS 结果并自带兜底，保证永远有内容。
+  // 每日资讯与选中商品解耦：不传 prodId、不因商品为空而清空板块
+  // 后端 /news/daily 走库内 RSS 结果并自带兜底，保证永远有内容
   const seq = ++newsSeq
   newsLoading.value = true
   try {
@@ -833,8 +833,8 @@ async function loadNews() {
 }
 
 /**
- * 前端最后一道兜底：接口不可用时给出可读的占位资讯，保证板块不空白。
- * 文案为平台观察口径，不编造具体行情数字。
+ * 前端最后一道兜底：接口不可用时给出可读的占位资讯，保证板块不空白
+ * 文案为平台观察口径，不编造具体行情数字
  */
 function localFallbackNews() {
   const now = new Date()
@@ -845,9 +845,9 @@ function localFallbackNews() {
         ['policy', 'Procurement compliance', 'Check invoicing eligibility and credit terms before ordering; see policy pages for details.']
       ]
     : [
-        ['price', '工业品价格观察：本周主要品类报价以稳为主', '平台持续跟踪建材、化工、电子元器件等主要品类的现货报价与成交节奏，具体价格以商品页实时数据为准。'],
-        ['supply', '供应链提示：关注错峰生产与物流时效对交期的影响', '北方地区进入错峰生产周期，部分基础化工品供给偏紧；跨区域采购建议预留额外在途时间。'],
-        ['policy', '采购合规：增值税专用发票与账期结算要点', '企业采购需关注开票资质与账期授信条件，具体规则以平台政策页与订单结算页为准。']
+        ['price', '工业品价格观察：本周主要品类报价以稳为主', '平台持续跟踪建材、化工、电子元器件等主要品类的现货报价与成交节奏，具体价格以商品页实时数据为准'],
+        ['supply', '供应链提示：关注错峰生产与物流时效对交期的影响', '北方地区进入错峰生产周期，部分基础化工品供给偏紧；跨区域采购建议预留额外在途时间'],
+        ['policy', '采购合规：增值税专用发票与账期结算要点', '企业采购需关注开票资质与账期授信条件，具体规则以平台政策页与订单结算页为准']
       ]
   return seeds.map(([category, title, summary], i) => ({
     id: `local-${i}`,
@@ -907,7 +907,7 @@ watch(selectedId, (id) => { if (id) loadProduct() })
 watch(days, () => { if (selectedId.value) loadTrend() })
 watch(newsCategory, loadNews)
 watch(locale, () => {
-  // AI 文案由后端按语言生成，切换语言后清空，避免中英混排。
+  // AI 文案由后端按语言生成，切换语言后清空，避免中英混排
   ai.value = null
   askResult.value = null
   askInput.value = ''

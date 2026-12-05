@@ -15,7 +15,7 @@
  *   ::before 内辉光层（彩色柔光 + inset 阴影，边缘 28px 渐隐）
  *   [data-beam-bloom] 泛光层（窄光束 blur 8px 描边环）
  * 浅色主题（light）光束为黑色渐变（白底可见），透明度 stroke .12 / inner .26 / bloom .34；
- * 深色主题（dark）为白色渐变（.26/.42/.24）。12s ±30° 色相漂移 + 0.6s 淡入 / 0.5s 淡出生命周期。
+ * 深色主题（dark）为白色渐变（.26/.42/.24）12s ±30° 色相漂移 + 0.6s 淡入 / 0.5s 淡出生命周期
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 

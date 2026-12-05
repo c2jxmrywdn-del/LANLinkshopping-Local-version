@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">POLICY & ECOSYSTEM · 政策与生态</span>
-        <h1>{{ isEn ? 'Policy provides the entrance. Delivery creates the outcome.' : '政策提供入口，落地创造结果。' }}</h1>
+        <h1>{{ isEn ? 'Policy provides the entrance. Delivery creates the outcome.' : '政策提供入口，落地创造结果' }}</h1>
         <p>
           {{ isEn
             ? 'We do not compete with public service platforms. Government and public institutions bring policy access and traffic; we take on diagnosis, brokerage, verification and deal execution.'
-            : '我们不与公共服务平台争夺入口。政府与公共机构提供政策入口与流量，我们负责诊断、经纪、验证与交易执行，形成互补而非竞争。' }}
+            : '我们不与公共服务平台争夺入口政府与公共机构提供政策入口与流量，我们负责诊断、经纪、验证与交易执行，形成互补而非竞争' }}
         </p>
       </div>
     </section>
@@ -19,7 +19,7 @@
         :title="isEn ? 'Policies we align with' : '我们主动对接的政策体系'"
         :desc="isEn
           ? 'Policy references are listed for context. Alignment with any policy does not imply government endorsement of the platform.'
-          : '政策条目仅作业务对齐说明；接入政策体系不代表政府对本平台的认定或背书。'"
+          : '政策条目仅作业务对齐说明；接入政策体系不代表政府对本平台的认定或背书'"
       >
         <template #action>
           <SegmentedControl v-model="region" :options="regionOptions" :aria-label="isEn ? 'Region' : '地区'" />
@@ -51,7 +51,7 @@
         <div v-else-if="!loading" class="tech-empty">
           <BookOpen :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No policies in this region' : '该地区暂无政策条目' }}</b>
-          <span>{{ isEn ? 'Switch the region or check later.' : '切换地区查看，或稍后再来。' }}</span>
+          <span>{{ isEn ? 'Switch the region or check later.' : '切换地区查看，或稍后再来' }}</span>
         </div>
       </a-spin>
     </section>
@@ -62,7 +62,7 @@
         :title="isEn ? 'Institutions we work with' : '生态机构与合作定位'"
         :desc="isEn
           ? 'Exchange venues, evaluation institutions, agencies and SaaS providers. Cooperation is subject to a written agreement; listings do not imply endorsement.'
-          : '技术交易场所、评价机构、知识产权服务机构与 SaaS 服务商。合作以书面协议为准，展示不代表官方背书。'"
+          : '技术交易场所、评价机构、知识产权服务机构与 SaaS 服务商合作以书面协议为准，展示不代表官方背书'"
       />
       <div class="tech-grid">
         <article v-for="org in organizations" :key="org.orgId" class="tech-card">
@@ -98,7 +98,7 @@
         :title="isEn ? 'What we do, what we never do' : '业务边界：能做什么，绝不做什么'"
         :desc="isEn
           ? 'Every service line has a hard boundary. This table is the single source of truth for product copy, sales scripts and admin review.'
-          : '每条服务线都有硬边界。下表是产品文案、销售话术与后台审核的统一依据。'"
+          : '每条服务线都有硬边界下表是产品文案、销售话术与后台审核的统一依据'"
       />
       <a-spin :spinning="boundaryLoading">
         <div class="boundary-table">

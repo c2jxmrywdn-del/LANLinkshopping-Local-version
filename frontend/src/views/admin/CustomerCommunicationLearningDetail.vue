@@ -7,11 +7,11 @@
       </template>
     </a-page-header>
     <a-spin :spinning="loading">
-      <a-result v-if="!loading&&!candidate" status="404" title="候选知识不存在" sub-title="记录可能已移除，或当前账号没有访问权限。"><template #extra><a-button type="primary" @click="goList">返回候选列表</a-button></template></a-result>
+      <a-result v-if="!loading&&!candidate" status="404" title="候选知识不存在" sub-title="记录可能已移除，或当前账号没有访问权限"><template #extra><a-button type="primary" @click="goList">返回候选列表</a-button></template></a-result>
       <template v-else-if="candidate">
         <a-alert :type="candidate.status==='published'?'success':candidate.status==='rejected'?'error':'warning'" show-icon class="state-alert"
           :message="'当前状态：'+stateLabel(candidate.status)"
-          :description="candidate.status==='published'?'该候选已由管理员发布，可以参与线上知识库关键词匹配；并非模型训练。':candidate.status==='rejected'?'该候选未进入线上知识匹配。':'该候选尚未发布，对线上客服回答没有影响。'" />
+          :description="candidate.status==='published'?'该候选已由管理员发布，可以参与线上知识库关键词匹配；并非模型训练':candidate.status==='rejected'?'该候选未进入线上知识匹配':'该候选尚未发布，对线上客服回答没有影响'" />
         <a-row :gutter="[16,16]">
           <a-col :xs="24" :xl="15">
             <a-card :bordered="false" class="content-card">
@@ -31,7 +31,7 @@
                 <div class="block-label">待发布回答</div>
                 <p>{{ candidate.answerText }}</p>
               </div>
-              <a-alert type="info" show-icon message="线上生效规则" description="正式回答仍经过范围与安全拦截；实时价格、库存、个人订单、钱包信息以及提示注入等未接入数据源的问题不会因增加候选而开放回答。" />
+              <a-alert type="info" show-icon message="线上生效规则" description="正式回答仍经过范围与安全拦截；实时价格、库存、个人订单、钱包信息以及提示注入等未接入数据源的问题不会因增加候选而开放回答" />
             </a-card>
           </a-col>
           <a-col :xs="24" :xl="9">

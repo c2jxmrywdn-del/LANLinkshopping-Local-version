@@ -33,13 +33,13 @@ class ExternalInfoFetchServiceTest {
                 <title><![CDATA[水泥价格连续三周上行，华东地区领涨]]></title>
                 <link><![CDATA[https://www.ithome.com/0/123/456.htm]]></link>
                 <pubDate>Tue, 27 Oct 2026 08:15:00 +0800</pubDate>
-                <description><![CDATA[<p>受<b>错峰生产</b>影响，P.O42.5 袋装水泥现货均价环比上涨 3.2%，华东区域涨幅居前。</p>]]></description>
+                <description><![CDATA[<p>受<b>错峰生产</b>影响，P.O42.5 袋装水泥现货均价环比上涨 3.2%，华东区域涨幅居前</p>]]></description>
               </item>
               <item>
                 <title>环保督察持续，多地限产通知发布</title>
                 <link>https://example.com/news?id=1&amp;source=rss</link>
                 <pubDate>2026-10-27 14:40:24  +0800</pubDate>
-                <description>多地发布通知，部分化工品供给偏紧。</description>
+                <description>多地发布通知，部分化工品供给偏紧</description>
               </item>
               <item>
                 <title>仅有标题的条目</title>
@@ -65,31 +65,31 @@ class ExternalInfoFetchServiceTest {
                 <title>《刺客信条》新作正式公布，玩法细节曝光</title>
                 <link>https://example.com/1</link>
                 <pubDate>%1$s</pubDate>
-                <description>育碧公布新款游戏，玩家反响热烈。</description>
+                <description>育碧公布新款游戏，玩家反响热烈</description>
               </item>
               <item>
                 <title>百度网盘会员限时促销，京东 PLUS 年卡五折</title>
                 <link>https://example.com/2</link>
                 <pubDate>%1$s</pubDate>
-                <description>网盘会员与办公软件联合促销活动。</description>
+                <description>网盘会员与办公软件联合促销活动</description>
               </item>
               <item>
                 <title>某品牌旗舰手机新品发布会定档</title>
                 <link>https://example.com/3</link>
                 <pubDate>%1$s</pubDate>
-                <description>消费数码新品发布会，手机耳机平板齐发。</description>
+                <description>消费数码新品发布会，手机耳机平板齐发</description>
               </item>
               <item>
                 <title>钢材社会库存连续下降，现货价格小幅上行</title>
                 <link>https://example.com/4</link>
                 <pubDate>%1$s</pubDate>
-                <description>螺纹钢报价上调，贸易商采购节奏加快。</description>
+                <description>螺纹钢报价上调，贸易商采购节奏加快</description>
               </item>
               <item>
                 <title>华为云发布算力方案，上半年营收增长</title>
                 <link>https://example.com/5</link>
                 <pubDate>%1$s</pubDate>
-                <description>企业业务营收与净利均实现增长。</description>
+                <description>企业业务营收与净利均实现增长</description>
               </item>
             </channel></rss>
             """.formatted(pubDate);
@@ -309,7 +309,7 @@ class ExternalInfoFetchServiceTest {
         when(newsService.existsByTitle(anyString())).thenReturn(false);
         when(newsService.saveExternal(any(MarketNews.class))).thenReturn(true);
         String generated = "这是一段由本地七B文本模型生成的中文摘要，用于补全过短的资讯摘要内容，"
-                + "长度满足八十到一百二十字的要求，失败时保留原始摘要不影响抓取主链路。";
+                + "长度满足八十到一百二十字的要求，失败时保留原始摘要不影响抓取主链路";
         when(embeddingService.chatText(anyString(), anyString())).thenReturn(generated);
         ExternalInfoFetchService service = newService(newsService, mock(KnowledgeIngestService.class),
                 embeddingService, true);
@@ -471,7 +471,7 @@ class ExternalInfoFetchServiceTest {
                 ExternalInfoFetchService.normalizeTitle("水泥价格连续三周上行，华东地区领涨！"), seen));
         assertTrue(ExternalInfoFetchService.isModelDrop("DROP"));
         assertTrue(ExternalInfoFetchService.isModelDrop("{\"keep\": false}"));
-        assertFalse(ExternalInfoFetchService.isModelDrop("钢材库存下降，贸易商采购放缓，价格随之下调。"));
+        assertFalse(ExternalInfoFetchService.isModelDrop("钢材库存下降，贸易商采购放缓，价格随之下调"));
 
         MarketNewsService newsService = mock(MarketNewsService.class);
         EmbeddingService embeddingService = mock(EmbeddingService.class);
@@ -516,6 +516,67 @@ class ExternalInfoFetchServiceTest {
         assertFalse(ExternalInfoFetchService.affectsCatalog(
                 "任何标题", "词表为空时不拦截", List.of()),
                 "空词表必须返回 false，由调用方走业务词兜底，不能静默放行");
+    }
+
+    @Test
+    void catalogGateRejectsConsumerNewsHittingBroadIndustryTerms() {
+        // 实测污染（t_market_news 现状）：行业大类词与通用词让消费/科技软文通过闸门，
+        // 并进一步污染商品因子证据（367 个商品 2234 条证据中 475 条被污染）。
+        List<String> terms = List.of("能源", "电子", "芯片", "元器件", "零部件", "电池", "工业",
+                "汽车", "产量", "增长", "价格", "市场", "产能", "机械", "装备");
+        assertFalse(ExternalInfoFetchService.affectsCatalog(
+                "国家统计局：10 月份我国工业机器人产量同比增长 26%，新能源汽车产量增长 17.1%",
+                "工业生产稳步恢复", terms), "机器人/新能源车产量稿不得因命中「能源/工业/产量」放行");
+        assertFalse(ExternalInfoFetchService.affectsCatalog(
+                "史上最严重内存短缺：全球买家开启疯狂扫货",
+                "内存短缺加剧，芯片产能紧张", terms), "内存/芯片稿不得因命中「芯片/产能」放行");
+        assertFalse(ExternalInfoFetchService.affectsCatalog(
+                "宇树王兴兴：AI 越强数据和算力越关键",
+                "算力需求推动芯片产能扩张", terms), "算力稿不得因命中「芯片」放行");
+    }
+
+    @Test
+    void catalogGateKeepsRealIndustrialNewsWithSpecificTerms() {
+        List<String> terms = List.of("水泥", "螺纹钢", "钢格板", "原油", "废钢", "面板", "钢材");
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "水泥行业涨价函频发，头部企业探寻新增长曲线", "多地水泥企业发布涨价函", terms));
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "美国国际贸易委员会作出钢格板第三次双反日落复审产业损害终裁",
+                "钢格板反倾销税率调整", terms));
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "中国原油进口量罕见大降 15%", "原油进口下降，油价承压", terms));
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "五部门：加强废钢铁、报废机动车回收利用", "废钢铁回收利用政策", terms));
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "洛图科技：中大尺寸液晶电视面板价格预计 12 月开启上涨",
+                "面板价格预计上涨 2-5 美元", terms));
+    }
+
+    @Test
+    void catalogGateRequiresActionWordWhenTermOnlyInSummary() {
+        // 品类词只出现在正文且不涉及价格/供给动作时，只算背景提及，不得放行。
+        List<String> terms = List.of("钢材", "水泥");
+        assertFalse(ExternalInfoFetchService.affectsCatalog(
+                "某地举办产业交流活动", "活动现场展示了钢材与水泥样品", terms),
+                "正文仅顺带提及品类词、无价格/供给动作时不应判为影响商品");
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "某地举办产业交流活动", "现场洽谈钢材采购与库存调剂", terms),
+                "正文品类词紧邻采购/库存动作时应放行");
+    }
+
+    @Test
+    void modelDropDetectsTrailingDropAfterSummaryText() {
+        // 实测漏网（t_market_news id=18363）：模型先写摘要再补 DROP 结尾，旧实现只认整段/前缀。
+        assertTrue(ExternalInfoFetchService.isModelDrop(
+                "AI 陪伴机器人市场兴起，影响电子元器件、机械等商品。详情参见原文：[AI 陪伴机器人](https://x)。DROP"),
+                "摘要正文 + DROP 后缀必须判为丢弃");
+        assertTrue(ExternalInfoFetchService.isModelDrop("DROP。"));
+        assertTrue(ExternalInfoFetchService.isModelDrop("内容与在售商品无关；drop"));
+        assertFalse(ExternalInfoFetchService.isModelDrop(
+                "钢材社会库存连续下降，贸易商采购节奏放缓，价格随之下调"),
+                "正常摘要不得误判为 DROP");
+        assertFalse(ExternalInfoFetchService.isModelDrop(
+                "Dropbox 宣布调整企业版存储方案"), "英文单词内的 drop 不得误判");
     }
 
     // ==================== 时效窗 / 商品闸门（写入侧） ====================
@@ -580,13 +641,13 @@ class ExternalInfoFetchServiceTest {
     @Test
     void modelNoiseIsRejectedSoItCannotPolluteRelevance() {
         assertTrue(ExternalInfoFetchService.isModelNoise(
-                "该问题超出知识库范围，可转人工客服（工作日 9:00-18:00）。查询的商品信息如下："
+                "该问题超出知识库范围，可转人工客服（工作日 9:00-18:00）查询的商品信息如下："
                         + "商品名称：硅酸盐水泥 P.O42.5 袋装 品牌：华新 单价：¥420.00"));
-        assertTrue(ExternalInfoFetchService.isModelNoise("抱歉，我无法回答这个问题。"));
+        assertTrue(ExternalInfoFetchService.isModelNoise("抱歉，我无法回答这个问题"));
         assertTrue(ExternalInfoFetchService.isModelNoise(""));
         assertFalse(ExternalInfoFetchService.isModelNoise(
                 "华东水泥价格连续三周上行，错峰生产叠加基建赶工推动袋装水泥报价上调 20 元/吨，"
-                        + "预计短期仍将维持强势。"));
+                        + "预计短期仍将维持强势"));
 
         // 端到端：模型返回客服话术时，摘要保持原文而不是被污染
         MarketNewsService newsService = mock(MarketNewsService.class);
@@ -594,7 +655,7 @@ class ExternalInfoFetchServiceTest {
         when(newsService.existsByTitle(anyString())).thenReturn(false);
         when(newsService.saveExternal(any(MarketNews.class))).thenReturn(true);
         when(embeddingService.chatText(anyString(), anyString())).thenReturn(
-                "该问题超出知识库范围，可转人工客服。查询的商品信息如下：商品名称：硅酸盐水泥 单价：¥420.00");
+                "该问题超出知识库范围，可转人工客服查询的商品信息如下：商品名称：硅酸盐水泥 单价：¥420.00");
         ExternalInfoFetchService service = newService(newsService, mock(KnowledgeIngestService.class),
                 embeddingService, true);
 
@@ -670,6 +731,116 @@ class ExternalInfoFetchServiceTest {
         assertTrue(merged.stream().anyMatch(m -> "小源1".equals(m.get("title"))));
         assertTrue(ExternalInfoFetchService.interleave(null, 10).isEmpty());
         assertTrue(ExternalInfoFetchService.interleave(List.of(), 10).isEmpty());
+    }
+
+    /**
+     * 实测漏杀：权威财经源（新华网/中新网/人民网）的能源与化纤行情稿，
+     * 标题只写「国际油价」「涤纶长丝」，不含「原油」「化纤」这类配置词，
+     * 结果被判为无业务信号丢弃——而它们直接影响在售的润滑油品与涤纶短纤。
+     */
+    @Test
+    void businessRelevantKeepsEnergyAndPolyesterMarketNews() {
+        assertTrue(ExternalInfoFetchService.isBusinessRelevant(
+                "国际油价13日显著上涨", "纽约油价13日上涨，布伦特原油期货收涨。"),
+                "「油价」必须视为业务信号，否则润滑油/化工类商品行情稿被漏杀");
+        assertTrue(ExternalInfoFetchService.isBusinessRelevant(
+                "涤纶长丝产销回落 聚酯工厂降负运行", "涤纶长丝产销率下降，短纤价格小幅走弱。"),
+                "「涤纶/长丝/产销」必须视为业务信号");
+    }
+
+    /**
+     * 实测误放：词表混入「农产品」（行业大类词），使「芝加哥农产品期价涨跌不一」
+     * 这类与在售工业品无关的农产品期货稿通过商品闸门。
+     */
+    @Test
+    void catalogGateRejectsAgriculturalFuturesNews() {
+        assertFalse(ExternalInfoFetchService.affectsCatalog(
+                "芝加哥农产品期价13日涨跌不一", "芝加哥期货交易所农产品期价涨跌不一。",
+                List.of("农产品", "农副食品", "期价", "水泥", "螺纹钢")),
+                "「农产品/期价」是行业大类词，不得作为商品影响证据");
+    }
+
+    /**
+     * 实测误放：商品标题按标点切分后，「系统」「绿色」「定制」等描述性碎片进入词表，
+     * 使「防范非法集资」命中「系统」、「建筑业绿色出海」命中「绿色」这类无商品含义的稿件通过。
+     */
+    @Test
+    void catalogGateRejectsDescriptiveFragments() {
+        List<String> terms = List.of("系统", "绿色", "定制", "日均", "单列", "水泥");
+        assertFalse(ExternalInfoFetchService.affectsCatalog(
+                "处置非法集资部际联席会议发布防范意见", "各部门要形成系统合力，绿色金融同步推进。", terms),
+                "「系统/绿色」是描述性碎片，不得作为商品影响证据");
+    }
+
+    /**
+     * 实测漏放：品类词与动作词在同一长句内但相隔 >12 字符时，
+     * 旧的固定 ±12 字符窗口会漏掉真实行情稿。
+     */
+    @Test
+    void catalogGateAcceptsActionWordFarInSameSentence() {
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "9 月出口数据发布", "从出口结构看，我国钢材出口量同比增长 12%，其中螺纹钢与热轧卷板贡献主要增量。",
+                List.of("钢材", "螺纹钢")),
+                "同一句内品类词与动作词相隔较远也必须识别");
+    }
+
+    /**
+     * 品类定向抓取的查询词必须是「2~4 字纯中文」：全称（一体化污水处理设备）在新闻标题里
+     * 不会出现，规格碎片（0.8mm）和英文型号（HRB400）也不适合做搜索词。
+     */
+    @Test
+    void categoryQueriesPickShortChineseCategoryWordsOnly() {
+        List<String> terms = List.of(
+                "一体化污水处理设备", "0.8mm", "HRB400", "螺纹钢", "水泥", "涤纶短纤",
+                "价格", "行情", "轴承", "变压器");
+        List<String> picked = ExternalInfoFetchService.pickCategoryQueries(terms, 6);
+
+        assertTrue(picked.contains("螺纹钢"), "2~4 字品类词应入选: " + picked);
+        assertTrue(picked.contains("水泥"));
+        assertTrue(picked.contains("轴承"));
+        assertFalse(picked.contains("一体化污水处理设备"), "全称不得作为搜索词");
+        assertFalse(picked.contains("0.8mm"), "规格碎片不得作为搜索词");
+        assertFalse(picked.contains("HRB400"), "英文型号不得作为搜索词");
+        assertFalse(picked.contains("价格"), "通用词不得作为搜索词");
+        assertTrue(picked.size() <= 6);
+    }
+
+    /**
+     * 实测缺陷：商品词表按商品顺序拼接，直接取前 N 个会全是钢铁/建材，
+     * 导致只有钢材类商品能拿到站外资讯。必须按行业轮询取词。
+     */
+    @Test
+    void categoryQueriesRotateAcrossIndustries() {
+        List<String> terms = List.of(
+                "螺纹钢", "热轧", "镀锌", "冷轧", "钢坯", "生铁", "铁矿石", "焦炭",
+                "水泥", "玻璃", "涤纶", "纱线", "电阻", "电容", "轴承", "齿轮", "纸浆", "光伏");
+        List<String> picked = ExternalInfoFetchService.pickCategoryQueries(terms, 12);
+
+        // 前 6 个不能全是钢铁
+        long steelCount = picked.subList(0, Math.min(6, picked.size())).stream()
+                .filter(t -> "steel".equals(ExternalInfoFetchService.groupOfCategoryWord(t)))
+                .count();
+        assertTrue(steelCount <= 1, "前 6 个查询词最多 1 个钢铁词，实际: " + picked);
+        // 必须覆盖多个行业
+        java.util.Set<String> groups = new java.util.HashSet<>();
+        for (String t : picked) groups.add(ExternalInfoFetchService.groupOfCategoryWord(t));
+        assertTrue(groups.size() >= 5, "应覆盖至少 5 个行业，实际: " + groups);
+    }
+
+    /**
+     * 实测漏放：在售商品叫「涤纶短纤」「涤纶缝纫线」，新闻写「涤纶长丝」「纯涤纱」，
+     * 字面都不包含商品全称，被商品闸门拦掉。核心品类词必须建立等价。
+     */
+    @Test
+    void catalogGateMatchesCategoryCoreWord() {
+        // 模拟词表构建：商品全称「涤纶短纤」应额外产出核心词「涤纶」
+        List<String> terms = List.of("涤纶短纤", "涤纶", "全棉坯布", "坯布");
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "涤纶长丝\"越卖越亏\"：织造端酝酿12月中旬放假", "涤纶长丝产销率下降，现货价格走弱。", terms),
+                "「涤纶长丝」应命中核心词「涤纶」");
+        assertTrue(ExternalInfoFetchService.affectsCatalog(
+                "纯涤纱成本上行需求偏弱 库存被动累积", "纯涤纱价格走弱。", terms),
+                "「纯涤纱」应命中核心词「涤纶」");
     }
 
     private static Map<String, String> row(String title) {

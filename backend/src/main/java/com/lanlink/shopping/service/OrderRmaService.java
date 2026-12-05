@@ -193,7 +193,7 @@ public class OrderRmaService {
 
         messageService.send(userId, "order", "售后申请已提交",
                 "订单 " + o.getOrderNo() + " 的 " + ("refund_only".equals(rma.getRmaType()) ? "仅退款" : "退货退款")
-                        + " 申请已提交，等待商户审核处置。", o.getOrderNo());
+                        + " 申请已提交，等待商户审核处置", o.getOrderNo());
         return rma;
     }
 
@@ -249,11 +249,11 @@ public class OrderRmaService {
                 throw new BusinessException("售后单状态已变化，请刷新后重试");
             }
             messageService.send(rma.getUserId(), "order", "仅退款初审已通过，待平台复核",
-                    "订单 " + rma.getOrderNo() + " 仅退款申请商户已同意，已进入平台复核，复核通过后原路退款。", rma.getOrderNo());
+                    "订单 " + rma.getOrderNo() + " 仅退款申请商户已同意，已进入平台复核，复核通过后原路退款", rma.getOrderNo());
         } else {
             // 退货退款：下发退货收件人与仓库地址，提示买家寄回商品（验货通过后同样进入平台复核）
             messageService.send(rma.getUserId(), "order", "退货申请已通过，请寄回商品",
-                    "订单 " + rma.getOrderNo() + " 商户已同意退货。退货地址：" + addr + "，收件人：" + receiver + " " + phone + "，请在寄出后回填运单号。",
+                    "订单 " + rma.getOrderNo() + " 商户已同意退货退货地址：" + addr + "，收件人：" + receiver + " " + phone + "，请在寄出后回填运单号",
                     rma.getOrderNo());
         }
     }
@@ -313,7 +313,7 @@ public class OrderRmaService {
         orderMapper.shipBackAtomic(rma.getOrderNo(), carrier, wbNo);
 
         messageService.send(rma.getMerId(), "order", "买家已寄出退货商品",
-                "售后单 " + rmaNo + " 买家已寄回商品，承运商：" + carrier + "，单号：" + wbNo + "，请留意收货验货。", rma.getOrderNo());
+                "售后单 " + rmaNo + " 买家已寄回商品，承运商：" + carrier + "，单号：" + wbNo + "，请留意收货验货", rma.getOrderNo());
     }
 
     /** 商户/仓库扫码验货质检入库（完好合格自动恢复库存并退款打款） */
@@ -352,14 +352,14 @@ public class OrderRmaService {
                     "售后单 " + rmaNo + " 验货合格入库，订单 " + rma.getOrderNo() + " 进入待平台复核");
             messageService.send(rma.getUserId(), "order", "退货质检通过，待平台复核",
                     "售后单 " + rmaNo + " 商品验货合格已入库，已进入平台复核，复核通过后 ¥"
-                            + rma.getApplyAmount() + " 将原路退回。", rma.getOrderNo());
+                            + rma.getApplyAmount() + " 将原路退回", rma.getOrderNo());
         } else {
             // 货损异常：流转至 dispute 争议协商
             rmaMapper.inspectAtomic(rmaNo, "dispute", userId, "damaged", note, 0);
             orderMapper.updateInspectResult(rma.getOrderNo(), "damaged", note);
 
             messageService.send(rma.getUserId(), "order", "退货验货异常提醒",
-                    "售后单 " + rmaNo + " 仓库验货发现异常：" + note + "，请及时联系商户协商处置。", rma.getOrderNo());
+                    "售后单 " + rmaNo + " 仓库验货发现异常：" + note + "，请及时联系商户协商处置", rma.getOrderNo());
         }
     }
 
@@ -435,7 +435,7 @@ public class OrderRmaService {
         Order after = orderMapper.selectById(rma.getOrderNo());
         rmaMapper.settleSuccessAtomic(rmaNo, amount, after != null ? after.getOutRefundNo() : null, null);
         messageService.send(rma.getUserId(), "order", "平台复核通过，退款已原路退回",
-                "售后单 " + rmaNo + " 平台复核通过，退款 ¥" + amount.toPlainString() + " 已原路退回。", rma.getOrderNo());
+                "售后单 " + rmaNo + " 平台复核通过，退款 ¥" + amount.toPlainString() + " 已原路退回", rma.getOrderNo());
         return loadRma(rmaNo);
     }
 
@@ -462,7 +462,7 @@ public class OrderRmaService {
         markOrderRefundRejected(rma.getOrderNo(), why);
         audit(operatorId, "REFUND_PLATFORM_REJECT", "售后单 " + rmaNo + " 平台驳回：" + why);
         messageService.send(rma.getUserId(), "order", "平台复核未通过",
-                "售后单 " + rmaNo + " 平台复核未通过：" + why + "。如有异议可提交售后工单申诉。", rma.getOrderNo());
+                "售后单 " + rmaNo + " 平台复核未通过：" + why + "如有异议可提交售后工单申诉", rma.getOrderNo());
         return loadRma(rmaNo);
     }
 
@@ -515,7 +515,7 @@ public class OrderRmaService {
         recordApproval(null, orderNo, "PLATFORM", "REJECT", operatorId, "ADMIN", null, why, 0);
         audit(operatorId, "REFUND_PLATFORM_REJECT", "订单 " + orderNo + " 平台驳回：" + why);
         messageService.send(o.getUserId(), "order", "平台复核未通过",
-                "订单 " + orderNo + " 的退款申请平台复核未通过：" + why + "。如有异议可提交售后工单申诉。", orderNo);
+                "订单 " + orderNo + " 的退款申请平台复核未通过：" + why + "如有异议可提交售后工单申诉", orderNo);
         return orderMapper.selectById(orderNo);
     }
 
@@ -555,7 +555,7 @@ public class OrderRmaService {
                 .set("update_time", LocalDateTime.now()));
         audit(operatorId, "REFUND_APPEAL_REOPEN", "售后单 " + rmaNo + " 申诉重开复核：" + note);
         messageService.send(rma.getUserId(), "order", "申诉已受理，售后单重新进入平台复核",
-                "售后单 " + rmaNo + " 的申诉已核实，已重新进入平台复核。", rma.getOrderNo());
+                "售后单 " + rmaNo + " 的申诉已核实，已重新进入平台复核", rma.getOrderNo());
         return loadRma(rmaNo);
     }
 

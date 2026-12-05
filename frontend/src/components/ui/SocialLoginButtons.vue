@@ -54,7 +54,7 @@
 
     <p v-if="loading" class="social-login__hint">正在探测可用渠道…</p>
     <p v-else-if="showHint" class="social-login__hint">
-      支持 Google、Apple、微信与支付宝快捷登录；已开启沙箱一键测试模式。
+      支持 Google、Apple、微信与支付宝快捷登录；已开启沙箱一键测试模式
     </p>
 
     <!-- ===== Google / Apple 官方标准授权弹窗 (Sandbox / Fast Login) ===== -->
@@ -105,7 +105,7 @@
         </div>
 
         <div class="oauth-scope-notice">
-          <p>LANLinkshopping 将获得查看您的个人资料信息（姓名、电子邮件地址和头像）的权限。</p>
+          <p>LANLinkshopping 将获得查看您的个人资料信息（姓名、电子邮件地址和头像）的权限</p>
         </div>
 
         <div class="oauth-actions">
@@ -231,7 +231,7 @@ async function load() {
     const data = await socialApi.providers()
     list.value = Array.isArray(data) ? data : []
   } catch (e) {
-    // 探测失败不能假装沙箱可用，否则会弹出一套走不通的 Apple / Google 登录窗。
+    // 探测失败不能假装沙箱可用，否则会弹出一套走不通的 Apple / Google 登录窗
     list.value = [
       { provider: 'google', name: 'Google', enabled: false, sandbox: false },
       { provider: 'apple', name: 'Apple', enabled: false, sandbox: false },
@@ -257,7 +257,7 @@ async function start(item) {
   }
 
   // 若为沙箱模式或特别测试 Google/Apple
-  // 沙箱才打开本地模拟弹窗。已配置的 Apple / Google 走平台授权页，不再被弹窗截走。
+  // 沙箱才打开本地模拟弹窗已配置的 Apple / Google 走平台授权页，不再被弹窗截走
   if (item.sandbox && (item.provider === 'google' || item.provider === 'apple')) {
     activeProvider.value = item.provider
     if (item.provider === 'google') {

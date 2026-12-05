@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest'
 import activitySource from './ActivityCenter.vue?raw'
 
 /**
- * 活动中心「注册有礼」卡片接入邀请功能的静态契约。
+ * 活动中心「注册有礼」卡片接入邀请功能的静态契约
  *
- * <p>需求：邀请链接/二维码从「注册有礼」卡片进入。
+ * <p>需求：邀请链接/二维码从「注册有礼」卡片进入
  * 这里守护四点，避免后续重构把入口或安全约束改坏：
  * ① 注册有礼卡片有「邀请好友」按钮；
  * ② 点击使用 `.stop`，不会冒泡触发卡片的 goDetail 跳转；
  * ③ 弹窗复用 InviteLinkCard（同一份邀请链路，不另造一套）；
- * ④ 未登录先引导登录（邀请码绑定在账号上，匿名生成无意义）。
+ * ④ 未登录先引导登录（邀请码绑定在账号上，匿名生成无意义）
  */
 describe('ActivityCenter 注册有礼 · 邀请入口', () => {
   const src = activitySource.replace(/\r\n/g, '\n')

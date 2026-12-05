@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户经营数据中心</div>
         <h1>流量管理</h1>
-        <p>从流量来源到成交转化，一屏掌握店铺增长机会。</p>
+        <p>从流量来源到成交转化，一屏掌握店铺增长机会</p>
       </div>
       <div class="hero-actions">
         <a-radio-group v-model:value="days" button-style="solid" @change="reload">

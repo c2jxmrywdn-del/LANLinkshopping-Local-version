@@ -4,7 +4,7 @@
       <div>
         <div class="eyebrow">MERCHANT EXIT</div>
         <h1>退店审核</h1>
-        <p>申请 → 公示 → 清算 → 关闭；保证金仅账面登记，不触发真实打款。</p>
+        <p>申请 → 公示 → 清算 → 关闭；保证金仅账面登记，不触发真实打款</p>
       </div>
     </div>
 
@@ -93,7 +93,7 @@
     <a-modal v-model:open="closeOpen" title="正式关闭店铺" ok-text="确认关闭" cancel-text="取消"
              :confirm-loading="closing" @ok="onClose">
       <a-alert type="warning" show-icon style="margin-bottom: 12px"
-               message="关闭不可逆；保证金将按下方金额抵扣后全额退还（账面登记，不触发真实打款）。" />
+               message="关闭不可逆；保证金将按下方金额抵扣后全额退还（账面登记，不触发真实打款）" />
       <a-form layout="vertical">
         <a-form-item label="保证金余额">¥{{ money(detail.depositBalance) }}</a-form-item>
         <a-form-item label="抵扣金额（欠费/违规扣款，可空）">

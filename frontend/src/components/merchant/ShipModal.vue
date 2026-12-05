@@ -3,7 +3,7 @@
            ok-text="确认出库发货" cancel-text="取消" @ok="submit" @cancel="$emit('update:open', false)"
            destroy-on-close>
     <a-alert type="info" show-icon class="tip"
-             :message="`订单 ${orderNo} 处于可履约状态。支持按工业品 SKU 拆单、分批多包裹出库，随货上传质保证书(CoA)与工业增值服务。`" />
+             :message="`订单 ${orderNo} 处于可履约状态支持按工业品 SKU 拆单、分批多包裹出库，随货上传质保证书(CoA)与工业增值服务`" />
 
     <a-form layout="vertical">
       <!-- 模式切换与包裹信息 -->
@@ -90,7 +90,7 @@
       <div class="coa-card">
         <div v-if="!form.coaDocs.length" class="coa-empty">
           <FileCheck2 :size="24" class="text-slate-300 mb-1" />
-          <p class="text-xs text-slate-400">暂无随货单证。建议工业品出库附带原厂质保证书（PDF或图片），买方收货入库将在线验真。</p>
+          <p class="text-xs text-slate-400">暂无随货单证建议工业品出库附带原厂质保证书（PDF或图片），买方收货入库将在线验真</p>
         </div>
         <div v-else class="coa-list">
           <div v-for="(doc, idx) in form.coaDocs" :key="idx" class="coa-item">
@@ -197,13 +197,13 @@
       <a-form-item>
         <a-checkbox v-model:checked="form.remote">偏远区域（加收附加费，按模板配置）</a-checkbox>
       </a-form-item>
-      <a-form-item extra="大件货物（>50kg 或 >0.3m³ 或单件>2.5m）请如实填写重量体积与超长超重勾选，推荐引擎将为您匹配大件专线与叉车/上楼增值服务。">
+      <a-form-item extra="大件货物（>50kg 或 >0.3m³ 或单件>2.5m）请如实填写重量体积与超长超重勾选，推荐引擎将为您匹配大件专线与叉车/上楼增值服务">
         <template #label>
           <span>重量体积提示</span>
         </template>
         <span class="heavy-hint-text">
           当前计费重 <b>{{ Number(form.weight || 10) }}kg</b> / 体积 <b>{{ Number(form.volume || 0.05) }}m³</b>，
-          默认 10kg/0.05m³ 不会触发大件推荐——大件请手动调高。
+          默认 10kg/0.05m³ 不会触发大件推荐——大件请手动调高
         </span>
       </a-form-item>
       <a-row :gutter="12">

@@ -11,7 +11,7 @@
 
     <!--
       Stripe Elements 挂载点：卡号/有效期/安全码由 Stripe 的跨域加密 iframe 渲染，
-      平台页面不渲染任何原生卡输入框，也不读取/回传原始卡数据（PCI-DSS SAQ-A）。
+      平台页面不渲染任何原生卡输入框，也不读取/回传原始卡数据（PCI-DSS SAQ-A）
     -->
     <div
       ref="mountEl"
@@ -28,7 +28,7 @@
     <p v-else-if="!ready" class="stripe-card-msg">{{ pendingHint }}</p>
     <p v-else class="stripe-card-msg stripe-card-msg--ok">
       <ShieldCheck :size="13" aria-hidden="true" />
-      卡号、有效期、安全码仅在 Stripe 加密 iframe 内采集，平台服务器不接触、不存储原始卡数据。
+      卡号、有效期、安全码仅在 Stripe 加密 iframe 内采集，平台服务器不接触、不存储原始卡数据
     </p>
   </div>
 </template>
@@ -74,7 +74,7 @@ const CARD_STYLE = {
 
 const pendingHint = computed(() => {
   if (props.publishableKey) return '正在加载安全卡输入框…'
-  return '点击「立即支付」后在此录入银行卡信息（由 Stripe 安全采集）。'
+  return '点击「立即支付」后在此录入银行卡信息（由 Stripe 安全采集）'
 })
 
 /** 当前是否已具备可用的 publishable key（prop 优先，其次构建期 env） */
@@ -107,7 +107,7 @@ function destroyCardElement() {
  * 惰性创建 Elements + CardElement（幂等）：
  * - 首次调用加载 Stripe.js（单例）、创建 elements、create('card') 并 mount 到容器；
  * - 并发调用复用同一个 promise，避免重复 create/mount；
- * - 失败时记录可展示错误并允许下次重试。
+ * - 失败时记录可展示错误并允许下次重试
  * @returns {Promise<object>} Stripe CardElement 实例
  */
 function ensureCardElement() {
@@ -156,7 +156,7 @@ function ensureCardElement() {
 /**
  * 卡数据 Token 化（平台仍可用它校验/绑定支付方式）：
  * 注意：真正的 PaymentIntent 确认由父组件用 stripe.confirmCardPayment 完成，
- * 卡号始终停留在 Stripe iframe 内，这里只拿到 paymentMethod id。
+ * 卡号始终停留在 Stripe iframe 内，这里只拿到 paymentMethod id
  * @param {object} [billingDetails] 账单姓名/电话（可选）
  */
 async function createPaymentMethod(billingDetails = {}) {
@@ -180,7 +180,7 @@ function isComplete() {
 
 onMounted(() => {
   // 只有 key 已就绪时才在挂载期初始化；key 通常在下单后由父组件回填（watch 接管），
-  // 提前初始化会因缺少 key 误报配置错误。
+  // 提前初始化会因缺少 key 误报配置错误
   if (hasPublishableKey()) ensureCardElement().catch(() => {})
 })
 

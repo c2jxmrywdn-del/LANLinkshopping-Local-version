@@ -5,7 +5,7 @@
         <div>
           <div class="eyebrow">TECH SERVICE · OPERATIONS</div>
           <h2>技术服务运营台</h2>
-          <p class="lead">专家定向邀请与资质审核、需求受理与匹配、陪跑项目里程碑推进、成果评价与托管受理。</p>
+          <p class="lead">专家定向邀请与资质审核、需求受理与匹配、陪跑项目里程碑推进、成果评价与托管受理</p>
         </div>
         <a-button :loading="loading" @click="loadAll">刷新数据</a-button>
       </div>
@@ -179,7 +179,7 @@
         <a-tab-pane key="escrow" tab="资金监管">
           <div class="toolbar">
             <a-button type="primary" @click="openEscrow">登记监管流水</a-button>
-            <span class="cell-sub">平台只登记外部存管/分账/交易所凭证，不划转交易本金。</span>
+            <span class="cell-sub">平台只登记外部存管/分账/交易所凭证，不划转交易本金</span>
           </div>
           <a-table :data-source="escrowRows" :columns="escrowCols" row-key="escrowNo" size="middle" :loading="loading" :pagination="escrowPageProps" @change="onEscrowPage">
             <template #bodyCell="{ column, record }">
@@ -216,7 +216,7 @@
         <a-tab-pane key="reviews" tab="履约评价">
           <div class="toolbar">
             <a-select v-model:value="reviewTargetType" allow-clear placeholder="评价对象" style="width: 150px" :options="reviewTargetOptions" @change="loadReviews(1)" />
-            <span class="cell-sub">评分用于派单权重与机构分级，不对外发布排名。</span>
+            <span class="cell-sub">评分用于派单权重与机构分级，不对外发布排名</span>
           </div>
           <a-table :data-source="reviews" :columns="reviewCols" row-key="reviewNo" size="middle" :loading="loading" :pagination="reviewPageProps" @change="onReviewPage">
             <template #bodyCell="{ column, record }">
@@ -237,7 +237,7 @@
         <a-tab-pane key="pilotResources" tab="中试资源">
           <div class="toolbar">
             <a-button type="primary" @click="openResource()">新增资源</a-button>
-            <span class="cell-sub">资源须由合作机构提交资质与设备清单，运营核验后上架。</span>
+            <span class="cell-sub">资源须由合作机构提交资质与设备清单，运营核验后上架</span>
           </div>
           <a-table :data-source="pilotResources" :columns="pilotResourceCols" row-key="resourceId" size="middle" :loading="loading" :pagination="false">
             <template #bodyCell="{ column, record }">
@@ -310,7 +310,7 @@
         <a-form-item label="发票号">
           <a-input v-model:value="markPaidForm.invoiceNo" placeholder="可选" />
         </a-form-item>
-        <a-alert type="info" show-icon message="仅登记服务费到账；交易本金仍由外部机构存管与结算，平台不划转。" />
+        <a-alert type="info" show-icon message="仅登记服务费到账；交易本金仍由外部机构存管与结算，平台不划转" />
       </a-form>
     </a-modal>
 
@@ -329,7 +329,7 @@
           </a-form-item>
           <a-form-item label="外部凭证号"><a-input v-model:value="escrowForm.externalRef" /></a-form-item>
         </div>
-        <a-alert type="warning" show-icon message="平台不归集交易本金；该记录仅登记外部机构凭证，用于对账与争议处理。" />
+        <a-alert type="warning" show-icon message="平台不归集交易本金；该记录仅登记外部机构凭证，用于对账与争议处理" />
       </a-form>
     </a-modal>
 
@@ -349,7 +349,7 @@
           <a-form-item class="full" label="资质与成果"><a-textarea v-model:value="inviteForm.credentials" :rows="2" :maxlength="500" show-count /></a-form-item>
           <a-form-item label="咨询费（元）"><a-input-number v-model:value="inviteForm.consultFee" :min="0" :step="100" style="width: 100%" /></a-form-item>
         </div>
-        <a-alert type="info" show-icon message="邀请入驻将直接上架并标记为已核验；主动申请的记录需在此页审核后上架。" />
+        <a-alert type="info" show-icon message="邀请入驻将直接上架并标记为已核验；主动申请的记录需在此页审核后上架" />
       </a-form>
     </a-modal>
 
@@ -377,7 +377,7 @@
         <a-form-item label="报告编号">
           <a-input v-model:value="appraisalForm.reportNo" placeholder="合作机构报告编号" />
         </a-form-item>
-        <a-alert type="warning" show-icon message="平台只跟踪受理进度，评价结论须由合作评价机构出具，后台不得代填未经机构确认的结论。" />
+        <a-alert type="warning" show-icon message="平台只跟踪受理进度，评价结论须由合作评价机构出具，后台不得代填未经机构确认的结论" />
       </a-form>
     </a-modal>
 
@@ -393,7 +393,7 @@
             placeholder="例如：缺少专利代理机构执业许可证扫描件，请补正后重新提交"
           />
         </a-form-item>
-        <a-alert type="info" show-icon message="原因只进审核留痕，可追溯到人；当前专家独立登录端未开放，申请人暂通过运营线下反馈获取驳回理由。" />
+        <a-alert type="info" show-icon message="原因只进审核留痕，可追溯到人；当前专家独立登录端未开放，申请人暂通过运营线下反馈获取驳回理由" />
       </a-form>
     </a-modal>
 
@@ -423,7 +423,7 @@
             <a-textarea v-model:value="orgTaskForm.scope" :rows="3" :maxlength="1000" show-count placeholder="交付边界、材料要求与验收口径" />
           </a-form-item>
         </div>
-        <a-alert type="info" show-icon message="机构只提交过程材料与结论建议；评价结论须由具备资质的机构出具。" />
+        <a-alert type="info" show-icon message="机构只提交过程材料与结论建议；评价结论须由具备资质的机构出具" />
       </a-form>
     </a-modal>
 
@@ -442,7 +442,7 @@
         <a-form-item label="验收意见">
           <a-textarea v-model:value="orgReviewForm.note" :rows="3" :maxlength="500" show-count placeholder="驳回时须填写原因" />
         </a-form-item>
-        <a-alert type="warning" show-icon message="平台验收只确认交付完整性与过程留痕，不代表对技术结论的行政认可。" />
+        <a-alert type="warning" show-icon message="平台验收只确认交付完整性与过程留痕，不代表对技术结论的行政认可" />
       </a-form>
     </a-modal>
 

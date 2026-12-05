@@ -130,6 +130,6 @@ public class SupportFallbackService {
 
     private String politeRejection() {
         return "您好！这里是 LANLinkshopping 客服，当前仅能解答平台知识库已收录的电商问题，"
-                + "或与您寒暄问候。请问有什么可以帮您？";
+                + "或与您寒暄问候请问有什么可以帮您？";
     }
 }

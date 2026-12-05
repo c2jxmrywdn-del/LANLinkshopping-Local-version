@@ -27,7 +27,7 @@ public class AiApiKeyController {
         }
         LocalDateTime expires = null;
         if (body.expiresAt() != null && !body.expiresAt().isBlank()) expires = LocalDateTime.parse(body.expiresAt());
-        return R.ok("密钥已创建。原始密钥仅返回一次，请立即保存。", keys.create(body.name(), body.provider(),
+        return R.ok("密钥已创建原始密钥仅返回一次，请立即保存", keys.create(body.name(), body.provider(),
                 body.permissions() == null ? "intent:analyze" : body.permissions(), expires,
                 UserContext.currentUserId(request), request));
     }

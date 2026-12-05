@@ -66,7 +66,7 @@ public class SupportTtsService {
     public static final String STYLE_TAG = "(御姐音 醇雅 干练 平静)";
     public static final String DEFAULT_STYLE =
             "成熟沉稳的知性御姐，语调优雅从容，语速适中平稳，音色醇雅有磁性，避免甜腻、尖锐或稚嫩；"
-                    + "句间停顿自然，重点词略加重，保持客服的专业与亲和。";
+                    + "句间停顿自然，重点词略加重，保持客服的专业与亲和";
 
     private final String gatewayBaseUrl;
     private final String gatewayApiKey;

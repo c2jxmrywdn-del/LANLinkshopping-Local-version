@@ -1,10 +1,10 @@
 <template>
   <div>
-    <div class="eyebrow">ORDER CENTER</div><h2>我的订单</h2><p class="sub">查看订单状态、支付进度与履约信息。</p>
+    <div class="eyebrow">ORDER CENTER</div><h2>我的订单</h2><p class="sub">查看订单状态、支付进度与履约信息</p>
     <!-- 商户身份互通提示：本页是「我买入的」采购订单，店铺销售订单在商户中心 -->
     <a-alert v-if="isMerchant" type="info" show-icon class="merchant-bridge"
              message="本页展示您作为买家的采购订单"
-             description="您店铺的销售订单（买家向您下单）在「商户中心 → 订单管理」中处理：发货、跟踪履约与退款。">
+             description="您店铺的销售订单（买家向您下单）在「商户中心 → 订单管理」中处理：发货、跟踪履约与退款">
       <template #action>
         <a-button size="small" type="primary" @click="$router.push('/merchant/center/orders')">查看店铺销售订单</a-button>
       </template>
@@ -89,9 +89,9 @@
         </div>
 
         <!--
-          钱包渠道（Apple Pay / Google Pay）：渲染 Stripe Express Checkout 原生按钮。
+          钱包渠道（Apple Pay / Google Pay）：渲染 Stripe Express Checkout 原生按钮
           按钮由 Stripe 按设备能力决定是否显示，不支持的设备会给出"请改用银行卡"的说明，
-          不再像以前那样把钱包选项伪装成卡表单。
+          不再像以前那样把钱包选项伪装成卡表单
         -->
         <div
           v-if="['apple_pay','google_pay'].includes(selectedPayMethod)"
@@ -107,7 +107,7 @@
             @succeeded="onWalletSucceeded"
             @failed="onWalletFailed"
           />
-          <p v-else class="wallet-prepare-hint">点击下方「立即支付」后将唤起 {{ payMethodDisplayName(selectedPayMethod) }} 钱包。</p>
+          <p v-else class="wallet-prepare-hint">点击下方「立即支付」后将唤起 {{ payMethodDisplayName(selectedPayMethod) }} 钱包</p>
         </div>
 
         <!-- Stripe 卡槽（纯银行卡：Visa / Mastercard / Amex / 银联国际，含 3DS2） -->
@@ -126,13 +126,13 @@
           <QrCode :size="20" class="text-sky-500 mr-2 flex-shrink-0" />
           <div class="gateway-tip">
             <strong>{{ selectedPayMethod === 'alipay' ? '支付宝' : '微信支付' }}安全网关直连</strong>
-            <p>点击确认支付后将唤起{{ selectedPayMethod === 'alipay' ? '支付宝收银台' : '微信扫码二维码' }}完成交易核验。</p>
+            <p>点击确认支付后将唤起{{ selectedPayMethod === 'alipay' ? '支付宝收银台' : '微信扫码二维码' }}完成交易核验</p>
           </div>
         </div>
 
         <!-- 钱包渠道链路：选中 apple_pay/google_pay 时仅预下单拿 clientSecret，
              Express Checkout 原生按钮在上方 extra-panel 挂载（Stripe 托管 Touch ID / Face ID），
-             真正扣款由用户点钱包按钮触发，结果回调 onWalletSucceeded / onWalletFailed。 -->
+             真正扣款由用户点钱包按钮触发，结果回调 onWalletSucceeded / onWalletFailed -->
 
         <!-- 确认支付大按钮 -->
         <div class="pay-submit-bar">
@@ -171,7 +171,7 @@
           </div>
         </a-form-item>
         <a-alert type="info" show-icon :message="t('申请后由平台审核处理')"
-                 :description="t('申请按可退余额全额提交，平台审核通过后资金原路退回；若被驳回会展示驳回原因，你可再次申请。')" />
+                 :description="t('申请按可退余额全额提交，平台审核通过后资金原路退回；若被驳回会展示驳回原因，你可再次申请')" />
       </a-form>
     </a-modal>
 
@@ -192,7 +192,7 @@
         <p v-if="!reviewItems.length" class="rev-empty">{{ locale === 'en-US' ? 'No items to review' : '该订单没有可评价的商品' }}</p>
         <p class="rev-hint">{{ locale === 'en-US'
           ? 'Review each item with photos and anonymity on the order detail page.'
-          : '按商品行逐条评价；星级、晒图与匿名开关在订单详情页的评价弹窗中提供。' }}</p>
+          : '按商品行逐条评价；星级、晒图与匿名开关在订单详情页的评价弹窗中提供' }}</p>
       </template>
     </a-modal>
   </div>
@@ -349,11 +349,11 @@ async function payWith(channel) {
       }
     } else if (['apple_pay', 'google_pay'].includes(channel)) {
       /*
-       * 钱包渠道：这一步只做「预下单 + 挂按钮」。
+       * 钱包渠道：这一步只做「预下单 + 挂按钮」
        *
        * Express Checkout 的按钮必须在拿到 clientSecret 之后才能渲染（金额来自 PaymentIntent），
        * 所以第一次点「立即支付」只是准备阶段；真正的扣款由用户点钱包按钮触发，
-       * 结果回调走 onWalletSucceeded / onWalletFailed。
+       * 结果回调走 onWalletSucceeded / onWalletFailed
        */
       const vo = await paymentApi.create(current.value.orderNo, 'stripe')
       if (vo?.mock) {
@@ -385,15 +385,15 @@ async function payWith(channel) {
         const result = describeStripePaymentResult(status)
         if (result.ok) {
           /*
-           * Stripe 扣款成功不等于平台订单已结算：唯一事实源是 webhook。
+           * Stripe 扣款成功不等于平台订单已结算：唯一事实源是 webhook
            * 原来这里直接 message.success，webhook 未到时用户看到"支付成功"，
-           * 回到列表却是"未支付"。改为先等服务端确认，再给出准确提示。
+           * 回到列表却是"未支付"改为先等服务端确认，再给出准确提示
            */
           const confirmed = await waitForOrderPaid(current.value.orderNo, (no) => paymentApi.query(no))
           if (confirmed) {
             message.success(result.message)
           } else {
-            message.warning('银行已扣款，但平台尚未确认到账（状态同步中）。请稍后刷新，勿重复支付。')
+            message.warning('银行已扣款，但平台尚未确认到账（状态同步中）请稍后刷新，勿重复支付')
           }
         } else if (result.processing) {
           message.info(result.message)
@@ -460,10 +460,10 @@ function trackPay() {
 }
 
 /**
- * 钱包（Apple Pay / Google Pay）支付成功回调。
+ * 钱包（Apple Pay / Google Pay）支付成功回调
  *
  * <p>与卡支付同一口径：Stripe 侧 succeeded 只是渠道确认，平台订单是否已结算
- * 仍以 webhook 为准，因此先等服务端 payStatus=1 再给成功提示。
+ * 仍以 webhook 为准，因此先等服务端 payStatus=1 再给成功提示
  */
 async function onWalletSucceeded(status) {
   try {
@@ -476,7 +476,7 @@ async function onWalletSucceeded(status) {
         payOpen.value = false
         load()
       } else {
-        message.warning('钱包已扣款，但平台尚未确认到账（状态同步中）。请稍后刷新，勿重复支付。')
+        message.warning('钱包已扣款，但平台尚未确认到账（状态同步中）请稍后刷新，勿重复支付')
       }
     } else if (result.processing) {
       message.info(result.message)
@@ -505,7 +505,7 @@ function cancel(r) {
   Modal.confirm({
     title: '确认取消该订单？',
     content: `订单 ${r.orderNo} 取消后不可恢复`
-      + (isTerm ? '；该订单为账期支付，取消将同步释放占用的授信额度。' : '。'),
+      + (isTerm ? '；该订单为账期支付，取消将同步释放占用的授信额度' : ''),
     okText: '确认取消',
     okType: 'danger',
     cancelText: '再想想',
@@ -529,7 +529,7 @@ function cancel(r) {
 function confirmReceipt(r) {
   Modal.confirm({
     title: '确认已收到货？',
-    content: `订单 ${r.orderNo} 将被标记为「已完成」，在途运单同步签收。请确认商品已验收无误。`,
+    content: `订单 ${r.orderNo} 将被标记为「已完成」，在途运单同步签收请确认商品已验收无误`,
     okText: '确认收货', cancelText: '再等等',
     onOk: async () => {
       try {

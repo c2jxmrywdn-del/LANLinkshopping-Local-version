@@ -16,7 +16,7 @@
         <a-button type="primary" size="small" @click="apply(c)">应用</a-button>
       </div>
       <div v-if="resubmitHint" class="ai-polish-hint">
-        应用新标题并保存后将重新送审，复审通过前买家与外部 AI 检索均看不到该商品。
+        应用新标题并保存后将重新送审，复审通过前买家与外部 AI 检索均看不到该商品
       </div>
       <div class="ai-polish-actions">
         <a-button size="small" :disabled="busy" @click="polish(true)">重新生成</a-button>
@@ -25,8 +25,8 @@
     </div>
 
     <!-- 失败条（silent:true 时全局 toast 被抑制，此处是失败的唯一展示；429/502/503/504 拥塞
-         分支由 request.js 无条件轻提示，此处不再重复同一文案）。
-         cooldown 剩余秒数为纯 ASCII 数字节点，不进 DOM 替换引擎（§7）。 -->
+         分支由 request.js 无条件轻提示，此处不再重复同一文案）
+         cooldown 剩余秒数为纯 ASCII 数字节点，不进 DOM 替换引擎（§7） -->
     <div v-if="state.error" class="ai-polish-error" role="alert">
       {{ state.error }}<span v-if="state.phase === STATE.COOLDOWN">&nbsp;{{ state.remaining }}s</span>
     </div>
@@ -45,9 +45,9 @@ import {
 } from '../../utils/aiPolish'
 
 /**
- * AI 标题润色按钮 + 候选面板（out/ai-polish-design.md §2.1-2.4）。
+ * AI 标题润色按钮 + 候选面板（out/ai-polish-design.md §2.1-2.4）
  * 点选「应用」emit('apply', text) 由父级回填表单标题，走既有校验/发布流程，无校验绕过；
- * 请求带 silent:true（api/index.js），失败只在面板失败条展示；全失败/配额/熔断绝不虚构候选。
+ * 请求带 silent:true（api/index.js），失败只在面板失败条展示；全失败/配额/熔断绝不虚构候选
  */
 const props = defineProps({
   title: { type: String, default: '' },

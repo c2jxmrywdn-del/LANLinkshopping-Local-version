@@ -203,7 +203,7 @@ const pinned = computed(() => {
 const drawerWidth = computed(() => (window.innerWidth <= 560 ? window.innerWidth : 400))
 
 // ===== HLS 黑屏兜底 =====
-// Safari/iOS 原生支持 HLS；Chrome/Edge/Firefox 需 hls.js(MSE)，<video> 直连 .m3u8 只会黑屏。
+// Safari/iOS 原生支持 HLS；Chrome/Edge/Firefox 需 hls.js(MSE)，<video> 直连 .m3u8 只会黑屏
 const videoFailed = ref(false)
 const nativeHls = computed(() => {
   try { return document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '' }
@@ -270,9 +270,9 @@ async function joinRoom() {
 }
 
 function leaveRoom() {
-  // 优先 sendBeacon：页面隐藏/卸载时仍可靠投递，且 /live/** 不在 CSRF 拦截范围（无需令牌头）。
+  // 优先 sendBeacon：页面隐藏/卸载时仍可靠投递，且 /live/** 不在 CSRF 拦截范围（无需令牌头）
   // visibilitychange 与 onUnmounted 共用本函数，beacon 成功即返回，天然避免 leave 双发；
-  // sendBeacon 不可用才降级 axios 静默上报。
+  // sendBeacon 不可用才降级 axios 静默上报
   try {
     if (navigator.sendBeacon) {
       navigator.sendBeacon(`${API_BASE}/live/room/${roomId.value}/leave`, new Blob([], { type: 'text/plain' }))

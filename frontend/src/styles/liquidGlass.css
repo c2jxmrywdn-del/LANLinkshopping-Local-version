@@ -6,13 +6,13 @@
      2) 厚度感         多层 box-shadow：上内高光 + 下内反光 + 外投影 + 内描边
      3) 边环折射光     conic-gradient + mask-composite 抠出边框，@property 驱动角度缓慢流转
      4) 流动高光       斜向亮带 + mix-blend-mode: screen，背景位移循环
-   另含 5) 交互态：悬停轻微收缩、按压 3D 倾斜（transform-style: preserve-3d）。
+   另含 5) 交互态：悬停轻微收缩、按压 3D 倾斜（transform-style: preserve-3d）
 
    兼容性取舍（相比原参考实现）：
      - 不使用 oklch(from …) 相对色语法（Safari <16.4 不支持），改用显式 rgba 令牌；
      - mask-composite 同时给出 -webkit-mask-composite: xor 回退；
      - @property 不被支持时，边环仍以 initial-value 静态渲染，不会缺失；
-     - 全部动效在 prefers-reduced-motion 下关闭。
+     - 全部动效在 prefers-reduced-motion 下关闭
 
    用法：<div class="ll-glass">…</div>（可加 .ll-glass--thick / .ll-glass--interactive；
         需要流动高光时内部加 <span class="ll-glass__sheen"></span>）
@@ -160,11 +160,11 @@
    组 A · 浅底液态玻璃（day glass）+ 光斑原语
    浅天蓝表面（小清新天空蓝）专用材质包，供 Hero / 统计卡等
    浅底深字场景组合使用；组 C techservice.css 消费本节
-   keyframes（llBlobV / llBlobC / llDaySheen）。
+   keyframes（llBlobV / llBlobC / llDaySheen）
    ===================================================== */
 
-/* 光斑原语：尺寸走 --blob-s、颜色走 --blob-c（回落 --ll-sky-blob-2）。
-   定位原语不自带动画，由使用方以 llBlobV / llBlobC 等帧驱动漂移。 */
+/* 光斑原语：尺寸走 --blob-s、颜色走 --blob-c（回落 --ll-sky-blob-2）
+   定位原语不自带动画，由使用方以 llBlobV / llBlobC 等帧驱动漂移 */
 .ll-blob {
   position: absolute;
   z-index: 0;
@@ -257,8 +257,8 @@
 }
 
 /* 非交互面扫光：6s 循环；clip-path 收边（不加 overflow:hidden，
-   以免裁掉 ::after 的底部反光沿）。z-index:-1 依托 backdrop-filter
-   建立的层叠上下文：扫光夹在玻璃面与文字之间。 */
+   以免裁掉 ::after 的底部反光沿）z-index:-1 依托 backdrop-filter
+   建立的层叠上下文：扫光夹在玻璃面与文字之间 */
 .ll-glass--day::before {
   content: '';
   position: absolute;
@@ -278,7 +278,7 @@
 
 /* reduced-motion 收口（二次包裹）：上方 :147 既有块的源顺序先于本节基定义，
    同名同特异性选择器会被基规则后到覆盖；此处置于基定义之后确保生效，
-   属级联顺序要求，非重复定义。 */
+   属级联顺序要求，非重复定义 */
 @media (prefers-reduced-motion: reduce) {
   .ll-blob,
   .ll-liquid-radius { animation: none; }

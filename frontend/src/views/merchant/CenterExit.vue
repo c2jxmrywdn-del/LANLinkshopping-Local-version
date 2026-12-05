@@ -58,7 +58,7 @@
         <a-form-item label="退店原因" required>
           <a-textarea v-model:value="applyReason" :rows="4" placeholder="请说明退店原因" />
         </a-form-item>
-        <a-alert type="info" show-icon message="提交后店铺经营类操作将冻结；审核通过后进入 30 天公示期。" />
+        <a-alert type="info" show-icon message="提交后店铺经营类操作将冻结；审核通过后进入 30 天公示期" />
       </a-form>
     </a-modal>
   </div>
@@ -124,7 +124,7 @@ async function onApply() {
 async function onWithdraw() {
   await Modal.confirm({
     title: '确认撤回退店申请',
-    content: '撤回后店铺将恢复正常经营，可稍后重新提交申请。',
+    content: '撤回后店铺将恢复正常经营，可稍后重新提交申请',
     okText: '撤回',
     cancelText: '取消',
     onOk: async () => {

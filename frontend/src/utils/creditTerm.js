@@ -1,5 +1,5 @@
-// 企业账期页面共用的金额、日期与账单状态口径。
-// 日期比较一律使用浏览器本地日期，避免 toISOString() 按 UTC 截断导致逾期误判。
+// 企业账期页面共用的金额、日期与账单状态口径
+// 日期比较一律使用浏览器本地日期，避免 toISOString() 按 UTC 截断导致逾期误判
 
 export const money = (value) => Number(value || 0).toFixed(2)
 

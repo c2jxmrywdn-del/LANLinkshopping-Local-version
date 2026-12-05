@@ -160,7 +160,28 @@ public class ProductFactorAutoService {
     public synchronized Map<String, Integer> rebuildAll() {
         jdbc.update("DELETE FROM t_product_factor_auto");
         jdbc.update("DELETE FROM t_product_factor_auto_fail");
-        return analyzeMissing();
+        // 历史缺陷：直接复用 analyzeMissing()，而它第一轮只取 LIMIT 100 个无快照商品，
+        // 于是「全量重建」永远只重算 prod_id 最小的 100 个，重复点击也只是反复清空重建同一批，
+        // 剩下的商品只能等每小时定时任务每轮 +100（约 3~4 小时才补齐）。
+        // 这里改为独立的全量遍历：清表后所有在售商品都是「无快照」，一次性全部重算。
+        int analyzed = 0;
+        if (!running.compareAndSet(false, true)) {
+            return Map.of("analyzed", 0, "skipped", -1);
+        }
+        try {
+            List<Product> all = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                    .eq(Product::getStatus, 1).eq(Product::getReviewStatus, 1).eq(Product::getDeleted, 0)
+                    .orderByAsc(Product::getProdId));
+            for (Product p : all) {
+                if (analyzeOneSafe(p.getProdId())) analyzed++;
+            }
+            log.info("[factor-auto] full rebuild done: analyzed={}/{}", analyzed, all.size());
+        } catch (Exception e) {
+            log.warn("[factor-auto] full rebuild failed: {}", e.getMessage());
+        } finally {
+            running.set(false);
+        }
+        return Map.of("analyzed", analyzed, "skipped", 0);
     }
 
     /**
@@ -257,8 +278,16 @@ public class ProductFactorAutoService {
         boolean degraded = false;
         String degradedReason = "";
         List<MarketWebSearchService.WebInfoItem> webInfo;
+        int webInfoFiltered = 0;
         try {
-            webInfo = webSearch.searchMarketInfo(catName, 5);
+            // 每次商品分析开一个新的去重作用域：避免「上一个商品已检索过同一篇稿」
+            // 导致本商品证据被跨批去重缓存吞掉（实测批量重建时仅 4/379 个商品有 webInfo）。
+            webSearch.beginSearchBatch("prod:" + prodId + "@" + System.currentTimeMillis());
+            // 检索 10 条再取降噪后前 5 条：入站闸门（软文/价格表/百科/重复/商品无关）会筛掉大半，
+            // 按 5 条去拉往往降噪后一条不剩。webInfoFiltered 记入 payload 供前端与管理端观测降噪强度。
+            MarketWebSearchService.MarketInfoResult result = webSearch.searchMarketInfoDetailed(catName, 10);
+            webInfo = result.items().size() > 5 ? List.copyOf(result.items().subList(0, 5)) : result.items();
+            webInfoFiltered = result.filtered();
         } catch (Exception e) {
             degraded = true;
             degradedReason = String.valueOf(e.getMessage());
@@ -279,6 +308,8 @@ public class ProductFactorAutoService {
                 "clean", screen.get("clean"),
                 "reason", screen.get("reason") == null ? "" : screen.get("reason")));
         payload.put("webInfo", webInfo);
+        // 降噪强度观测：被去重/软文/过短/过期/商品无关等闸门丢弃的条数
+        payload.put("webInfoFiltered", webInfoFiltered);
         if (degraded) {
             payload.put("degraded", true);
             payload.put("degradedReason", degradedReason.length() > 200

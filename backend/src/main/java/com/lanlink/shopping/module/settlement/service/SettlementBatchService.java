@@ -260,7 +260,7 @@ public class SettlementBatchService {
             throw new BusinessException(400,
                     "登记打款失败：本批次净额 ¥" + s.getTotalNet().toPlainString()
                             + " 已被提现通道占用（当前可提余额 ¥" + fb.balance().toPlainString()
-                            + "）。请先在「提现审核」驳回相关在途提现单，或请商户撤回提现申请后重试");
+                            + "）请先在「提现审核」驳回相关在途提现单，或请商户撤回提现申请后重试");
         }
         // P0-A 结算双付修复：同事务把本批明细对应的收益行置终态 PAID。
         // 可提余额口径是 Σ(earning.net_amount WHERE status IN ('SETTLED','REVERSED')) − 已打款提现,

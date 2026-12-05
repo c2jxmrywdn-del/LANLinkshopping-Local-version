@@ -1,11 +1,11 @@
-// 邀请链接 / 二维码接口封装。
+// 邀请链接 / 二维码接口封装
 // 统一走 src/api/request.js 的 axios 实例：baseURL 已含 /api，响应拦截器直接返回 R.data，
-// 业务失败会 reject（message 为后端文案），调用方无需再解一层 code/data。
+// 业务失败会 reject（message 为后端文案），调用方无需再解一层 code/data
 import request from './request'
 
 /**
- * 取当前登录用户的专属邀请链接（无有效码时后端自动生成）。
- * 邀请类型由服务端按发起人角色判定（buyer/merchant），前端不可指定。
+ * 取当前登录用户的专属邀请链接（无有效码时后端自动生成）
+ * 邀请类型由服务端按发起人角色判定（buyer/merchant），前端不可指定
  * @returns {Promise<{
  *   code:string,
  *   url:string,
@@ -24,10 +24,10 @@ export function getInviteLink() {
 }
 
 /**
- * 重新生成邀请链接（旧 code 立即失效）。
- * 失败提示由 request.js 拦截器统一展示后端 message（并保留 401 跳登录），组件不重复 toast。
- * @param {number} [maxUses] 本次生成的最大使用次数；0 或不传走后端配置默认（0 = 不限次数）。
- *   后端是 @RequestParam，必须放 query，不能放 body。
+ * 重新生成邀请链接（旧 code 立即失效）
+ * 失败提示由 request.js 拦截器统一展示后端 message（并保留 401 跳登录），组件不重复 toast
+ * @param {number} [maxUses] 本次生成的最大使用次数；0 或不传走后端配置默认（0 = 不限次数）
+ *   后端是 @RequestParam，必须放 query，不能放 body
  * @returns {Promise<{
  *   code:string,
  *   url:string,
@@ -51,8 +51,8 @@ export function rotateInviteLink(maxUses) {
 }
 
 /**
- * 邀请统计：invited/bound/pending + inviteType/remainingUses + recent 最近绑定记录。
- * recent[] 每条含 inviteeId/inviteeNickname/inviteType/grantedRoleId/status/boundAt。
+ * 邀请统计：invited/bound/pending + inviteType/remainingUses + recent 最近绑定记录
+ * recent[] 每条含 inviteeId/inviteeNickname/inviteType/grantedRoleId/status/boundAt
  * @returns {Promise<{
  *   invited:number,
  *   bound:number,
@@ -74,12 +74,12 @@ export function getInviteStats() {
 }
 
 /**
- * 【仅平台运营】生成商家入驻邀约码。
+ * 【仅平台运营】生成商家入驻邀约码
  *
  * <p>与注册邀请不同：该码用于 `POST /merchant/apply` 的 joinCode（入驻方式=邀约），
- * 被邀请人仍需提交资质并经审核，审核通过后才成为商户；注册接口不会因此给出商户身份。
+ * 被邀请人仍需提交资质并经审核，审核通过后才成为商户；注册接口不会因此给出商户身份
  *
- * <p>非运营调用后端返回 403（`code:403`），拦截器会提示"无权限"。
+ * <p>非运营调用后端返回 403（`code:403`），拦截器会提示"无权限"
  *
  * @param {number} [maxUses] 使用次数上限；0 或不传走后端配置默认（0 = 不限次数）
  * @param {boolean} [rotate] true = 作废旧码并重新生成

@@ -33,15 +33,15 @@ import { ReceiptText, Undo2, Truck } from 'lucide-vue-next'
 import { MSG_KIND, messageKind, primaryLink, secondaryLink, cleanContent } from '../../utils/messageLink'
 
 /**
- * 订单类消息正文：把「一段文字」变成「可下钻到真实业务页面」的入口。
+ * 订单类消息正文：把「一段文字」变成「可下钻到真实业务页面」的入口
  *
  * <p>层级对应：
  * <ul>
  *   <li>二级：订单详情 `/orders/:orderNo`（所有订单类消息都有）；</li>
- *   <li>三级：退款进度 `?tab=refund` / 物流轨迹 `?tab=logistics`（按消息标题关键词决定）。</li>
+ *   <li>三级：退款进度 `?tab=refund` / 物流轨迹 `?tab=logistics`（按消息标题关键词决定）</li>
  * </ul>
  *
- * <p>解析不到合法订单号时只渲染文字，不渲染按钮——宁可少一个入口，也不给坏链。
+ * <p>解析不到合法订单号时只渲染文字，不渲染按钮——宁可少一个入口，也不给坏链
  */
 const props = defineProps({
   item: { type: Object, required: true }

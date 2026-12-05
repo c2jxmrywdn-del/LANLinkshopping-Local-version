@@ -38,7 +38,8 @@ public final class TechViews {
                          String techField, String description, String painPoints, String expectedOutcome,
                          BigDecimal budgetMin, BigDecimal budgetMax, LocalDate deadline, Integer anonymous,
                          String status, Integer viewCount, Integer matchCount,
-                         LocalDateTime createTime, LocalDateTime updateTime, Integer deleted) {
+                         LocalDateTime createTime, LocalDateTime updateTime, Integer deleted,
+                         String brokerName, LocalDateTime claimedAt) {
     }
 
     public record Consultation(Long consultId, Long expertId, Long userId, Long projectId, String topic,
@@ -131,14 +132,16 @@ public final class TechViews {
         return new Demand(e.getDemandId(), e.getDemandNo(), anonymous ? null : e.getUserId(), e.getTitle(),
                 e.getIndustry(), e.getTechField(), e.getDescription(), e.getPainPoints(), e.getExpectedOutcome(),
                 e.getBudgetMin(), e.getBudgetMax(), e.getDeadline(), e.getAnonymous(), e.getStatus(),
-                e.getViewCount(), e.getMatchCount(), e.getCreateTime(), e.getUpdateTime(), null);
+                e.getViewCount(), e.getMatchCount(), e.getCreateTime(), e.getUpdateTime(), null,
+                e.getBrokerName(), e.getClaimedAt());
     }
 
     public static Demand ofDemandFull(TechDemand e) {
         return new Demand(e.getDemandId(), e.getDemandNo(), e.getUserId(), e.getTitle(), e.getIndustry(),
                 e.getTechField(), e.getDescription(), e.getPainPoints(), e.getExpectedOutcome(),
                 e.getBudgetMin(), e.getBudgetMax(), e.getDeadline(), e.getAnonymous(), e.getStatus(),
-                e.getViewCount(), e.getMatchCount(), e.getCreateTime(), e.getUpdateTime(), e.getDeleted());
+                e.getViewCount(), e.getMatchCount(), e.getCreateTime(), e.getUpdateTime(), e.getDeleted(),
+                e.getBrokerName(), e.getClaimedAt());
     }
 
     public static Consultation ofConsultation(TechConsultation e) {

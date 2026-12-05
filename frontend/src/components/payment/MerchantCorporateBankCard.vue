@@ -42,7 +42,7 @@
       <div v-if="orderNo" class="remark-notice">
         <span class="notice-title">电汇附言备注码（必填）：</span>
         <span class="order-code">{{ orderNo }}</span>
-        <p class="notice-desc">网银转账时请务必在“汇款用途/备注”中附上此订单号，系统到账后将自动核销并进入备货发货流程。</p>
+        <p class="notice-desc">网银转账时请务必在“汇款用途/备注”中附上此订单号，系统到账后将自动核销并进入备货发货流程</p>
       </div>
     </div>
   </div>

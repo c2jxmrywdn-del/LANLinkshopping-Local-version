@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest'
 import appSource from './App.vue?raw'
 
 /**
- * antd 组件语言包绑定守卫。
+ * antd 组件语言包绑定守卫
  *
- * <p>回归缺陷：`a-config-provider` 只绑了 `theme`，没绑 `locale`。
+ * <p>回归缺陷：`a-config-provider` 只绑了 `theme`，没绑 `locale`
  * 项目 i18n 只覆盖自有文案，antd 内置文案（分页「10 / page」、空态、日期选择器等）
- * 永远走默认英文，导致中文界面里出现「10 / page」这类混排。
+ * 永远走默认英文，导致中文界面里出现「10 / page」这类混排
  *
- * <p>这里做静态契约断言，避免以后重构 ConfigProvider 时把 locale 又丢掉。
+ * <p>这里做静态契约断言，避免以后重构 ConfigProvider 时把 locale 又丢掉
  */
 describe('App.vue antd locale 绑定', () => {
   const src = appSource.replace(/\r\n/g, '\n')

@@ -2,8 +2,8 @@ import { ref } from 'vue'
 import { locale } from '../i18n'
 
 /**
- * 浏览器语音合成（Web Speech API）封装。
- * 不依赖外部 API Key，支持中英文；后续接入服务端神经 TTS 时可在此替换实现。
+ * 浏览器语音合成（Web Speech API）封装
+ * 不依赖外部 API Key，支持中英文；后续接入服务端神经 TTS 时可在此替换实现
  */
 export const ttsSpeaking = ref(false)
 let currentUtterance = null
@@ -26,7 +26,7 @@ function pickVoice(lang) {
 }
 
 /**
- * 朗读文本。
+ * 朗读文本
  * @param {string} text 要朗读的文本
  * @param {{lang?: string, rate?: number, pitch?: number, onEnd?: () => void}} options
  * @returns {boolean} 是否成功发起朗读
@@ -69,7 +69,7 @@ export function stopSpeaking() {
   currentUtterance = null
 }
 
-/** 语音列表在部分浏览器异步加载，触发一次读取以尽早初始化。 */
+/** 语音列表在部分浏览器异步加载，触发一次读取以尽早初始化 */
 if (ttsSupported()) {
   window.speechSynthesis.getVoices()
   window.speechSynthesis.addEventListener?.('voiceschanged', () => {

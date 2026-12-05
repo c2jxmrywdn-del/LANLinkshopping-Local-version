@@ -4,7 +4,7 @@
 
 ### 聚合型一体多元化解决方案 · 现代化工业级 B2B 电商全栈中台平台
 
-**Spring Boot 3.5.3 + Vue 3 (Vite 6) + Redis Stack HNSW + MinIO S3 + RabbitMQ 4.0 + 本地双大模型编排 + Dify 工作流 + Apple UI 交互规范**
+**Spring Boot 3.5.3 + Vue 3 (Vite 6) + Redis Stack HNSW + MinIO S3 + RabbitMQ 4.1 + 本地双大模型编排 + Dify 工作流 + Apple UI 交互规范**
 
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.3-brightgreen)
@@ -30,7 +30,7 @@
 
 ## 📖 项目简介与系统定位
 
-**LANLinkshopping** 是一个专为现代化工业供应链、大宗生产资料集采、企业协作与科技成果转化设计的**聚合型、多行业、B2B 一体化全栈电商中台平台**：深度覆盖「统一身份鉴权 · 商户自主入驻与资质审核 · 24 大行业商品商城 · 智能协同推荐 · 购物车 · 下单支付与对账履约」基础交易闭环，并演进出工业品技术服务交易中心、物流 GIS 干线调度、企业订阅采购、企业信用白条、售后多媒体证据链、大促主会场与领券中心、AI 商品标题润色、直播带货、Apple 拟态交互体系、本地双大模型编排（Qwen2.5-7B + Qwen2.5-VL）与 MinIO / RabbitMQ 事务性中间件等工业生产级中台能力。
+**LANLinkshopping** 是一个专为现代化工业供应链、大宗生产资料集采、企业协作与科技成果转化设计的**聚合型、多行业、B2B 一体化全栈电商中台平台**：深度覆盖「统一身份鉴权 · 商户自主入驻与资质审核 · 16 个行业商品商城 · 智能协同推荐 · 购物车 · 下单支付与对账履约」基础交易闭环，并演进出工业品技术服务交易中心、物流 GIS 干线调度、企业订阅采购、企业信用白条、售后多媒体证据链、大促主会场与领券中心、AI 商品标题润色、直播带货、Apple 拟态交互体系、本地双大模型编排（Qwen2.5-7B + Qwen2.5-VL）与 MinIO / RabbitMQ 事务性中间件等工业生产级中台能力。
 
 > [!NOTE]
 > 本项目为**教学 / 毕业设计演示项目**，默认运行在本地开发模式，请勿直接用于真实生产资金流交易或未经安全加固对外提供公共服务。
@@ -65,7 +65,7 @@ flowchart TD
 
     subgraph Middleware["4. 异步管道与中间件层 (Middleware & Async Pipeline)"]
         OutboxWorker["Transactional Outbox 投递工作器 (本地事务消息表 / 强一致保证)"]
-        RabbitMQCluster["RabbitMQ 4.0 消息总线 (Topic交换机 / 消费端唯一键去重 / q.notify.dlq 死信兜底)"]
+        RabbitMQCluster["RabbitMQ 4.1 消息总线 (Topic交换机 / 消费端唯一键去重 / q.notify.dlq 死信兜底)"]
         MinIOS3["MinIO S3 对象存储 (私有桶凭据隔离 / 后端临时签名防盗链中转)"]
         MailpitSandbox["Mailpit 邮件沙箱 (本地验证码拦截与通知调试)"]
     end
@@ -120,7 +120,7 @@ flowchart TD
 #### 理念一：聚合型工业一体化微中台（Aggregated Unified Industrial Mid-Platform）
 - **工业痛点破局**：传统工业品交易与产业生态中，“实体大宗生产资料采买”与“技术服务/科研成果转化”长期严重割裂。大宗精密设备买卖后，后续安装调试、专家诊断、中试验证与周期性维保缺乏履约闭环；高校科研院所成果因缺乏 TRL 鉴定与中试基准深陷“死亡之谷”；大宗技术合同缺乏阶段验收约束导致“交付即扯皮”。
 - **架构闭环设计**：
-  - **一体多元双核驱动**：商城大宗采购（24 大实体行业、阶梯批发价、价格日 K 线）与工业技术服务（[`module/techservice/`](file:///d:/Desktop/LANLinkShopping/Shopping/backend/src/main/java/com/lanlink/shopping/module/techservice/)）深度聚合；
+  - **一体多元双核驱动**：商城大宗采购（16 实体行业、阶梯批发价、价格日 K 线）与工业技术服务（[`module/techservice/`](file:///d:/Desktop/LANLinkShopping/Shopping/backend/src/main/java/com/lanlink/shopping/module/techservice/)）深度聚合；
   - **数字化合同与资金存管联动**：构建全生命周期电子合同状态机（[`TechContractService`](file:///d:/Desktop/LANLinkShopping/Shopping/backend/src/main/java/com/lanlink/shopping/module/techservice/service/TechContractService.java)），将工程周期按 30%-40%-30% 划分为独立里程碑，买方资金存管至第三方托管流水（[`TechEscrowLedger`](file:///d:/Desktop/LANLinkShopping/Shopping/backend/src/main/java/com/lanlink/shopping/module/techservice/entity/TechEscrowLedger.java)），阶段验收单（`TechAcceptance`）签章生效后触发逐期解冻放款；
   - **产学研生态闭环**：专家付费在线问诊（`TechExpertService`）、共享中试基地工位预约（`TechPilotService`）、科技成果 TRL 1~9 级就绪度鉴定报告（`TechAppraisalService`）与设备全生命周期维保档案（`TechHostingService`）反哺商城备件消耗。
 - **工程权衡（Trade-offs）**：采用 DDD 领域驱动设计的**高内聚模块化单体（Modular Monolith）**，坚决避免过早微服务化带来的网络 RPC 时延、分布式事务损耗与多容器显存内耗；各域在 `module.*` 内自闭环，仅通过强契约接口与事件总线通信，保留平滑拆分微服务的架构弹性。
@@ -185,16 +185,16 @@ flowchart TD
 | 维度 | 技术选型 | 版本/规范 | 架构作用与定位 |
 |------|---------|-----------|----------------|
 | **后端主框架** | Spring Boot | 3.5.3 (Java 17 LTS) | 核心微服务与单体应用容器底座，高性能异步通信 |
-| | MyBatis-Plus | 3.5.10.1+ | 实体持久化、分页防 SQL 注入与动态条件封装 |
+| | MyBatis-Plus | 3.5.9 | 实体持久化、分页防 SQL 注入与动态条件封装 |
 | | Spring Security | 6.x | RBAC 五级鉴权、BCrypt 强密码加盐、TOTP 双因素安全认证 |
-| | Spring Cloud | 2025.1.x (演进骨架) | 预研微服务骨架（Nacos 注册中心、Gateway、OpenFeign） |
+| | Spring Cloud | 未引入 | `cloud/` 为独立 44 文件骨架，backend/pom 无 spring-cloud 依赖，当前不参与运行 |
 | **前端体系** | Vue.js | 3.5.x (组合式 API) | 现代化响应式框架，模块化单文件组件 (SFC) |
 | | 构建工具 | Vite 6.4.5 | 极速 ESM 开发冷启动、HMR 热更新、Rollup 生产分包优化 |
 | | UI 组件库 | Ant Design Vue 4.x | 企业级中后台高质感 UI 交互控件库 |
 | | 矢量图标 | Lucide Vue Next | 全站纯矢量 SVG 统一映射治理，无任何 Emoji 字符滥用 |
 | | 状态与路由 | Pinia + Vue Router 4.x | 全局响应式状态共享、路由守卫与平滑滚动记忆 |
 | **消息与存储** | 对象存储 | MinIO (S3 兼容) + AWS SDK v2 2.57.8 | 商户资质与技术服务材料加密存储；私有桶后端安全代理出站 |
-| | 消息队列 | RabbitMQ 4.0 (`rabbitmq:4-management`) | 事务外发模式（Transactional Outbox）、唯一键去重、死信兜底 |
+| | 消息队列 | RabbitMQ 4.1 (`rabbitmq:4.1-management`) | 事务外发模式（Transactional Outbox）、唯一键去重、死信兜底 |
 | | 数据库 | MySQL 8.0+ (InnoDB) | 行级排他锁、多表事务 ACID 保证、索引与外键约束优化 |
 | | 缓存与向量库 | Redis Stack 7.4 (RediSearch) | 整合 HNSW 向量索引、分布式缓存、分布式限流原子计数 |
 | **AI / 大模型** | 推理底座 | llama.cpp (Docker + cuBLAS) | 本地默认适配 Qwen2.5-7B 与 Qwen2.5-VL（受限于 RTX 4070 Laptop 8G 显存；硬件宽裕者可无缝扩展至 14B/32B/72B） |
@@ -217,7 +217,7 @@ flowchart TD
 |:---|:---|
 | 🔐 **登录鉴权中心** | 手机号注册/登录、RBAC 五级权限矩阵（GUEST / BUYER / VIP / MERCHANT / ADMIN）、TOTP 2FA、CSRF 双提交防护与密码错误阶梯锁定。 |
 | 🏪 **商户入驻中台** | 企业入驻在线申请与营业执照 MinIO 存证、实缴资本 ≥ 10 万元硬性门槛、智能合规初筛与独立商户管理后台。 |
-| 🛍️ **多元商品商城** | 24 大实体行业多级分类索引、阶梯批发价与大宗起订量、多规格 SKU 体系与价格走势日 K 线行情。 |
+| 🛍️ **多元商品商城** | 16 实体行业多级分类索引、阶梯批发价与大宗起订量、多规格 SKU 体系与价格走势日 K 线行情。 |
 | 🛒 **智能购物车** | 原子级规格库存校验、大宗批发批量修改数量、一键全选/按店铺勾选结算与运费预估。 |
 | 📦 **下单支付履约** | 分布式原子扣减库存、订单全明细快照、支付宝/微信/余额沙箱支付、积分抵扣与白条账期结账，核心入口 [`OrderController.java`](file:///d:/Desktop/LANLinkShopping/Shopping/backend/src/main/java/com/lanlink/shopping/controller/OrderController.java)。 |
 
@@ -321,15 +321,17 @@ SQLBot 的模型/数据源配置存在它自己的 PostgreSQL 里（bind mount�
 | 端口 | 服务名称 | 绑定范围 | 核心用途 |
 |:---:|:---|:---:|:---|
 | **8080** | Spring Boot 后端 | `127.0.0.1` | 业务中台核心 RESTful API（全局 Context-Path `/api`） |
-| **5173** | 前端静态加速 / 局域网验收 | `0.0.0.0` | 移动端真机访问 `http://<本机IP>:5173` |
-| **5174** | 前端开发调试服务器 | `127.0.0.1` | Vite 热重载，`/api` 代理转发至 8080 |
+| **5173** | 前端生产容器 / Vite 开发服务器 | `0.0.0.0` | 生产由 Nginx 提供；手动 `cd frontend && npm run dev` 时 Vite 也监听此端口并代理 `/api` 到 8080。两种模式不应同时运行，开发前建议停止生产容器 |
+| **5174** | Vite 端口占用时的自动顺延端口 | `0.0.0.0` | 仅当 5173 已被其他进程占用且 Vite 未启用严格端口时出现；不是默认端口 |
 | **3306** | MySQL 8.0 | `127.0.0.1` | 业务持久化数据库（utf8mb4） |
 | **6379** | Redis Stack 7.4 | `127.0.0.1` | HNSW 向量索引 `aikb-idx`、缓存与限流计数 |
 | **9000** | MinIO S3 API | `127.0.0.1` | S3 兼容对象存储读写 |
-| **9001** | MinIO Web 控制台 | `127.0.0.1` | 存储桶与访问策略管理 |
+| **9001** | MinIO Web 控制台 | 仅容器网络 | 容器内监听，但未映射宿主端口；排障用 `docker exec` |
 | **5672** | RabbitMQ AMQP | `127.0.0.1` | 生产者与消费者双向通道 |
 | **15672** | RabbitMQ 管理后台 | `127.0.0.1` | 队列堆积、消费速率与死信队列监控 |
 | **18123** | llama.cpp 推理底座 | `127.0.0.1` | GGUF 双模型推理（容器内 8123） |
+| **11434** | Ollama 本地模型服务 | `127.0.0.1` | 由 `ai-gateway/docker-compose.yml` 独立编排 |
+| **8090** | FastAPI AI 网关 | `127.0.0.1` | OpenAI 兼容 API 与 `/mcp`；容器内服务名 `lanlink-ai-gateway` |
 | **1025** | Mailpit SMTP | `127.0.0.1` | 本地测试邮件投递 |
 | **8081** | Mailpit Web 邮箱 | `127.0.0.1` | 本地邮件收件箱（验证码拦截） |
 | **8000** | SQLBot 智能问数 UI + API | 仅容器网络 | 不映射宿主端口；网关走 `sqlbot:8000`（见能力矩阵第 18 节） |
@@ -354,29 +356,34 @@ JDK 17 LTS、Maven 3.8+（项目自带 `./mvnw`）、Node.js 18+ / 20+ LTS、Doc
 
 ### 本地一键启动（强烈推荐）
 
-Windows 下双击运行根目录 **`启动本地环境.bat`**，或在 PowerShell 终端执行：
+Windows 下双击运行根目录 **`start.bat`**，或在 PowerShell 终端执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File start-local-env.ps1
 ```
 
-脚本自动完成 `.env` 完整性校验、拉起 Redis Stack / MinIO / RabbitMQ / Mailpit / llama.cpp 容器、执行 `schema.sql` 幂等建表、启动后端（8080）与前端（5174 / 5173）并发起全链路健康探针。
+脚本自动完成 `.env` 完整性校验，启动 Redis Stack / MinIO / RabbitMQ / Mailpit / Ollama / llama.cpp / AI 网关与 GPU 指标容器，等待 MinIO 建桶、模型导入和预热等一次性任务成功；随后停止根 Compose 的后端与前端容器以释放宿主端口，启动宿主 Spring Boot 后端（8080，dev profile）与 Vite 前端开发服务器（默认 5173）并发起全链路健康探针。Compose 失败或必要服务未就绪时立即退出，不会强制删除其他项目的同名容器。未配置 JWE 密钥且使用 Windows PowerShell 5.1 时，需要 Git for Windows 提供的 OpenSSL；密钥生成失败会终止启动，不会静默降级加密。
 
 ### 手动分步启动
 
+项目使用根目录与 `ai-gateway/` 两份 Compose：根文件编排业务容器、MinIO、Redis、RabbitMQ、llama.cpp 和 AI 网关；子文件只编排 Ollama、模型预热与 GPU 指标。根目录 `docker compose up -d` 会尝试拉起根文件中的**全部服务（含后端与前端）**，不是只启动中间件。
+
 ```bash
-docker compose up -d                                              # 拉起中间件容器
-cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev  # 后端 8080（dev 幂等建表）
-cd frontend && npm install && npm run dev                         # 前端 5174
+# 在仓库根目录：显式固定项目名，避免环境变量串到其他 Compose 项目
+docker compose --project-name shopping up -d --build
+
+# 在仓库根目录：子文件必须使用自己的 project-directory，确保相对路径与 GPU 指标卷一致
+docker compose --project-name ai-gateway --project-directory ai-gateway --env-file .env \
+  -f ai-gateway/docker-compose.yml up -d
 ```
 
-启动成功后浏览器访问 **`http://localhost:5174`**（或 `http://localhost:5173`）；同一局域网移动端可访问 `http://<本机局域网IP>:5173` 体验自适应界面。
+生产前端容器访问 **`http://localhost:5173`**。手动执行 `cd frontend && npm run dev` 时，Vite 同样默认监听 `0.0.0.0:5173`；开发前建议停止前端生产容器，且开发服务器会暴露到局域网。若 5173 已被其他进程占用，Vite 可能自动顺延到 5174，应以启动日志中的实际地址为准；`start-local-env.ps1` 只探针 5173，端口被无关进程占用时需先释放。同一局域网移动端可访问生产站点 `http://<本机局域网IP>:5173`。若仅需本地开发后端，可在根 Compose 基础服务就绪后于 `backend/` 执行 `mvn spring-boot:run -Dspring-boot.run.profiles=dev`，但不要与根 Compose 的 `backend` 容器同时占用 8080。
 
 ---
 
 ## 🗂️ 仓库目录全景导览
 
-顶层结构一览（各能力细节以能力矩阵中的代码入口为准）：`backend/`（Spring Boot 3.5.3 后端，`module/` 下含技术服务、营销、退店治理、财务出金、评价、检索等 20+ 高阶中台包）、`frontend/`（Vue 3 + Vite 6，`components/ui/` 为 Apple 拟态组件库）、`ai-gateway/`（FastAPI AI 网关与硬件调度器）、`training/`（Unsloth / TRL 微调与 GGUF 量化导出）、`workflow/`（Dify 多智能体 DSL）、`monitoring/`（Prometheus 规则与 Grafana 看板）、`scripts/`（混沌演练、压测、看门狗）、`docker-compose*.yml`、`start-local-env.ps1` 与 `启动本地环境.bat`。
+顶层结构一览（各能力细节以能力矩阵中的代码入口为准）：`backend/`（Spring Boot 3.5.3 后端，`module/` 下含技术服务、营销、退店治理、财务出金、评价、检索等 20+ 高阶中台包）、`frontend/`（Vue 3 + Vite 6，`components/ui/` 为 Apple 拟态组件库）、`ai-gateway/`（FastAPI AI 网关与硬件调度器）、`training/`（Unsloth / TRL 微调与 GGUF 量化导出）、`workflow/`（Dify 多智能体 DSL）、`monitoring/`（Prometheus 规则与 Grafana 看板）、`scripts/`（混沌演练、压测、看门狗）、`docker-compose*.yml`、`start-local-env.ps1` 与 `start.bat`。
 
 ---
 

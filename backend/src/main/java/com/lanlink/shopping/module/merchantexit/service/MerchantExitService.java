@@ -71,7 +71,7 @@ public class MerchantExitService {
         writeLog(m.getMerId(), null, "EXIT_REQUESTED", userId, "MERCHANT", reason.trim());
         auditService.record(userId, "MERCHANT_EXIT_REQUEST", "商户 #" + m.getMerId() + " 申请退店", req);
         messageService.send(m.getUserId(), "merchant", "退店申请已提交",
-                "您的退店申请已提交，店铺经营类操作已冻结，等待平台审核。", null);
+                "您的退店申请已提交，店铺经营类操作已冻结，等待平台审核", null);
     }
 
     @Transactional
@@ -86,7 +86,7 @@ public class MerchantExitService {
         auditService.record(adminUserId, "MERCHANT_EXIT_APPROVE",
                 "商户 #" + merId + " 退店审核通过，公示 " + props.getNoticeDays() + " 天", req);
         messageService.send(m.getUserId(), "merchant", "退店申请已通过",
-                "您的退店申请已通过，进入 " + props.getNoticeDays() + " 天公示期，公示期内可撤回。", null);
+                "您的退店申请已通过，进入 " + props.getNoticeDays() + " 天公示期，公示期内可撤回", null);
     }
 
     @Transactional
@@ -103,7 +103,7 @@ public class MerchantExitService {
         auditService.record(adminUserId, "MERCHANT_EXIT_REJECT",
                 "商户 #" + merId + " 退店申请被驳回：" + reason.trim(), req);
         messageService.send(m.getUserId(), "merchant", "退店申请未通过",
-                "您的退店申请未通过：" + reason.trim() + "。如有疑问请联系平台客服。", null);
+                "您的退店申请未通过：" + reason.trim() + "如有疑问请联系平台客服", null);
     }
 
     @Transactional
@@ -120,7 +120,7 @@ public class MerchantExitService {
         }
         writeLog(m.getMerId(), "PUBLIC_NOTICE", null, userId, "MERCHANT", "商户撤回退店申请");
         auditService.record(userId, "MERCHANT_EXIT_WITHDRAW", "商户 #" + m.getMerId() + " 撤回退店申请", req);
-        messageService.send(m.getUserId(), "merchant", "退店申请已撤回", "您的退店申请已撤回，店铺恢复正常经营。", null);
+        messageService.send(m.getUserId(), "merchant", "退店申请已撤回", "您的退店申请已撤回，店铺恢复正常经营", null);
     }
 
     /**
@@ -159,7 +159,7 @@ public class MerchantExitService {
         auditService.record(adminUserId, "MERCHANT_EXIT_CLOSE",
                 "商户 #" + merId + " 正式闭店（抵扣 " + deduct.toPlainString() + "）", req);
         messageService.send(m.getUserId(), "merchant", "店铺已正式关闭",
-                "您的店铺已完成退店流程。交易与财务记录将按法规留存，感谢您的经营。", null);
+                "您的店铺已完成退店流程交易与财务记录将按法规留存，感谢您的经营", null);
     }
 
     /** 公示期满自动转 FROZEN（幂等：CAS 未命中即已处理，返回 false）。 */
@@ -171,7 +171,7 @@ public class MerchantExitService {
         Merchant m = merchantService.requireMerchant(merId);
         writeLog(merId, "PUBLIC_NOTICE", "FROZEN", null, "SYSTEM", "公示期满自动转入清算");
         messageService.send(m.getUserId(), "merchant", "退店进入清算阶段",
-                "您的店铺公示期已满，进入冻结清算阶段，请配合完成结算与保证金清算。", null);
+                "您的店铺公示期已满，进入冻结清算阶段，请配合完成结算与保证金清算", null);
         return true;
     }
 

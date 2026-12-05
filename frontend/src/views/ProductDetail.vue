@@ -233,9 +233,9 @@
               <h2>服务说明</h2>
             </div>
             <div class="service-grid">
-              <div><b>正品与交易</b><p>商品信息以商户实际发布内容为准，订单通过平台流程完成。</p></div>
-              <div><b>配送与履约</b><p>配送时效、运费及具体履约规则以商户页面及订单信息为准。</p></div>
-              <div><b>售后服务</b><p>如遇商品或订单问题，可根据平台及商户售后规则申请处理。</p></div>
+              <div><b>正品与交易</b><p>商品信息以商户实际发布内容为准，订单通过平台流程完成</p></div>
+              <div><b>配送与履约</b><p>配送时效、运费及具体履约规则以商户页面及订单信息为准</p></div>
+              <div><b>售后服务</b><p>如遇商品或订单问题，可根据平台及商户售后规则申请处理</p></div>
             </div>
           </div>
 
@@ -338,7 +338,7 @@ function toggleIntro() {
   const parts = [p.value.title, p.value.brand, p.value.spec, p.value.subtitle, p.value.detail]
     .filter(Boolean)
     .map(part => translateDataText(String(part)))
-  const text = parts.join(locale.value === 'en-US' ? '. ' : '。')
+  const text = parts.join(locale.value === 'en-US' ? '. ' : '')
   introSpeaking.value = speakText(text, {
     rate: 0.95,
     onEnd: () => { introSpeaking.value = false }
@@ -561,14 +561,14 @@ async function subscribeAlert() {
   } catch (e) { /* 拦截器已提示 */ } finally { alertSaving.value = false }
 }
 
-/** 商品数据就绪后把 TDK 更新为真实商品名与主图；只写事实字段，不虚构价格数据。 */
+/** 商品数据就绪后把 TDK 更新为真实商品名与主图；只写事实字段，不虚构价格数据 */
 function applyProductSeo() {
   const prod = p.value
   if (!prod || !prod.title) return
   const facts = [prod.subtitle, prod.brand, prod.spec].filter(Boolean).join('；')
   const desc = facts
-    ? `${prod.title}：${facts}。LANLinkshopping B2B 商品详情，可查看规格参数与批发采购信息。`
-    : `${prod.title} —— LANLinkshopping B2B 商品详情：查看规格参数、起订量与批发采购信息。`
+    ? `${prod.title}：${facts}LANLinkshopping B2B 商品详情，可查看规格参数与批发采购信息`
+    : `${prod.title} —— LANLinkshopping B2B 商品详情：查看规格参数、起订量与批发采购信息`
   setRouteSeo({
     title: `${prod.title} · LANLinkshopping`,
     description: desc,

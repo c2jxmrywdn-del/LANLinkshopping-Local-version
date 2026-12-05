@@ -3,8 +3,8 @@
     <p class="notice-text">{{ summary }}</p>
 
     <!--
-      系统/促销/价格通知的二、三级入口。
-      与订单消息同一套「解析不到就不渲染」原则：解析失败时只显示文字，不给死链。
+      系统/促销/价格通知的二、三级入口
+      与订单消息同一套「解析不到就不渲染」原则：解析失败时只显示文字，不给死链
     -->
     <div v-if="primary || secondary" class="notice-links">
       <button v-if="primary" type="button" class="notice-link" @click.stop="go(primary)">
@@ -26,14 +26,14 @@ import { UserCog, MapPin, Ticket, Coins, LineChart, UserRound } from 'lucide-vue
 import { MSG_KIND, messageKind, primaryLink, secondaryLink, cleanContent } from '../../utils/messageLink'
 
 /**
- * 非订单类站内消息正文（系统 / 促销 / 价格）。
+ * 非订单类站内消息正文（系统 / 促销 / 价格）
  *
- * <p>这些通知此前只是一段纯文本，用户看完不知道下一步去哪。
+ * <p>这些通知此前只是一段纯文本，用户看完不知道下一步去哪
  * 组件按业务类型给出二、三级入口：
  * <ul>
  *   <li>系统：个人中心 / 账户设置（二级）→ 登录记录、收货地址（三级）；</li>
  *   <li>促销：活动中心（二级）→ 领券中心（三级）；</li>
- *   <li>价格：价格情报台（二级）→ 积分明细（三级）。</li>
+ *   <li>价格：价格情报台（二级）→ 积分明细（三级）</li>
  * </ul>
  */
 const props = defineProps({

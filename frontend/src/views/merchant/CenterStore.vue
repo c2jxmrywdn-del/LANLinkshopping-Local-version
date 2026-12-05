@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心</div>
         <h1>店铺设置</h1>
-        <p>维护店铺资料、资质证照与联系方式，保持信息合规有效。</p>
+        <p>维护店铺资料、资质证照与联系方式，保持信息合规有效</p>
       </div>
     </section>
 
@@ -44,7 +44,7 @@
           <a-descriptions-item label="联系邮箱">{{ store.contactEmail || '未填写' }}</a-descriptions-item>
           <a-descriptions-item label="经营地址">{{ store.businessAddress || '未填写' }}</a-descriptions-item>
         </a-descriptions>
-        <p class="privacy-note"><Lock :size="12" class="inline-block mr-1 align-middle text-slate-400" /> 以上信息加密存储，仅平台运营可在核验场景下查看。</p>
+        <p class="privacy-note"><Lock :size="12" class="inline-block mr-1 align-middle text-slate-400" /> 以上信息加密存储，仅平台运营可在核验场景下查看</p>
       </a-card>
     </div>
 
@@ -77,9 +77,9 @@
             <a-tag :color="store.licenseUrl ? 'green' : 'red'">{{ store.licenseUrl ? '已上传' : '未上传' }}</a-tag>
           </div>
           <!--
-            营业执照必须经「人机验证 → 服务端水印」后才能查看。
+            营业执照必须经「人机验证 → 服务端水印」后才能查看
             历史实现直接 <a-image :src="store.licenseUrl"> 输出原件，
-            既绕过了人机验证，也把无水印原图暴露给了任何能打开本页的人。
+            既绕过了人机验证，也把无水印原图暴露给了任何能打开本页的人
           -->
           <div v-if="store.licenseUrl" class="cert-preview">
             <LicenseGateImage
@@ -89,7 +89,7 @@
               alt="营业执照（含溯源水印）"
             />
           </div>
-          <p v-else class="cert-missing">尚未上传营业执照，请尽快补充以免影响店铺权益。</p>
+          <p v-else class="cert-missing">尚未上传营业执照，请尽快补充以免影响店铺权益</p>
           <a-upload :show-upload-list="false" accept="image/jpeg,image/png" :before-upload="beforeLicense">
             <a-button block :loading="licenseUploading">{{ store.licenseUrl ? '重新上传' : '上传营业执照' }}</a-button>
           </a-upload>
@@ -108,7 +108,7 @@
               <a :href="u" target="_blank" rel="noopener" class="cert-file-name">纳税证明 #{{ i + 1 }}{{ periodOf(u) }}</a>
             </div>
           </div>
-          <p v-else class="cert-missing">建议每月上传上月完税证明，最多保留 3 份。</p>
+          <p v-else class="cert-missing">建议每月上传上月完税证明，最多保留 3 份</p>
           <div class="cert-upload">
             <a-select v-model:value="taxPeriod" placeholder="所属期（选填）" class="period-select" allow-clear>
               <a-select-option v-for="p in recentPeriods" :key="p" :value="p">{{ p }}</a-select-option>
@@ -129,7 +129,7 @@
             <p class="cert-name">{{ store.specialPermitName || '特殊经营许可' }}</p>
             <a v-if="store.specialPermitUrl" :href="store.specialPermitUrl" target="_blank" rel="noopener" class="cert-link">查看附件 →</a>
           </template>
-          <p v-else class="cert-missing">如经营食品、危化品等特殊类目，请联系平台备案许可证。</p>
+          <p v-else class="cert-missing">如经营食品、危化品等特殊类目，请联系平台备案许可证</p>
         </div>
       </div>
     </a-card>
@@ -190,7 +190,7 @@
       @ok="handleUpdateBank"
     >
       <div class="bank-edit-form">
-        <p class="edit-tip">对公账户信息经 AES-256-GCM 工业级加密存储，更新后将作为买家对公电汇及平台结算汇款凭据。</p>
+        <p class="edit-tip">对公账户信息经 AES-256-GCM 工业级加密存储，更新后将作为买家对公电汇及平台结算汇款凭据</p>
         <a-form layout="vertical">
           <a-form-item label="开户银行全称（含支行）" required>
             <a-input

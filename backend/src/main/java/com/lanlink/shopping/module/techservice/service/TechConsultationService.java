@@ -71,7 +71,7 @@ public class TechConsultationService {
 
         eventPublisher.publishEvent(new TechSideEffectEvent(userId, "咨询预约已提交",
                 "已为您预约 " + expert.getName() + "，" + c.getScheduledAt()
-                        + " 进行" + modeLabel(mode) + "咨询。陪跑项目 " + project.getProjectNo() + " 已创建。",
+                        + " 进行" + modeLabel(mode) + "咨询陪跑项目 " + project.getProjectNo() + " 已创建",
                 String.valueOf(c.getConsultId())));
         return c;
     }

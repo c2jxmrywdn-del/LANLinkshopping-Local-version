@@ -89,7 +89,7 @@ class AikbCoreTest {
     @Test
     void chunkSplitsLongText() {
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 200; i++) sb.append("这是第一百二十").append(i % 10).append("号测试句子。");
+        for (int i = 0; i < 200; i++) sb.append("这是第一百二十").append(i % 10).append("号测试句子");
         List<String> chunks = KnowledgeIngestService.chunk(sb.toString());
         assertTrue(chunks.size() > 1, "超长文本应被切分为多块: " + chunks.size());
         for (String c : chunks) {
@@ -102,8 +102,8 @@ class AikbCoreTest {
 
     @Test
     void chunkKeepsShortTextIntact() {
-        List<String> chunks = KnowledgeIngestService.chunk("短文本不切块。");
+        List<String> chunks = KnowledgeIngestService.chunk("短文本不切块");
         assertEquals(1, chunks.size());
-        assertEquals("短文本不切块。", chunks.get(0));
+        assertEquals("短文本不切块", chunks.get(0));
     }
 }

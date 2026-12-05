@@ -113,13 +113,13 @@
         </span>
         <div class="row-main">
           <div class="row-title">通过 Apple 登录</div>
-          <div class="row-desc">绑定后，登录页的黑色按钮会进入这个手机号账号。</div>
+          <div class="row-desc">绑定后，登录页的黑色按钮会进入这个手机号账号</div>
         </div>
         <a-button class="apple-bind__btn" :disabled="appleBound" :loading="appleBinding" @click="startAppleBind">
           {{ appleBound ? '已绑定' : '绑定' }}
         </a-button>
       </div>
-      <div v-if="socialBindings.length === 0" class="empty">还没有绑定社交账号。请先用手机号登录，再点上面的「绑定 Apple」。</div>
+      <div v-if="socialBindings.length === 0" class="empty">还没有绑定社交账号请先用手机号登录，再点上面的「绑定 Apple」</div>
       <div v-for="sb in socialBindings" :key="sb.id" class="third-row">
         <span class="third-icon">{{ (sb.name || sb.provider || 'S').slice(0, 1) }}</span>
         <div class="row-main">
@@ -135,7 +135,7 @@
       <div class="cookie-setting-row">
         <div class="row-main">
           <div class="row-title">Cookie 与隐私偏好</div>
-          <div class="row-desc">管理必要、偏好、分析和营销 Cookie。必要 Cookie 始终启用。</div>
+          <div class="row-desc">管理必要、偏好、分析和营销 Cookie必要 Cookie 始终启用</div>
           <div v-if="cookieSummary" class="row-desc">当前：{{ cookieSummary }}</div>
           <div v-if="cookieConsent?.updatedAt" class="row-desc">更新时间：{{ formatCookieTime(cookieConsent.updatedAt) }}</div>
         </div>

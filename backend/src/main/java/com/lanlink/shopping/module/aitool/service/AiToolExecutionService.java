@@ -329,7 +329,7 @@ public class AiToolExecutionService {
 
         BigDecimal finalTotal = goodsTotal.add(freight);
 
-        String summary = String.format("采购 %d 件【%s】，单价 ¥%.2f（%s），货款共计 ¥%.2f，运费 ¥%.2f（%s），总计 ¥%.2f（含 13%% 专票税额约 ¥%.2f）。",
+        String summary = String.format("采购 %d 件【%s】，单价 ¥%.2f（%s），货款共计 ¥%.2f，运费 ¥%.2f（%s），总计 ¥%.2f（含 13%% 专票税额约 ¥%.2f）",
                 qty, p.getTitle(), effectiveUnitPrice, appliedTierDesc, goodsTotal, freight,
                 freight.compareTo(BigDecimal.ZERO) == 0 ? "已享包邮" : "标准专线运费", finalTotal, estimatedVatTax);
 
@@ -419,7 +419,7 @@ public class AiToolExecutionService {
                 .expireMinutes(DRAFT_EXPIRE_MINUTES)
                 .status("PENDING_USER_CONFIRMATION")
                 .confirmationRequired(true)
-                .instruction("已为您锁定当前阶梯折扣，请点击一键购买链接在商城前端核对地址及开票信息并完成支付。")
+                .instruction("已为您锁定当前阶梯折扣，请点击一键购买链接在商城前端核对地址及开票信息并完成支付")
                 .build();
     }
 
@@ -830,20 +830,20 @@ public class AiToolExecutionService {
         BigDecimal maxAutoApproval = new BigDecimal("50000.00");
         String auditStatus = "PASSED";
         boolean requiresHuman = false;
-        String remark = "财务合规风控初审通过：订单总额在授信额度内，阶梯采购单价在合规区间内。";
+        String remark = "财务合规风控初审通过：订单总额在授信额度内，阶梯采购单价在合规区间内";
 
         if (finalAmount != null && finalAmount.compareTo(maxAutoApproval) > 0) {
             auditStatus = "REQUIRES_HUMAN_APPROVAL";
             requiresHuman = true;
-            remark = "采购总额(¥" + finalAmount + ")超过系统自动免审上限(¥" + maxAutoApproval + ")，需财务总监人工核准。";
+            remark = "采购总额(¥" + finalAmount + ")超过系统自动免审上限(¥" + maxAutoApproval + ")，需财务总监人工核准";
         } else if (!creditSufficient) {
             auditStatus = "REQUIRES_HUMAN_APPROVAL";
             requiresHuman = true;
-            remark = "企业可用授信额度(¥" + availableCredit + ")不足以全额覆盖采购金额(¥" + finalAmount + ")，需申请临时增额或前台现付。";
+            remark = "企业可用授信额度(¥" + availableCredit + ")不足以全额覆盖采购金额(¥" + finalAmount + ")，需申请临时增额或前台现付";
         } else if (deviationRate.compareTo(new BigDecimal("-0.40")) < 0) {
             auditStatus = "REQUIRES_HUMAN_APPROVAL";
             requiresHuman = true;
-            remark = "单价优惠偏离度超过40%，触发反舞弊超低价风控拦截，需人工复核。";
+            remark = "单价优惠偏离度超过40%，触发反舞弊超低价风控拦截，需人工复核";
         }
 
         // 审核结论必须回写草稿：否则 approveProcurementFlow 无从判断"是否已审核"，
@@ -923,7 +923,7 @@ public class AiToolExecutionService {
             draftData.put("approvalToken", token);
             draftData.put("approvedAt", LocalDateTime.now().toString());
             draftData.put("auditorComment", req.getComment());
-            msg = "财务审批通过，已签发数字放行凭证，有效期30分钟，可安全推进后续下单支付。";
+            msg = "财务审批通过，已签发数字放行凭证，有效期30分钟，可安全推进后续下单支付";
         } else {
             draftData.put("auditStatus", "REJECTED");
             draftData.put("rejectionReason", req.getComment());
@@ -1021,18 +1021,18 @@ public class AiToolExecutionService {
 
         String slaStatus = "NORMAL";
         String warningMsg = null;
-        String suggestedAction = "货物运输履约推进平稳，暂无需人工跟进。";
+        String suggestedAction = "货物运输履约推进平稳，暂无需人工跟进";
 
         boolean hasAlert = !alertVos.isEmpty();
         if (hasAlert) {
             boolean isCritical = alertVos.stream().anyMatch(a -> "high".equalsIgnoreCase(a.getAlertLevel()) || "damage".equalsIgnoreCase(a.getAlertType()) || "lost".equalsIgnoreCase(a.getAlertType()));
             slaStatus = isCritical ? "CRITICAL_DELAY" : "DELAY_WARNING";
             warningMsg = "检测到 " + alertVos.size() + " 条运输异常告警: " + alertVos.get(0).getContent();
-            suggestedAction = "建议履约追踪 Agent 立即向承运商专线客服下发工单核实，并向买家推送主动关怀与时效补偿预案。";
+            suggestedAction = "建议履约追踪 Agent 立即向承运商专线客服下发工单核实，并向买家推送主动关怀与时效补偿预案";
         } else if (elapsedHours > 72 && (waybill == null || !"delivered".equalsIgnoreCase(waybill.getStatus()))) {
             slaStatus = "DELAY_WARNING";
-            warningMsg = "订单运输累计耗时已达 " + elapsedHours + " 小时，超出标准 48 小时交付基准。";
-            suggestedAction = "建议触发物流催揽预警机制，核对干线中转站包裹状态。";
+            warningMsg = "订单运输累计耗时已达 " + elapsedHours + " 小时，超出标准 48 小时交付基准";
+            suggestedAction = "建议触发物流催揽预警机制，核对干线中转站包裹状态";
         }
 
         String carrier = (waybill != null && waybill.getProviderId() != null) ? "顺丰速运/德邦专线" : "平台认证专线";
@@ -1140,7 +1140,7 @@ public class AiToolExecutionService {
                     return AiToolDto.GenericToolCallResponse.builder()
                             .tool(toolName)
                             .success(false)
-                            .error("未知工具: " + toolName + "。请先获取工具清单，确认当前 Key 可用的工具名")
+                            .error("未知工具: " + toolName + "请先获取工具清单，确认当前 Key 可用的工具名")
                             .latencyMs(System.currentTimeMillis() - start)
                             .build();
             }

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createApp, h, ref, nextTick } from 'vue'
 
 // @stripe/stripe-js 在网络/浏览器环境会注入外部脚本：单测里整体打桩，
-// 只验证"我们如何使用它"（Elements.create('card') 挂载、createPaymentMethod 透传）。
+// 只验证"我们如何使用它"（Elements.create('card') 挂载、createPaymentMethod 透传）
 const { loadStripeMock } = vi.hoisted(() => ({ loadStripeMock: vi.fn() }))
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: loadStripeMock }))
 

@@ -5,7 +5,7 @@
         <div>
           <div class="eyebrow">JOIN US · REVIEW</div>
           <h2>加入我们审核</h2>
-          <p class="lead">统一处理求职与渠道合作申请；审核结果将通过站内消息通知申请人。</p>
+          <p class="lead">统一处理求职与渠道合作申请；审核结果将通过站内消息通知申请人</p>
         </div>
         <a-button :loading="loading" @click="load">刷新</a-button>
       </div>

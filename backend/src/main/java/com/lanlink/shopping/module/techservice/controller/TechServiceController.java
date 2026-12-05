@@ -1,6 +1,7 @@
 package com.lanlink.shopping.module.techservice.controller;
 
 import com.lanlink.shopping.common.R;
+import com.lanlink.shopping.common.UserIdentity;
 import com.lanlink.shopping.config.UserContext;
 import com.lanlink.shopping.entity.User;
 import com.lanlink.shopping.module.techservice.api.TechViews;
@@ -17,6 +18,7 @@ import com.lanlink.shopping.module.techservice.service.TechCommunityService;
 import com.lanlink.shopping.module.techservice.service.TechConsultationService;
 import com.lanlink.shopping.module.techservice.service.TechDealService;
 import com.lanlink.shopping.module.techservice.service.TechDemandService;
+import com.lanlink.shopping.module.techservice.service.TechDemandQueryService;
 import com.lanlink.shopping.module.techservice.service.TechExpertService;
 import com.lanlink.shopping.module.techservice.service.TechHostingService;
 import com.lanlink.shopping.module.techservice.service.TechProjectService;
@@ -44,6 +46,7 @@ import java.util.Map;
 public class TechServiceController {
 
     private final TechDemandService demandService;
+    private final TechDemandQueryService demandQueryService;
     private final TechConsultationService consultationService;
     private final TechAppraisalService appraisalService;
     private final TechHostingService hostingService;
@@ -55,6 +58,7 @@ public class TechServiceController {
     private final TechExpertService expertService;
 
     public TechServiceController(TechDemandService demandService,
+                                 TechDemandQueryService demandQueryService,
                                  TechConsultationService consultationService,
                                  TechAppraisalService appraisalService,
                                  TechHostingService hostingService,
@@ -65,6 +69,7 @@ public class TechServiceController {
                                  TechCommunityService communityService,
                                  TechExpertService expertService) {
         this.demandService = demandService;
+        this.demandQueryService = demandQueryService;
         this.consultationService = consultationService;
         this.appraisalService = appraisalService;
         this.hostingService = hostingService;
@@ -85,6 +90,42 @@ public class TechServiceController {
     @GetMapping("/demands/my")
     public R<List<TechViews.Demand>> myDemands(HttpServletRequest request) {
         return R.ok(TechViews.ofDemands(demandService.myDemands(UserContext.currentUserId(request))));
+    }
+
+    /**
+     * 技术经纪人抢单池：技术服务板块的「匹配中」需求。
+     *
+     * <p>只有技术经纪人可访问，运营可兜底查看；平台专家与业务专员不参与技术服务抢单。
+     */
+    @GetMapping("/demands/claimable")
+    public R<List<TechViews.Demand>> claimableDemands(HttpServletRequest request) {
+        requireTechBroker(request);
+        return R.ok(TechViews.ofDemands(
+                demandQueryService.demandPage(1, 50, null, null, "MATCHING").getRecords()));
+    }
+
+    /** 技术经纪人抢单。 */
+    @PostMapping("/demands/{demandId}/broker-claim")
+    public R<TechViews.Demand> brokerClaim(@PathVariable("demandId") Long demandId,
+                                           HttpServletRequest request) {
+        requireTechBroker(request);
+        User u = UserContext.current(request);
+        String name = (u != null && u.getNickname() != null && !u.getNickname().isBlank())
+                ? u.getNickname().trim() : "技术经纪人";
+        return R.ok(TechViews.ofDemand(
+                demandService.claimAsBroker(demandId, u.getUserId(), name)));
+    }
+
+    /** 技术服务板块的抢单权限：技术经纪人（运营兜底），其他人一律 403。 */
+    private void requireTechBroker(HttpServletRequest request) {
+        Long userId = UserContext.currentUserId(request);
+        if (userId == null) {
+            throw new com.lanlink.shopping.common.BusinessException(401, "请先登录");
+        }
+        UserIdentity identity = UserContext.identity(request);
+        if (identity != UserIdentity.TECH_BROKER && identity != UserIdentity.ADMIN) {
+            throw new com.lanlink.shopping.common.BusinessException(403, "仅技术经纪人可参与技术服务抢单");
+        }
     }
 
     @PostMapping("/consultations")

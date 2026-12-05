@@ -117,7 +117,7 @@ public class SupportMediaGroundingService {
                 return "";
             }
             String reason = node.path("partialReason").asText("");
-            return "[注意] 本附件仅解析了部分内容" + (reason.isBlank() ? "" : "（" + reason + "）") + "。";
+            return "[注意] 本附件仅解析了部分内容" + (reason.isBlank() ? "" : "（" + reason + "）") + "";
         } catch (Exception e) {
             return "";
         }

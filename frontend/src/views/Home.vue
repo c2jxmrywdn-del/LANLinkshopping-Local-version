@@ -7,8 +7,8 @@
       <div class="brand-hero-copy">
         <span class="brand-eyebrow" data-reveal="blur-up">LANLINK SHOPPING · CONNECTED COMMERCE</span>
         <BrandWordmark class="home-wordmark" size="clamp(38px, 5vw, 58px)" data-reveal="blur-up" data-delay="40" />
-        <h1 data-reveal="blur-up" data-delay="80">让每一次连接，都产生价值。</h1>
-        <p data-reveal="blur-up" data-delay="120">连接商品、采购、商户与增长，让交易从发现开始，在同一个网络里持续发生。</p>
+        <h1 data-reveal="blur-up" data-delay="80">让每一次连接，都产生价值</h1>
+        <p data-reveal="blur-up" data-delay="120">连接商品、采购、商户与增长，让交易从发现开始，在同一个网络里持续发生</p>
         <div class="brand-actions" data-reveal="blur-up" data-delay="160"><a-button type="primary" class="brand-primary" @click="$router.push('/mall')">进入商城 <span>→</span></a-button><a-button class="brand-ghost" @click="$router.push('/about')">了解平台</a-button></div>
       </div>
       <BrandSymbol class="brand-orbit" size="410px" />
@@ -71,6 +71,9 @@
 
     <div id="pulse"><HomeMarketPulse /></div>
 
+    <!-- 技术解决方案：专人对接 + AI 赋能，面向工业产线升级 -->
+    <HomeTechSolution />
+
     <h2 id="industries" class="sec" data-reveal><span>02</span> 行业解决方案</h2>
     <a-row v-if="loadingIndustries" :gutter="[16, 16]">
       <a-col v-for="n in 8" :key="n" :xs="12" :sm="12" :md="8" :lg="6">
@@ -127,6 +130,7 @@ import BrandSymbol from '../components/BrandSymbol.vue'
 import InteractiveProductCard from '../components/ui/InteractiveProductCard.vue'
 import PlatformInvitedBadge from '../components/merchant/PlatformInvitedBadge.vue'
 import HomeMarketPulse from '../components/pricemonitor/HomeMarketPulse.vue'
+import HomeTechSolution from '../components/techservice/HomeTechSolution.vue'
 const industries = ref([])
 const hot = ref([])
 const loadingIndustries = ref(true)
@@ -168,8 +172,8 @@ onMounted(async () => {
 .promo-strip-eyebrow { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: .13em; color: var(--ll-brand-gold-strong, #8A6A2F); text-transform: uppercase; }
 .promo-strip-title { font-size: 18px; font-weight: 750; letter-spacing: -.02em; color: var(--ll-ink, #13233a); }
 .promo-strip-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-/* 活动域入口行（领券中心/任务中心/大促会场/会员中心）：与上一行同为 4 列。
-   原先 3 列会把第 4 张会员卡挤到下一行，贴在领券中心正下方。 */
+/* 活动域入口行（领券中心/任务中心/大促会场/会员中心）：与上一行同为 4 列
+   原先 3 列会把第 4 张会员卡挤到下一行，贴在领券中心正下方 */
 .promo-strip-row.entries { grid-template-columns: repeat(4, 1fr); margin-top: 4px; }
 .promo-strip-card { display: flex; flex-direction: column; gap: 12px; min-height: 136px; text-align: left; font: inherit; cursor: pointer; padding: 20px 20px 18px; border-radius: 18px; border: 1px solid rgba(128, 96, 31, .16); background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(249, 247, 242, .9)); box-shadow: 0 12px 30px rgba(19, 35, 58, .07), inset 0 1px 0 rgba(255, 255, 255, .9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
 .promo-strip-card:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(19, 35, 58, .12), inset 0 1px 0 rgba(255, 255, 255, .9); }

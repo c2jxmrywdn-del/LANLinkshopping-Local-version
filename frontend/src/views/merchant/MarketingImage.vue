@@ -3,7 +3,7 @@
     <div class="mimg-head">
       <div>
         <h2>营销图生成</h2>
-        <p>输入商品卖点，AI 生成可直接用于商品主图、活动海报的营销素材（自动带「AI 生成」水印）。</p>
+        <p>输入商品卖点，AI 生成可直接用于商品主图、活动海报的营销素材（自动带「AI 生成」水印）</p>
       </div>
       <a-button :loading="loading" @click="reload">
         <RefreshCw :size="15" :stroke-width="2.2" style="vertical-align:-2px;margin-right:4px" /> 刷新
@@ -44,7 +44,7 @@
                     @click="submit">
             生成营销图（约 ¥{{ unitPrice }} / 张）
           </a-button>
-          <p class="mimg-tip">生成通常需要 10-60 秒，任务在后台执行；可离开本页，稍后回来查看结果。</p>
+          <p class="mimg-tip">生成通常需要 10-60 秒，任务在后台执行；可离开本页，稍后回来查看结果</p>
         </a-form>
       </a-card>
 
@@ -76,16 +76,16 @@
           <div class="mimg-kv"><span>提交任务</span><b>{{ stats.total }} 个</b></div>
           <div class="mimg-kv"><span>成功生成</span><b>{{ stats.success }} 张</b></div>
           <div class="mimg-kv"><span>累计花费</span><b>¥{{ stats.cost }}</b></div>
-          <p class="mimg-tip">统计时间窗为最近 30 天，仅包含本账号提交的任务。</p>
+          <p class="mimg-tip">统计时间窗为最近 30 天，仅包含本账号提交的任务</p>
         </a-card>
 
         <a-card :bordered="false" class="mimg-card mimg-note">
           <template #title>
             <span class="mimg-card-title"><ShieldCheck :size="16" :stroke-width="2.2" /> 使用提示</span>
           </template>
-          <p>· 请使用自有商品素材与卖点描述，不要输入他人品牌名或违规内容。</p>
-          <p>· 生成图已标注「AI 生成」，发布前请自行核对商品信息真实性。</p>
-          <p>· 预算按自然月统计，额度用尽后需联系平台运营调整。</p>
+          <p>· 请使用自有商品素材与卖点描述，不要输入他人品牌名或违规内容</p>
+          <p>· 生成图已标注「AI 生成」，发布前请自行核对商品信息真实性</p>
+          <p>· 预算按自然月统计，额度用尽后需联系平台运营调整</p>
         </a-card>
       </div>
     </div>

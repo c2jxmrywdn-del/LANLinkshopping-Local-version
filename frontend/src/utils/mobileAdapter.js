@@ -4,9 +4,9 @@
  * 通过 matchMedia 在 <html> 上打 `data-viewport="mobile" | "desktop"` 标记：
  * - 所有移动端样式都以 html[data-viewport="mobile"] 为前缀，PC 端不加任何覆盖，保持原版；
  * - 视口跨过断点或旋转屏幕时自动切换标记，无需刷新；
- * - index.html 内联脚本会在首屏渲染前先写入一次标记，避免样式闪变。
+ * - index.html 内联脚本会在首屏渲染前先写入一次标记，避免样式闪变
  *
- * 断点与项目现有移动布局保持一致（<= 767px）。
+ * 断点与项目现有移动布局保持一致（<= 767px）
  */
 const MOBILE_QUERY = '(max-width: 767px)'
 

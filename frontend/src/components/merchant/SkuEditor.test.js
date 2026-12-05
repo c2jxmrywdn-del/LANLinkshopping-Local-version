@@ -25,8 +25,8 @@ describe('SkuEditor comboKey', () => {
   ]
 
   // 回归 Critical#1：skuRows 若按下标（specIndex:valueIndex）做键，删除「红」会让「蓝」的
-  // valueIndex 从 1 变成 0，幸存组合被重新分配到「红」那一行，静默继承其价格/库存/编码。
-  // 内容键必须在删除兄弟值前后保持完全一致。
+  // valueIndex 从 1 变成 0，幸存组合被重新分配到「红」那一行，静默继承其价格/库存/编码
+  // 内容键必须在删除兄弟值前后保持完全一致
   it('is stable across removal of a sibling value (no re-keying of survivors)', () => {
     const keyOf = (specs, matcher) => {
       const combo = buildCombos(specs).find(matcher)
@@ -95,8 +95,8 @@ describe('SkuEditor valueId backfill key', () => {
   })
 
   // 回归 Important#4：规格值文本合法可含 ';' / ':'（后端只校验空白/长度/合规），
-  // 因此 specText 拼串会让两个不同组合塌缩成同一文本 → 按文本回填会静默串价/串库存/串编码。
-  // valueId 键必须保持区分。
+  // 因此 specText 拼串会让两个不同组合塌缩成同一文本 → 按文本回填会静默串价/串库存/串编码
+  // valueId 键必须保持区分
   it('distinguishes combos whose specText collapses to the same string', () => {
     const ambiguous = [
       { name: '材质', values: ['a', 'a;等级:b'], valueIdByText: { a: 30, 'a;等级:b': 31 } },

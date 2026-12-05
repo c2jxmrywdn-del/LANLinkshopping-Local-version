@@ -17,7 +17,7 @@ function mount(item) {
 const welcome = {
   type: 'system',
   title: '欢迎使用 LANLinkshopping',
-  content: '平台已为你开通采购账号，可前往个人中心完善资料。',
+  content: '平台已为你开通采购账号，可前往个人中心完善资料',
   relatedNo: ''
 }
 
@@ -58,7 +58,7 @@ describe('NoticeMessageBody 非订单通知下钻', () => {
   })
 
   it('安全类系统通知给「查看登录记录」', async () => {
-    const { app, host } = mount({ type: 'system', title: '账号安全提醒', content: '检测到异地登录。' })
+    const { app, host } = mount({ type: 'system', title: '账号安全提醒', content: '检测到异地登录' })
     await nextTick()
 
     const btn = [...host.querySelectorAll('.notice-link')]
@@ -70,7 +70,7 @@ describe('NoticeMessageBody 非订单通知下钻', () => {
   })
 
   it('促销通知给活动中心与领券中心', async () => {
-    const { app, host } = mount({ type: 'promotion', title: '双十一大促', content: '全场满减。' })
+    const { app, host } = mount({ type: 'promotion', title: '双十一大促', content: '全场满减' })
     await nextTick()
 
     const labels = [...host.querySelectorAll('.notice-link')].map((l) => l.textContent)
@@ -80,7 +80,7 @@ describe('NoticeMessageBody 非订单通知下钻', () => {
   })
 
   it('价格通知给价格情报入口', async () => {
-    const { app, host } = mount({ type: 'price', title: '价格预警', content: '降价 3%。' })
+    const { app, host } = mount({ type: 'price', title: '价格预警', content: '降价 3%' })
     await nextTick()
 
     const btn = [...host.querySelectorAll('.notice-link')]
@@ -92,7 +92,7 @@ describe('NoticeMessageBody 非订单通知下钻', () => {
   })
 
   it('普通系统通知只有个人中心入口，不渲染多余按钮', async () => {
-    const { app, host } = mount({ type: 'system', title: '系统维护通知', content: '今晚维护。' })
+    const { app, host } = mount({ type: 'system', title: '系统维护通知', content: '今晚维护' })
     await nextTick()
 
     const links = [...host.querySelectorAll('.notice-link')]

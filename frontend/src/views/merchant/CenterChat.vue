@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心</div>
         <h1>客户消息</h1>
-        <p>买家从商品页发起的咨询在此收发，未读消息会显示在侧栏角标。</p>
+        <p>买家从商品页发起的咨询在此收发，未读消息会显示在侧栏角标</p>
       </div>
     </section>
 
@@ -70,7 +70,7 @@
           </div>
           <div v-if="!messages.length && !ccLoading" class="cc-empty">
             <span class="empty-ico" aria-hidden="true"><MessageCircle :size="28" :stroke-width="1.6" /></span>
-            <p>还没有消息，回复客户开启对话。</p>
+            <p>还没有消息，回复客户开启对话</p>
           </div>
         </div>
         <form class="cc-compose" @submit.prevent="send">

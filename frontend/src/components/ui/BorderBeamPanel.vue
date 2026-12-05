@@ -18,13 +18,13 @@
 
 <script setup>
 /**
- * BorderBeamPanel — 移植自 21st.dev @rmahammad 的 Border Beam Panel（MIT）。
+ * BorderBeamPanel — 移植自 21st.dev @rmahammad 的 Border Beam Panel（MIT）
  * 源码逻辑来自其预览 bundle：
  *  - conic-gradient 双 comet（蓝/青 + 珊瑚），`from var(--beam-a)` 旋转；
  *  - 2px 遮罩光环 + blur(14px)/opacity .35 光晕；
  *  - 角度推进用弹簧：默认 stiffness 30 / damping 11，idle 42°/s、hover 240°/s；
  *  - 不可见时暂停（IntersectionObserver + visibilitychange）；
- *  - reduced-motion 静止在 seed * 137.508°。
+ *  - reduced-motion 静止在 seed * 137.508°
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 

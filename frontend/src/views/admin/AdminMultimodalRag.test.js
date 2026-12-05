@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import source from './AdminMultimodalRag.vue?raw'
 
 /**
- * 多模态知识库页面的**契约测试**（源码级断言）。
+ * 多模态知识库页面的**契约测试**（源码级断言）
  *
  * 为什么不做组件挂载测试：本仓库没有 `@vue/test-utils`，
  * 而该页面的核心风险不在渲染，而在**几个容易写错的交互约定**——
- * 这些都能在源码里断言，比挂载测试更稳、更快。
+ * 这些都能在源码里断言，比挂载测试更稳、更快
  */
 describe('AdminMultimodalRag', () => {
   it('服务不可用时用常驻 a-alert，而不是一次性 toast', () => {

@@ -2,7 +2,7 @@ import { getCache, setCache, idbDel } from './idb'
 
 /**
  * 全局预加载与双级缓存管理器（PreloadManager）
- * 具备 L1 内存 LRU 缓存 + L2 IndexedDB 持久化 + In-Flight 飞行请求去重合并 + SWR 后台静默刷新机制。
+ * 具备 L1 内存 LRU 缓存 + L2 IndexedDB 持久化 + In-Flight 飞行请求去重合并 + SWR 后台静默刷新机制
  */
 export class PreloadManager {
   constructor(options = {}) {

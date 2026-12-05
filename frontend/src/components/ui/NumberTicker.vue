@@ -5,10 +5,10 @@
 <script setup>
 /**
  * NumberTicker — Magic UI number-ticker 的 Vue 移植（上游 magicuidesign/magicui，MIT；
- * 原始源码 docs/ui-reference/magicui/number-ticker.tsx）。
+ * 原始源码 docs/ui-reference/magicui/number-ticker.tsx）
  * 上游用 motion useSpring(damping 60 / stiffness 100) + useInView(once)；
  * 此处用等价的 rAF 弹簧（手写 delta-time），进入视口后经 delay 延迟把值弹到目标，
- * 每帧直写 textContent（不走 Vue 响应式，无重渲染），Intl.NumberFormat 千分位格式化。
+ * 每帧直写 textContent（不走 Vue 响应式，无重渲染），Intl.NumberFormat 千分位格式化
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -54,7 +54,7 @@ function frame(now) {
   spring.x += spring.v * dt
   paint()
   // 收敛即停帧（|位移|与|速度|均近零）：rAF 永续循环是多实例叠加时的 CPU/耗电大户；
-  // 目标值变化时由 watch 重新启动。
+  // 目标值变化时由 watch 重新启动
   if (Math.abs(spring.target - spring.x) < 0.5 && Math.abs(spring.v) < 0.5) {
     spring.x = spring.target
     paint()
@@ -77,7 +77,7 @@ function activate() {
 
 watch(() => props.value, () => {
   // 目标值变化（切商品/轮询刷新）：弹簧持续追新值；
-  // 不能只在 IntersectionObserver 仍存活时更新，否则首次进场后目标会被锁死。
+  // 不能只在 IntersectionObserver 仍存活时更新，否则首次进场后目标会被锁死
   spring.target = springTarget()
   if (!raf && root.value) {
     last = 0

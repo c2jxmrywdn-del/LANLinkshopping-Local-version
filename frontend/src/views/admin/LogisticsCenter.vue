@@ -92,7 +92,7 @@
                 <a-space :size="8">
                   <a v-if="record.status === 'draft'" @click="reviewSettle(record, 'submit')">提交</a>
                   <a v-if="record.status === 'pending_review'" @click="reviewSettle(record, 'approve')">通过</a>
-                  <a-popconfirm v-if="record.status === 'pending_review'" title="确认驳回该结算单？驳回后将退回草稿。" ok-text="驳回" cancel-text="取消"
+                  <a-popconfirm v-if="record.status === 'pending_review'" title="确认驳回该结算单？驳回后将退回草稿" ok-text="驳回" cancel-text="取消"
                                 @confirm="reviewSettle(record, 'reject')">
                     <a style="color:#d93025">驳回</a>
                   </a-popconfirm>
@@ -263,7 +263,7 @@
           <a-col :span="12"><a-form-item label="附加费用(元)"><a-input-number v-model:value="generateForm.extraFee" :min="0" style="width:100%" placeholder="可选" /></a-form-item></a-col>
         </a-row>
         <a-typography-text type="secondary" style="font-size:12px">
-          仅聚合账期内「已签收 / 已退回 / 丢失」的运单；同服务商同账期只允许生成一次。
+          仅聚合账期内「已签收 / 已退回 / 丢失」的运单；同服务商同账期只允许生成一次
         </a-typography-text>
       </a-form>
     </a-modal>
@@ -318,7 +318,7 @@
             <template #message>当前企业未开通企业账期授信</template>
             <template #description>
               <div class="mt-1">
-                当前账期授信状态为【{{ creditAccount?.status || '未申请' }}】。需先通过持牌权威征信机构准入授信后，方可使用账期垫付运费。
+                当前账期授信状态为【{{ creditAccount?.status || '未申请' }}】需先通过持牌权威征信机构准入授信后，方可使用账期垫付运费
                 <div class="mt-2">
                   <a-button type="primary" size="small" @click="router.push('/credit-term/apply')">
                     前往申请企业账期
@@ -340,7 +340,7 @@
               <div class="mt-1">
                 当前可用额度为 <b>¥{{ Number(creditAccount.availableLimit || 0).toFixed(2) }}</b>，
                 本次结算需支付 <b>¥{{ Number(selectedSettlement.payableAmount || 0).toFixed(2) }}</b>，
-                差额为 <span style="color:#d93025; font-weight:600">¥{{ (Number(selectedSettlement.payableAmount) - Number(creditAccount.availableLimit)).toFixed(2) }}</span>。
+                差额为 <span style="color:#d93025; font-weight:600">¥{{ (Number(selectedSettlement.payableAmount) - Number(creditAccount.availableLimit)).toFixed(2) }}</span>
                 <div class="mt-2">
                   <a-button type="primary" size="small" @click="router.push('/credit-term/adjust')">
                     申请提升额度
@@ -406,7 +406,7 @@
 
             <div class="guarantee-note">
               <Info :size="13" class="inline mr-1 text-slate-400 align-middle" />
-              确认支付后，承运商将即刻收到结算打款确认，结算单状态流转为【已打款】；同时系统为企业生成对应的物流运费账期账单，可在【企业账期】中心查看并还款。
+              确认支付后，承运商将即刻收到结算打款确认，结算单状态流转为【已打款】；同时系统为企业生成对应的物流运费账期账单，可在【企业账期】中心查看并还款
             </div>
           </div>
         </div>
@@ -710,7 +710,7 @@ async function submitCreditPay() {
   creditPaySubmitting.value = true
   try {
     await creditTermApi.paySettlement(selectedSettlement.value.settlementId)
-    message.success('结算单账期担保支付成功！已生成物流运费账期账单。')
+    message.success('结算单账期担保支付成功！已生成物流运费账期账单')
     creditPayVisible.value = false
     loadSettlements(settlePage.value.page)
   } catch (e) {

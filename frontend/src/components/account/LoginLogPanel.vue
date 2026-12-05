@@ -1,7 +1,7 @@
 <template>
   <div class="log-panel">
     <div class="toolbar">
-      <span class="tip">近 {{ total }} 条登录安全记录（含成功与失败尝试），用于异地登录与风控自查。</span>
+      <span class="tip">近 {{ total }} 条登录安全记录（含成功与失败尝试），用于异地登录与风控自查</span>
       <a-button size="small" @click="reload">刷新</a-button>
     </div>
 

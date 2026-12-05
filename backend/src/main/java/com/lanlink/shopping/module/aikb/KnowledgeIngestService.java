@@ -689,7 +689,7 @@ public class KnowledgeIngestService {
                   .append("每 ").append(com.lanlink.shopping.module.membership.constant.MemberRule.REDEEM_POINTS_PER_YUAN)
                   .append(" 积分可抵 1 元，单笔最高抵扣订单应付金额的 ")
                   .append(com.lanlink.shopping.module.membership.constant.MemberRule.REDEEM_MAX_PERCENT).append("%，")
-                  .append("订单取消后使用的积分全额返还。具体门槛与折扣以会员中心展示为准。");
+                  .append("订单取消后使用的积分全额返还具体门槛与折扣以会员中心展示为准");
                 for (String c : chunk(sb.toString())) {
                     chunks.add(new PendingChunk("membership", "member-levels", "会员等级与积分规则", c));
                 }
@@ -776,7 +776,7 @@ public class KnowledgeIngestService {
                 String names = industries.stream().map(Industry::getName)
                         .filter(n -> n != null && !n.isBlank()).reduce((a, b) -> a + "、" + b).orElse("");
                 if (!names.isBlank()) {
-                    String c = "【行业分类】平台覆盖的经营行业包括：" + names + "。可在商城按行业分类筛选对应商品与供应商。";
+                    String c = "【行业分类】平台覆盖的经营行业包括：" + names + "可在商城按行业分类筛选对应商品与供应商";
                     for (String seg : chunk(c)) {
                         chunks.add(new PendingChunk("category", "industries", "行业分类", seg));
                     }
@@ -791,7 +791,7 @@ public class KnowledgeIngestService {
                 String names = tops.stream().map(Category::getName)
                         .filter(n -> n != null && !n.isBlank()).limit(60).reduce((a, b) -> a + "、" + b).orElse("");
                 if (!names.isBlank()) {
-                    String c = "【商品一级分类】平台商品一级分类包括：" + names + "。具体子类可在商城对应一级分类下继续展开选择。";
+                    String c = "【商品一级分类】平台商品一级分类包括：" + names + "具体子类可在商城对应一级分类下继续展开选择";
                     for (String seg : chunk(c)) {
                         chunks.add(new PendingChunk("category", "top-categories", "商品一级分类", seg));
                     }
@@ -832,7 +832,7 @@ public class KnowledgeIngestService {
                     }
                     partsEn.add(labelEn);
                 }
-                sb.append(String.join("、", parts)).append("。发货时效与运费依所选物流及商品履约约定而定，可在物流详情查询运单与轨迹。");
+                sb.append(String.join("、", parts)).append("发货时效与运费依所选物流及商品履约约定而定，可在物流详情查询运单与轨迹");
                 for (String c : chunk(sb.toString())) {
                     chunks.add(new PendingChunk("logistics", "providers", "物流合作方", c));
                 }
@@ -1028,7 +1028,7 @@ public class KnowledgeIngestService {
         if (text == null || text.isBlank()) return out;
         if (text.length() <= CHUNK_MAX) { out.add(text); return out; }
         StringBuilder cur = new StringBuilder();
-        for (String seg : text.split("(?<=[。！？\\n])")) {
+        for (String seg : text.split("(?<=[！？\\n])")) {
             if (cur.length() + seg.length() > CHUNK_MAX && cur.length() > 0) {
                 out.add(cur.toString());
                 cur = new StringBuilder();

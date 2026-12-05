@@ -1,8 +1,8 @@
 <template>
   <!--
     locale 必须显式绑定：antd 组件内置文案（分页「10 / page」「共 x 条」、空态、日期选择器等）
-    不受项目 i18n 字典控制，只认 ConfigProvider 的 locale。
-    历史缺陷：此前只绑 theme 未绑 locale，切到中文后分页仍显示英文「10 / page」。
+    不受项目 i18n 字典控制，只认 ConfigProvider 的 locale
+    历史缺陷：此前只绑 theme 未绑 locale，切到中文后分页仍显示英文「10 / page」
   -->
   <a-config-provider
     :locale="antdLocale"
@@ -41,10 +41,10 @@ const showSplash = ref(false)
 watch(showSplash, (v) => { document.body.style.overflow = v ? 'hidden' : '' }, { immediate: true })
 
 /**
- * antd 组件语言包：跟随项目 locale 实时切换。
+ * antd 组件语言包：跟随项目 locale 实时切换
  *
  * <p>项目 i18n 只管自有文案（`t()` 字典 + DOM 扫描），antd 的内置文案走自己的
- * ConfigProvider locale，两者必须显式同步，否则会出现「页面中文、分页英文」的混排。
+ * ConfigProvider locale，两者必须显式同步，否则会出现「页面中文、分页英文」的混排
  */
 const antdLocale = computed(() => (String(locale.value || '').toLowerCase().startsWith('en') ? enUS : zhCN))
 
@@ -92,8 +92,8 @@ function bootstrapLogged() {
 
 watch(() => user.logged, (v) => { if (v) bootstrapLogged() })
 onMounted(() => {
-  // 首次进入及每次刷新均播放完整启动过渡。
-  // 启动动画自身控制约 5s 的节奏，完成后再进入工作台。
+  // 首次进入及每次刷新均播放完整启动过渡
+  // 启动动画自身控制约 5s 的节奏，完成后再进入工作台
   showSplash.value = true
   if (user.logged) bootstrapLogged()
 })

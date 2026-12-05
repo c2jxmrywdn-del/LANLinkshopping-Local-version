@@ -7,7 +7,7 @@ const MAX_SECONDS = 300
 const MIC_TIMEOUT_MS = 10000
 
 /**
- * 语音录音组合式函数：MediaRecorder 封装。
+ * 语音录音组合式函数：MediaRecorder 封装
  *
  * - start()：申请麦克风权限并开始录音；环境不支持（如 jsdom/老浏览器）或权限被拒时，
  *   通过 onError 回调中文文案并抛出 Error，调用方 catch 后无需重复提示；
@@ -15,10 +15,10 @@ const MIC_TIMEOUT_MS = 10000
  *   权限气泡 10s 未应答按超时失败（否则 await getUserMedia 会永久挂起、零反馈）；
  * - stop()：返回 Promise<{ blob, seconds }>，未在录音/已停止时返回 null；
  * - cancel()：丢弃录音并释放麦克风；挂起的 stop() 会 resolve(null)；
- * - 组件卸载时自动 cancel 释放麦克风（在 setup 上下文中调用时注册）。
+ * - 组件卸载时自动 cancel 释放麦克风（在 setup 上下文中调用时注册）
  *
  * MIME 探测优先 'audio/webm;codecs=opus'，回落 'audio/mp4'（Safari/iOS），
- * 都不支持时不指定 mimeType 交由浏览器自选。
+ * 都不支持时不指定 mimeType 交由浏览器自选
  */
 export function useVoiceRecorder({ onError } = {}) {
   const recording = ref(false)

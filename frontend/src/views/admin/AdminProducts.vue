@@ -336,11 +336,11 @@
                   <template v-if="detailData.compliance?.violations?.length > 0">
                     检出 {{ detailData.compliance.violations.length }} 个敏感极限词（如：
                     <strong style="color: #ef4444">{{ detailData.compliance.violations.join('、') }}</strong>
-                    ），建议要求商户整改。
+                    ），建议要求商户整改
                     <a class="drill-link" @click="openViolationModal(detailData.product)">查看对比整改建议 →</a>
                   </template>
                   <template v-else>
-                    标题与描述经广告法敏词库扫描，未检出违规夸大描述。
+                    标题与描述经广告法敏词库扫描，未检出违规夸大描述
                   </template>
                 </div>
               </div>
@@ -354,7 +354,7 @@
               <div class="mi-info">
                 <div class="mi-name">标价合理性与利润率预警</div>
                 <div class="mi-desc">
-                  当前标价 ¥{{ detailData.product?.price }}，原价 ¥{{ detailData.product?.origPrice || detailData.product?.price }}，处于平台基准合理波动区间内。
+                  当前标价 ¥{{ detailData.product?.price }}，原价 ¥{{ detailData.product?.origPrice || detailData.product?.price }}，处于平台基准合理波动区间内
                 </div>
               </div>
             </div>
@@ -367,7 +367,7 @@
               <div class="mi-info">
                 <div class="mi-name">供应链有效库存校验</div>
                 <div class="mi-desc">
-                  申报有效在库数 {{ detailData.product?.stock }} 件，满足发货实效与履约要求。
+                  申报有效在库数 {{ detailData.product?.stock }} 件，满足发货实效与履约要求
                 </div>
               </div>
             </div>
@@ -380,7 +380,7 @@
               <div class="mi-info">
                 <div class="mi-name">商户主体资质与信用背书</div>
                 <div class="mi-desc">
-                  所属主体: {{ detailData.enterprise?.name || '未知企业' }}（信用代码: {{ detailData.enterprise?.creditCode || '—' }}）。
+                  所属主体: {{ detailData.enterprise?.name || '未知企业' }}（信用代码: {{ detailData.enterprise?.creditCode || '—' }}）
                   <a class="drill-link" @click="openMerchantModal(detailData.product)">穿透查看资质全景 →</a>
                 </div>
               </div>
@@ -797,7 +797,7 @@
         <div class="vm-alert">
           <ExclamationCircleFilled style="color: #ef4444; font-size: 18px; margin-right: 8px" />
           <span>
-            根据《中华人民共和国广告法》第九条第三项，广告不得使用「国家级」、「最高级」、「最佳」等用语。违者市场监管部门可处二十万元以上一百万元以下罚款。
+            根据《中华人民共和国广告法》第九条第三项，广告不得使用「国家级」、「最高级」、「最佳」等用语违者市场监管部门可处二十万元以上一百万元以下罚款
           </span>
         </div>
 
@@ -856,7 +856,7 @@
         </a-timeline>
       </div>
       <div v-else class="text-muted empty-tip">
-        该商品暂无流转审计归档，系首轮新建审核。
+        该商品暂无流转审计归档，系首轮新建审核
       </div>
     </a-modal>
 
@@ -892,7 +892,7 @@
       @ok="doBatchReject"
     >
       <p style="color: #ef4444; font-weight: 500">
-        您即将批量驳回已选中的 {{ selectedRowKeys.length }} 件商品，商户将被要求整改重新提交。
+        您即将批量驳回已选中的 {{ selectedRowKeys.length }} 件商品，商户将被要求整改重新提交
       </p>
       <a-form layout="vertical">
         <a-form-item label="统一驳回原因说明" required>
@@ -1377,7 +1377,7 @@ function openViolationModal(record) {
 
 function copySuggestionToDrawer(record) {
   const suggested = getSuggestedTitle(record.title)
-  const note = `商品标题违反《广告法》第九条关于极限词的规定，检测到敏感词。建议修改为：「${suggested}」`
+  const note = `商品标题违反《广告法》第九条关于极限词的规定，检测到敏感词建议修改为：「${suggested}」`
   drawerRejectReason.value = note
   violationModalOpen.value = false
   if (!drawerOpen.value) {

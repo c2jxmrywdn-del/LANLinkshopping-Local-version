@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { h, createApp, nextTick } from 'vue'
 
-// 被测组件为纯 props 组件（无 api/antd 依赖），直接挂载即可。
+// 被测组件为纯 props 组件（无 api/antd 依赖），直接挂载即可
 // 覆盖 PaymentMethodSelector 钱包渠道（apple_pay/google_pay）的两种能力前提态：
 // walletReady=false（未启用环境）呈禁用灰度态；walletReady=true（域名验证完成的
-// 环境）呈启用态。验收断言 7 的前提依赖环境数据，这里把两态固化为可重复断言。
+// 环境）呈启用态验收断言 7 的前提依赖环境数据，这里把两态固化为可重复断言
 import PaymentMethodSelector from './PaymentMethodSelector.vue'
 
 async function flush(times = 3) {

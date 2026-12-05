@@ -1,9 +1,9 @@
 /**
- * 物流走廊路径割分纯函数（SVG 引擎与高德引擎共用）。
+ * 物流走廊路径割分纯函数（SVG 引擎与高德引擎共用）
  *
  * 按累计段长比例（近似按节点间大圆距离）求割点，把整条节点链切成
  * 「已走过 / 未走过」两段，并给出割点处的插值头部坐标——供高德双段
- * Polyline 的 setPath 与车标 Marker 的 setPosition 每帧同步（A1/A3）。
+ * Polyline 的 setPath 与车标 Marker 的 setPosition 每帧同步（A1/A3）
  */
 
 /** 两经纬点间大圆距离（km）——与 logisticsGis.haversineDistance 同公式，此处独立成纯函数避免循环依赖 */
@@ -18,12 +18,12 @@ function haversineKm(lng1, lat1, lng2, lat2) {
 }
 
 /**
- * 按进度百分比对节点链求割点。
+ * 按进度百分比对节点链求割点
  * @param {Array<{lng:number, lat:number, name?:string}>} nodes 经纬度节点链（≥2 个）
  * @param {number} progressPct 回放进度 0~100
  * @returns {{passed: Array<[number,number]>, todo: Array<[number,number]>, head: {lng:number, lat:number, headingAngle:number}, fraction:number}}
  *   passed/todo 均含割点（共享割点保证两段线首尾相接）；head 为割点插值坐标与航向角（度，正北顺时针）；
- *   nodes 不足 2 个时返回 passed/todo 为空、head 取首节点。
+ *   nodes 不足 2 个时返回 passed/todo 为空、head 取首节点
  */
 export function sliceRouteAtFraction(nodes, progressPct) {
   if (!nodes || nodes.length === 0) {

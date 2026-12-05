@@ -9,7 +9,7 @@
 
     <a-alert class="security-banner" type="info" show-icon
       message="API 密钥安全策略与智能客服边界约束"
-      description="外部模型密钥通过服务端 AES-256-GCM 高度加密存储，回显仅展示脱敏前缀；平台分发的 API Key 支持调用频率滑动窗口限制。外部大模型仅用于辅助意图分类及知识沉淀建议，客户线上实际问答始终严格由人工审核知识库及安全兜底策略保障。" />
+      description="外部模型密钥通过服务端 AES-256-GCM 高度加密存储，回显仅展示脱敏前缀；平台分发的 API Key 支持调用频率滑动窗口限制外部大模型仅用于辅助意图分类及知识沉淀建议，客户线上实际问答始终严格由人工审核知识库及安全兜底策略保障" />
 
     <a-tabs v-model:activeKey="activeTab" type="card" class="config-tabs">
       <!-- Tab 1: 外部大模型渠道配置 -->
@@ -22,7 +22,7 @@
                 <span>外部大模型意图增强开关 (intent_external_enabled)</span>
                 <a-tag :color="intentExternalEnabled ? 'green' : 'default'">{{ intentExternalEnabled ? '已启用' : '已关闭' }}</a-tag>
               </div>
-              <p class="toggle-desc">开启后，客服遇到未知或长尾复杂问题时，将优先请求已配置的外部大模型（如 DeepSeek、OpenAI、通义千问等）进行精准意图判定；若关闭或调用异常，系统无缝自动回退到本地启发式规则引擎。</p>
+              <p class="toggle-desc">开启后，客服遇到未知或长尾复杂问题时，将优先请求已配置的外部大模型（如 DeepSeek、OpenAI、通义千问等）进行精准意图判定；若关闭或调用异常，系统无缝自动回退到本地启发式规则引擎</p>
             </div>
             <a-switch :checked="intentExternalEnabled" :loading="toggleLoading" @change="onToggleIntentExternal" checked-children="开启" un-checked-children="关闭" />
           </div>
@@ -107,7 +107,7 @@
           <div class="table-top-bar">
             <div>
               <h3><KeyOutlined /> 开放平台 API 密钥列表</h3>
-              <p class="muted small">供外部系统、移动端客服插件或第三方微服务调用智能客服意图分析接口 (<code>POST /support/intent/analyze</code>)。请求时在请求头中携带 <code>X-API-Key: llk_...</code> 或 <code>Authorization: Bearer llk_...</code>。</p>
+              <p class="muted small">供外部系统、移动端客服插件或第三方微服务调用智能客服意图分析接口 (<code>POST /support/intent/analyze</code>)请求时在请求头中携带 <code>X-API-Key: llk_...</code> 或 <code>Authorization: Bearer llk_...</code></p>
             </div>
             <a-button type="primary" @click="openCreateKeyModal"><template #icon><PlusOutlined /></template>创建新密钥</a-button>
           </div>
@@ -144,7 +144,7 @@
                 <a-popconfirm
                   v-if="record.status === 'active'"
                   title="确定禁用该 API 密钥？"
-                  description="禁用后所有使用此密钥的客户端调用将被立即拒绝。"
+                  description="禁用后所有使用此密钥的客户端调用将被立即拒绝"
                   ok-text="确认禁用"
                   cancel-text="取消"
                   ok-button-props="{ danger: true }"
@@ -157,7 +157,7 @@
             </template>
             <template #emptyText>
               <a-empty description="暂无平台 API 密钥">
-                <template #description><span>点击右上角“创建新密钥”为外部业务系统接入智能客服。</span></template>
+                <template #description><span>点击右上角“创建新密钥”为外部业务系统接入智能客服</span></template>
               </a-empty>
             </template>
           </a-table>
@@ -374,7 +374,7 @@
     <a-modal v-model:open="showSecretModal" title="密钥创建成功" :footer="null" :closable="false" width="560px">
       <a-alert type="warning" show-icon
         message="请立即复制并妥善保存此 API 密钥！"
-        description="出于最高安全策略，该密钥完整明文只会向您完整展示一次。关闭此弹窗后系统将仅保留 SHA-256 哈希值与前缀，无法再次找回！" />
+        description="出于最高安全策略，该密钥完整明文只会向您完整展示一次关闭此弹窗后系统将仅保留 SHA-256 哈希值与前缀，无法再次找回！" />
       <div class="secret-display-box">
         <div class="secret-label">生成的原始 API Key：</div>
         <div class="secret-value">
@@ -915,7 +915,7 @@ function fillPresetQuestion(type) {
     testQuestion.value = '你们客服根本不解决问题，一直推卸责任，马上给我转人工投诉！'
     testTurnsText.value = '客服: 请问有什么可以帮您？\n客户: 为什么我的退款一直没到账？'
   } else if (type === 'logistics') {
-    testQuestion.value = '请问我的快件到哪了？单号查不到任何轨迹信息。'
+    testQuestion.value = '请问我的快件到哪了？单号查不到任何轨迹信息'
     testTurnsText.value = ''
   } else if (type === 'refund') {
     testQuestion.value = '买的衣服尺码偏小想退换货，怎么申请退货运费险？'

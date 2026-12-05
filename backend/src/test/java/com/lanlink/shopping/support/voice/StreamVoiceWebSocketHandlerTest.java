@@ -63,7 +63,7 @@ class StreamVoiceWebSocketHandlerTest {
     @Test
     void handlesBinaryPcmAndAsrEnd() throws Exception {
         when(asrService.transcribePcm(any())).thenReturn(Optional.of("如何退款？"));
-        when(answerService.answer("如何退款？")).thenReturn("您可以在订单页面发起退款申请。");
+        when(answerService.answer("如何退款？")).thenReturn("您可以在订单页面发起退款申请");
         when(ttsService.synthesize(anyString(), anyString()))
                 .thenReturn(new SupportTtsService.TtsResult("audio-bytes", "mp3", 24000, "mimo", "茉莉"));
 
@@ -117,9 +117,9 @@ class StreamVoiceWebSocketHandlerTest {
     @Test
     void resolveAnswerUsesKnowledgeBaseWhenEntryMatched() {
         when(answerService.matchedEntryId("如何退款？")).thenReturn("refund-flow");
-        when(answerService.answer("如何退款？")).thenReturn("您可以在订单页面发起退款申请。");
+        when(answerService.answer("如何退款？")).thenReturn("您可以在订单页面发起退款申请");
 
-        assertEquals("您可以在订单页面发起退款申请。", handler.resolveAnswer("如何退款？"));
+        assertEquals("您可以在订单页面发起退款申请", handler.resolveAnswer("如何退款？"));
         verify(aiAnswerService, never()).answer(anyString(), anyString());
     }
 
@@ -134,9 +134,9 @@ class StreamVoiceWebSocketHandlerTest {
         when(answerService.answer("你们支持哪些支付方式？")).thenReturn("兜底文案");
         when(aiAnswerService.available()).thenReturn(true);
         when(aiAnswerService.answer("你们支持哪些支付方式？", "兜底文案"))
-                .thenReturn(Optional.of("我们支持银行卡、钱包余额与 Stripe 在线支付。"));
+                .thenReturn(Optional.of("我们支持银行卡、钱包余额与 Stripe 在线支付"));
 
-        assertEquals("我们支持银行卡、钱包余额与 Stripe 在线支付。",
+        assertEquals("我们支持银行卡、钱包余额与 Stripe 在线支付",
                 handler.resolveAnswer("你们支持哪些支付方式？"));
     }
 

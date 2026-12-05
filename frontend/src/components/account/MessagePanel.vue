@@ -7,6 +7,7 @@
         <a-radio-button value="promotion">促销</a-radio-button>
         <a-radio-button value="system">系统</a-radio-button>
         <a-radio-button value="price">价格</a-radio-button>
+        <a-radio-button value="TECH">工单</a-radio-button>
 
       </a-radio-group>
       <a-space>
@@ -43,9 +44,9 @@
     <a-spin :spinning="loading">
       <a-empty v-if="!loading && records.length === 0" description="暂无消息" class="empty" />
       <!--
-        消息列表：外壳统一走 MessageItem，正文按业务分派。
+        消息列表：外壳统一走 MessageItem，正文按业务分派
         订单类消息用 OrderMessageBody，提供「订单详情（二级）→ 退款/物流（三级）」的下钻入口；
-        其余类型（促销/系统/价格）保持纯文本，不产生无意义的跳转按钮。
+        其余类型（促销/系统/价格）保持纯文本，不产生无意义的跳转按钮
       -->
       <div v-else class="list">
         <MessageItem
@@ -55,6 +56,7 @@
           @read="markRead"
         >
           <OrderMessageBody v-if="isOrderMessage(item)" :item="item" />
+          <WorkOrderMessageBody v-else-if="isWorkOrderMessage(item)" :item="item" />
           <NoticeMessageBody v-else-if="isNoticeMessage(item)" :item="item" />
           <p v-else class="msg-plain">{{ item.content }}</p>
         </MessageItem>
@@ -83,6 +85,7 @@ import { useUserStore } from '../../store/user'
 import MessageItem from '../message/MessageItem.vue'
 import OrderMessageBody from '../message/OrderMessageBody.vue'
 import NoticeMessageBody from '../message/NoticeMessageBody.vue'
+import WorkOrderMessageBody from '../message/WorkOrderMessageBody.vue'
 import { messageKind, MSG_KIND } from '../../utils/messageLink'
 
 const user = useUserStore()
@@ -121,20 +124,25 @@ const unread = ref(0)
 
 const hasUnread = computed(() => unread.value > 0)
 
-/** 消息时间格式化（商家咨询列表复用；消息卡片的格式化在 MessageItem 内）。 */
+/** 消息时间格式化（商家咨询列表复用；消息卡片的格式化在 MessageItem 内） */
 function fmt(d) {
   if (!d) return ''
   const s = String(d).replace('T', ' ')
   return s.length >= 16 ? s.slice(0, 16) : s
 }
 
-/** 是否按「订单消息」渲染（含退款/物流：它们同属订单业务链，需要下钻入口）。 */
+/** 是否按「订单消息」渲染（含退款/物流：它们同属订单业务链，需要下钻入口） */
 function isOrderMessage(item) {
   const kind = messageKind(item)
   return kind === MSG_KIND.ORDER || kind === MSG_KIND.REFUND || kind === MSG_KIND.LOGISTICS
 }
 
-/** 系统/促销/价格通知：走通用通知正文（带业务落地入口）。 */
+/** 技术解决方案工单通知：查看详情，并展开和专人的沟通 */
+function isWorkOrderMessage(item) {
+  return messageKind(item) === MSG_KIND.WORK_ORDER
+}
+
+/** 系统/促销/价格通知：走通用通知正文（带业务落地入口） */
 function isNoticeMessage(item) {
   const kind = messageKind(item)
   return kind === MSG_KIND.SYSTEM || kind === MSG_KIND.PROMOTION || kind === MSG_KIND.PRICE

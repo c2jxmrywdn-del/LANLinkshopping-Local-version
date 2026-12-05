@@ -45,7 +45,7 @@ public class OrderInvoiceSchemaInitializer implements ApplicationRunner {
         addColumnIfNotExists("t_order", "invoice_detail",
                 "VARCHAR(255) DEFAULT NULL COMMENT '开具明细(内容=detail)'");
 
-        log.info("[order-invoice-schema] 订单开票数据模型初始化完成。");
+        log.info("[order-invoice-schema] 订单开票数据模型初始化完成");
     }
 
     private void addColumnIfNotExists(String tableName, String columnName, String columnDefinition) {

@@ -93,15 +93,15 @@ const txt = computed(() => isEn.value ? {
   loadProductsFail: 'Failed to load products'
 } : {
   title: '询价报价',
-  sub: '查看开放中的采购询价，用本店在售商品报价。',
+  sub: '查看开放中的采购询价，用本店在售商品报价',
   noticeTitle: '报价规则',
-  noticeBody: '报价必须锚定本店在售商品；总额按「单价 × 询价数量」由系统计算；竞对报价对你不可见。',
+  noticeBody: '报价必须锚定本店在售商品；总额按「单价 × 询价数量」由系统计算；竞对报价对你不可见',
   refresh: '刷新', empty: '暂无开放询价',
   colRfqNo: '询价单号', colTitle: '标题', colQty: '数量', colDeadline: '报价截止',
   colStatus: '状态', colOp: '操作', quote: '报价',
   stPublished: '待报价', stQuoted: '已有报价',
   quoteTitle: '提交报价', cRfqNo: '询价单号', cTitle: '标题', cQty: '数量', cDeadline: '报价截止',
-  existingHint: '你已对该询价报过价，再次提交将更新原报价。',
+  existingHint: '你已对该询价报过价，再次提交将更新原报价',
   fProduct: '报价商品', fProductPh: '选择本店在售商品',
   fPrice: '报价单价', fTotal: '报价总额（单价 × 数量）', fValid: '报价有效期', fValidPh: '可不填',
   fRemark: '报价备注', fRemarkPh: '含税、含运费、交期等',

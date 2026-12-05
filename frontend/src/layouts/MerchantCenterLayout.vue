@@ -49,7 +49,7 @@
           <div class="gate-card">
             <div class="gate-ico"><Store :size="38" :stroke-width="1.6" /></div>
             <h2>开通您的商户店铺</h2>
-            <p>完成入驻审核后，即可发布商品、管理订单、查看经营数据，<br class="pc-br" />并获得企业账期、专属客服等 B2B 服务。</p>
+            <p>完成入驻审核后，即可发布商品、管理订单、查看经营数据，<br class="pc-br" />并获得企业账期、专属客服等 B2B 服务</p>
             <div class="gate-feats">
               <div><b>商品经营</b><span>发布/编辑商品，平台审核保障合规</span></div>
               <div><b>订单履约</b><span>一键发货，全程物流轨迹跟踪</span></div>
@@ -65,7 +65,7 @@
           <div class="gate-card">
             <div class="gate-ico review"><Clock :size="38" :stroke-width="1.6" /></div>
             <h2>入驻申请审核中</h2>
-            <p>我们正在核验您的企业资质与纳税记录，通常在 1-3 个工作日内完成。<br class="pc-br" />审核结果将通过站内消息通知您。</p>
+            <p>我们正在核验您的企业资质与纳税记录，通常在 1-3 个工作日内完成<br class="pc-br" />审核结果将通过站内消息通知您</p>
             <a-button class="gate-btn" @click="$router.push('/me/messages')">查看站内消息</a-button>
           </div>
         </div>
@@ -77,7 +77,7 @@
             <h2>入驻申请未通过</h2>
             <a-alert type="error" show-icon class="gate-alert"
                      :message="'驳回原因：' + (merchant.rejectReason || '资质材料不符合要求')" />
-            <p>请核对驳回原因后联系平台客服，由运营协助重新发起入驻流程。</p>
+            <p>请核对驳回原因后联系平台客服，由运营协助重新发起入驻流程</p>
             <div class="gate-actions">
               <a-button class="gate-btn" @click="$router.push('/me/messages')">查看站内消息</a-button>
               <a-button type="primary" class="gate-btn" @click="$router.push('/me')">联系客服</a-button>

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { h, defineComponent, createApp, nextTick } from 'vue'
 import MessageItem from './MessageItem.vue'
 
-// 仓库未安装 @vue/test-utils，沿用 createApp 手挂载 + 断言真实 DOM。
+// 仓库未安装 @vue/test-utils，沿用 createApp 手挂载 + 断言真实 DOM
 const AButtonStub = defineComponent({
   emits: ['click'],
   // 必须透传原生事件：组件内用 @click.stop，Vue 会读取 $event.stopPropagation
@@ -28,7 +28,7 @@ function mount(props, slots = {}) {
 
 const base = {
   id: 1, type: 'order', title: '订单已完成',
-  content: '订单 20261107072056914277 已确认收货，交易完成。',
+  content: '订单 20261107072056914277 已确认收货，交易完成',
   relatedNo: '20261107072056914277', readFlag: 0,
   createTime: '2026-11-15T00:31:12'
 }

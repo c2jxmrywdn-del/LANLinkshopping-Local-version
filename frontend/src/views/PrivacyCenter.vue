@@ -10,7 +10,7 @@
       <div>
         <div class="eyebrow">PRIVACY CENTER · COOKIE CONTROL</div>
         <h2>你的数据偏好，由你决定</h2>
-        <p>LANLinkshopping 只在获得对应授权后启用可选的偏好、分析与营销能力。必要 Cookie 始终保持开启，以保障登录、会话、安全验证和核心交易流程。</p>
+        <p>LANLinkshopping 只在获得对应授权后启用可选的偏好、分析与营销能力必要 Cookie 始终保持开启，以保障登录、会话、安全验证和核心交易流程</p>
       </div>
       <a-button type="primary" size="large" @click="openCookiePreferences">管理 Cookie 偏好</a-button>
     </div>
@@ -64,18 +64,18 @@
         </ul>
         <div class="habit-actions">
           <a-button size="small" @click="clearHabitData">清除我的习惯数据</a-button>
-          <small>登录状态下会同步清除服务端副本；画像仅存浏览偏好，不含凭证信息。</small>
+          <small>登录状态下会同步清除服务端副本；画像仅存浏览偏好，不含凭证信息</small>
         </div>
       </template>
       <p v-else class="habit-off">
-        未开启分析类 Cookie：平台不会记录你的搜索、浏览与访问习惯。可在上方 Cookie 分类中开启"分析 Cookie"。
+        未开启分析类 Cookie：平台不会记录你的搜索、浏览与访问习惯可在上方 Cookie 分类中开启"分析 Cookie"
       </p>
     </a-card>
 
     <a-card :bordered="false">
       <div class="notice">
         <b>说明</b>
-        <span>你可以随时修改 Cookie 偏好。撤回分析授权后，平台会同时清除本地分析会话；不会清除服务端登录会话。</span>
+        <span>你可以随时修改 Cookie 偏好撤回分析授权后，平台会同时清除本地分析会话；不会清除服务端登录会话</span>
       </div>
       <div class="doc-links">
         <strong>相关文档全文：</strong>
@@ -110,10 +110,10 @@ async function withdrawHabitIfRevoked(newConsent) {
 }
 
 const categories = [
-  { key: 'necessary', title: '必要 Cookie', required: true, enabled: true, description: '登录、会话、安全验证、购物车和核心交易流程。', scope: '始终启用' },
-  { key: 'preferences', title: '偏好 Cookie', description: '保存主题、语言、字号及界面选择，减少重复设置。', scope: '可选' },
-  { key: 'analytics', title: '分析 Cookie', description: '支持页面访问、商品浏览和采购流程的匿名/聚合分析。', scope: '可选' },
-  { key: 'marketing', title: '营销 Cookie', description: '用于活动推广及营销效果衡量；当前默认不启用第三方广告追踪。', scope: '可选' }
+  { key: 'necessary', title: '必要 Cookie', required: true, enabled: true, description: '登录、会话、安全验证、购物车和核心交易流程', scope: '始终启用' },
+  { key: 'preferences', title: '偏好 Cookie', description: '保存主题、语言、字号及界面选择，减少重复设置', scope: '可选' },
+  { key: 'analytics', title: '分析 Cookie', description: '支持页面访问、商品浏览和采购流程的匿名/聚合分析', scope: '可选' },
+  { key: 'marketing', title: '营销 Cookie', description: '用于活动推广及营销效果衡量；当前默认不启用第三方广告追踪', scope: '可选' }
 ]
 
 function enabledText(key) {

@@ -1,11 +1,11 @@
 /**
- * 聊天媒体（图片/文件/语音）的前端校验与展示工具。
+ * 聊天媒体（图片/文件/语音）的前端校验与展示工具
  *
  * 白名单与体积口径对齐后端 ChatMediaService（前端预检只为给出即时中文提示，
  * 最终以后端魔数嗅探为准）：
  *  - image：JPG/JPEG/PNG/WEBP/GIF，≤8MB；
  *  - file ：PDF/DOC/DOCX/XLS/XLSX/PPT/PPTX/ZIP，≤20MB（TXT/CSV 无魔数可校验，收紧至 ≤2MB）；
- *  - voice：WEBM/WAV/MP3/M4A/OGG，≤10MB，时长 1~300 秒（时长由录音器负责，此处只校验体积）。
+ *  - voice：WEBM/WAV/MP3/M4A/OGG，≤10MB，时长 1~300 秒（时长由录音器负责，此处只校验体积）
  */
 
 /** 各 kind 的体积上限（字节）与中文文案标签 */
@@ -20,7 +20,7 @@ const TEXT_LIMIT = 2 * 1024 * 1024
 
 /**
  * 各 kind 的扩展名与 MIME 双重判断规则：
- * mimes 中以 "/" 结尾的按前缀匹配（如 image/、audio/），其余精确匹配。
+ * mimes 中以 "/" 结尾的按前缀匹配（如 image/、audio/），其余精确匹配
  */
 const KIND_RULES = {
   image: {
@@ -76,8 +76,8 @@ function mimeAllowed(kind, rawType) {
 }
 
 /**
- * 发送前校验聊天文件：扩展名 + MIME 双重判断、体积上限（txt/csv 收紧到 2MB）。
- * 返回中文错误文案；合法返回 null。
+ * 发送前校验聊天文件：扩展名 + MIME 双重判断、体积上限（txt/csv 收紧到 2MB）
+ * 返回中文错误文案；合法返回 null
  */
 export function validateChatFile(file, kind) {
   if (!file || typeof file.size !== 'number' || file.size <= 0) return '文件内容为空，请重新选择'
@@ -107,7 +107,7 @@ export function formatBytes(n) {
 
 /**
  * 媒体消息的会话摘要占位（与后端 placeholder 口径一致）：
- * image→[图片]、file→[文件] 名、voice→[语音] 12″；文本/缺省回退 content。
+ * image→[图片]、file→[文件] 名、voice→[语音] 12″；文本/缺省回退 content
  */
 export function mediaPlaceholder(msg) {
   if (!msg) return ''

@@ -1,15 +1,15 @@
 /**
- * 首屏启动契约守卫。
+ * 首屏启动契约守卫
  *
  * <p>当前设计（拍板后）：**首屏过渡动画只由 Vue 侧的 SplashScreen 承担**，
- * `index.html` 内不再渲染任何静态骨架屏。历史实现曾有一份内联 `.ll-boot-skeleton`，
- * 与 Vue 光感动画叠在一起会出现"先骨架屏、再光感"的双重加载页，已删除。
+ * `index.html` 内不再渲染任何静态骨架屏历史实现曾有一份内联 `.ll-boot-skeleton`，
+ * 与 Vue 光感动画叠在一起会出现"先骨架屏、再光感"的双重加载页，已删除
  *
  * <p>因此这里守的是「删除后仍然成立」的四条契约：
  * ① index.html 不再出现内联骨架屏节点与样式；
  * ② html 底色与浅色应用页底一致（避免滚动回弹时透出深色）；
  * ③ 弱网降级仍存在：注入 #app + 6s 兜底，不会白屏；
- * ④ 降级提示不引用外链资源。
+ * ④ 降级提示不引用外链资源
  */
 import { describe, it, expect } from 'vitest'
 import indexHtml from '../../index.html?raw'

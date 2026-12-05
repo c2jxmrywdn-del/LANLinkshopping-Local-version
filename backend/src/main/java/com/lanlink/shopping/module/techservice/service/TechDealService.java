@@ -99,11 +99,11 @@ public class TechDealService {
 
         eventPublisher.publishEvent(new TechSideEffectEvent(userId, "交易意向已提交",
                 "您对「" + achievement.getTitle() + "」发起了" + dealTypeLabel(dealType)
-                        + "意向，交易金额 ¥" + req.getAmount() + "。陪跑项目 " + project.getProjectNo()
-                        + " 已创建；资金监管与结算由持牌合作机构办理（演示环境不划转真实资金）。", deal.getDealNo()));
+                        + "意向，交易金额 ¥" + req.getAmount() + "陪跑项目 " + project.getProjectNo()
+                        + " 已创建；资金监管与结算由持牌合作机构办理（演示环境不划转真实资金）", deal.getDealNo()));
         eventPublisher.publishEvent(new TechSideEffectEvent(achievement.getOwnerUserId(), "收到交易意向",
                 "您的成果「" + achievement.getTitle() + "」收到新的" + dealTypeLabel(dealType)
-                        + "意向，平台技术经纪人将跟进权属核查与交易材料。", deal.getDealNo()));
+                        + "意向，平台技术经纪人将跟进权属核查与交易材料", deal.getDealNo()));
         return deal;
     }
 

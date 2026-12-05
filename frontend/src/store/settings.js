@@ -78,10 +78,10 @@ export const useSettingsStore = defineStore('settings', {
       return data
     },
     /**
-     * 切换语言（供顶栏"中/EN"按钮调用）。
+     * 切换语言（供顶栏"中/EN"按钮调用）
      * 与 update() 的关键差异：语言是纯本地偏好，持久化失败【不回滚】已切换的语言，
-     * 否则未登录用户点击后会被回滚逻辑立即弹回中文（表现为"按钮无法使用"）。
-     * 正常流程：本地立即生效 → 尝试持久化（登录态）→ 失败仅提示，不回退。
+     * 否则未登录用户点击后会被回滚逻辑立即弹回中文（表现为"按钮无法使用"）
+     * 正常流程：本地立即生效 → 尝试持久化（登录态）→ 失败仅提示，不回退
      */
     setLanguage(lang) {
       const next = lang === 'en-US' ? 'en-US' : 'zh-CN'
@@ -123,9 +123,9 @@ export const useSettingsStore = defineStore('settings', {
       // 字号（基准 16px 的 120% / 80%）
       document.documentElement.style.fontSize =
         ap.fontSize === 'large' ? '19.2px' : ap.fontSize === 'small' ? '12.8px' : ''
-      // 语言：用户在本机显式选择过（ll_locale）时优先于服务端默认值。
+      // 语言：用户在本机显式选择过（ll_locale）时优先于服务端默认值
       // 登录后 settings.load() 会用服务端 appearance.language（默认 zh-CN）覆盖本地选择，
-      // 造成"英文模式在登录后被弹回中文"，因此这里必须先读本地显式偏好。
+      // 造成"英文模式在登录后被弹回中文"，因此这里必须先读本地显式偏好
       let savedLang = null
       try { savedLang = localStorage.getItem(LOCALE_STORAGE_KEY) } catch (e) { savedLang = null }
       const lang = (savedLang === 'en-US' || savedLang === 'zh-CN') ? savedLang : (ap.language || 'zh-CN')

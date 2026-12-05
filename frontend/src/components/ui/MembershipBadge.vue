@@ -77,11 +77,11 @@
 </template>
 
 <script setup>
-// 会员勋章徽章 v3：对照 21st.dev award-badge（@shugar，MPL-2.0）原始源码忠实移植。
+// 会员勋章徽章 v3：对照 21st.dev award-badge（@shugar，MPL-2.0）原始源码忠实移植
 // 核心技术：260×54 SVG 胶囊 + 等级底色 + 10° 错位分布的模糊对角多边形彩虹层
 //（mix-blend-mode: overlay + 圆角裁剪），静止时各层以 5s 周期 ±10° 连续摆动，
 // 指针到徽章中心的距离驱动整组彩虹旋转；配合 matrix3d 多轴旋转与距离衰减缩放，
-// 以及进/离场的「反向矩阵」弹簧编排。tier/state/size/delay/burst/link 为会员体系适配层。
+// 以及进/离场的「反向矩阵」弹簧编排tier/state/size/delay/burst/link 为会员体系适配层
 import { useId, ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Lock } from 'lucide-vue-next'

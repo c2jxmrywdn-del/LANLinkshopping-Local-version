@@ -40,11 +40,11 @@ public class TrafficService {
     }
     public List<Map<String,Object>> diagnosis(Long u,Integer d){
         Map<String,Object> f=mapper.funnel(mustMerId(u),norm(d));long v=num(f.get("visits")),views=num(f.get("views")),c=num(f.get("carts")),p=num(f.get("pays"));List<Map<String,Object>> out=new ArrayList<>();
-        if(v==0){add(out,"NO_DATA","暂无流量事件","当前窗口没有采集到访问事件，请确认商城页面已接入流量采集。","info");return out;}
-        if(rate(views,v)<30)add(out,"VIEW_LOSS","访问→商品浏览流失较高","优化首页曝光、搜索结果与落地页首屏。","warning");
-        if(rate(c,views)<10)add(out,"CART_LOSS","商品浏览→加购偏低","检查价格、规格、库存与商品详情页决策信息。","warning");
-        if(rate(p,c)<20)add(out,"PAY_LOSS","加购→支付偏低","检查结算流程、支付渠道及费用提示。","warning");
-        if(out.isEmpty())add(out,"HEALTHY","流量转化健康","继续扩大高转化商品与优质来源的曝光。","success");return out;
+        if(v==0){add(out,"NO_DATA","暂无流量事件","当前窗口没有采集到访问事件，请确认商城页面已接入流量采集","info");return out;}
+        if(rate(views,v)<30)add(out,"VIEW_LOSS","访问→商品浏览流失较高","优化首页曝光、搜索结果与落地页首屏","warning");
+        if(rate(c,views)<10)add(out,"CART_LOSS","商品浏览→加购偏低","检查价格、规格、库存与商品详情页决策信息","warning");
+        if(rate(p,c)<20)add(out,"PAY_LOSS","加购→支付偏低","检查结算流程、支付渠道及费用提示","warning");
+        if(out.isEmpty())add(out,"HEALTHY","流量转化健康","继续扩大高转化商品与优质来源的曝光","success");return out;
     }
     public void track(Map<String,Object> raw, jakarta.servlet.http.HttpServletRequest request){
         String event=String.valueOf(raw.getOrDefault("eventType",""));if(!EVENTS.contains(event))throw new BusinessException("不支持的流量事件");

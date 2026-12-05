@@ -1,20 +1,20 @@
 /**
- * Amplitude 漏斗分析门面（外部转化漏斗）。
+ * Amplitude 漏斗分析门面（外部转化漏斗）
  * 职责边界：站内风控/经营遥测走 api/index.js 的 trafficApi.trackPage（自带 analytics
- * 授权门控与会话），两者事件互不转发。
+ * 授权门控与会话），两者事件互不转发
  *
  * 降级纪律：
  * - 双门控：VITE_AMPLITUDE_API_KEY 存在 且 Cookie 授权 analytics=true 才 initAll；
- *   任一不满足时 SDK 不初始化（无网络请求、无事件队列），track/identify 全部 no-op。
+ *   任一不满足时 SDK 不初始化（无网络请求、无事件队列），track/identify 全部 no-op
  * - 授权变更由 cookieConsent 广播的 ll-cookie-consent-changed 事件驱动：
- *   撤回 → setOptOut(true) 立即停采；重新同意 → init（如尚未）并 setOptOut(false) 恢复。
- * - 用户识别只传数字 userId（服务端 toView 字段），任何事件属性不携带手机号/昵称等 PII。
+ *   撤回 → setOptOut(true) 立即停采；重新同意 → init（如尚未）并 setOptOut(false) 恢复
+ * - 用户识别只传数字 userId（服务端 toView 字段），任何事件属性不携带手机号/昵称等 PII
  */
 import * as amplitude from '@amplitude/unified'
 import { hasCookieConsent } from './cookieConsent'
 
 // 状态挂 window 单例：Vite HMR/模块重载不会重建 state，也不会叠加授权监听器
-// （沿用原 main.js __lanlinkAmplitudeInitialized 的单例守卫思路）。
+// （沿用原 main.js __lanlinkAmplitudeInitialized 的单例守卫思路）
 const win = typeof window !== 'undefined' ? window : undefined
 const state = (win && win.__lanlinkAnalyticsState) || { initialized: false, optOut: false }
 if (win) win.__lanlinkAnalyticsState = state
@@ -24,7 +24,7 @@ function apiKey() {
   return (typeof k === 'string' && k.trim()) || ''
 }
 
-/** 双门控初始化；已初始化或门控未过时安全返回。返回是否处于已初始化状态。 */
+/** 双门控初始化；已初始化或门控未过时安全返回返回是否处于已初始化状态 */
 function doInit() {
   if (state.initialized) return true
   const key = apiKey()
@@ -54,7 +54,7 @@ export function initAnalytics() {
   return doInit()
 }
 
-/** 授权变更入口：cookieConsent 的 ll-cookie-consent-changed 事件与测试直接调用。 */
+/** 授权变更入口：cookieConsent 的 ll-cookie-consent-changed 事件与测试直接调用 */
 export function onConsentChanged(detail) {
   const granted = !!(detail && detail.categories && detail.categories.analytics)
   if (granted) {
@@ -79,7 +79,7 @@ if (win) {
   win.addEventListener('ll-cookie-consent-changed', win.__lanlinkAnalyticsConsentHandler)
 }
 
-/** 漏斗事件唯一出口：未初始化或已 optOut 时 no-op；自动附页面路径上下文。 */
+/** 漏斗事件唯一出口：未初始化或已 optOut 时 no-op；自动附页面路径上下文 */
 export function trackEvent(name, props = {}) {
   if (!state.initialized || state.optOut) return
   try {
@@ -87,13 +87,13 @@ export function trackEvent(name, props = {}) {
   } catch (e) { /* 埋点永不影响业务流程 */ }
 }
 
-/** 登录态识别：setUserId 后 SDK 自动为后续事件补 userId；未初始化时 no-op。 */
+/** 登录态识别：setUserId 后 SDK 自动为后续事件补 userId；未初始化时 no-op */
 export function setAnalyticsUser(userId) {
   if (!state.initialized || userId == null || userId === '') return
   try { amplitude.setUserId(String(userId)) } catch (e) { /* 身份识别失败不影响登录 */ }
 }
 
-/** 登出重置：清空 SDK 侧 userId/deviceId 绑定，防止登出后事件继续归因到原账号。 */
+/** 登出重置：清空 SDK 侧 userId/deviceId 绑定，防止登出后事件继续归因到原账号 */
 export function resetAnalyticsUser() {
   if (!state.initialized) return
   try { amplitude.reset() } catch (e) { /* 重置失败不影响登出 */ }

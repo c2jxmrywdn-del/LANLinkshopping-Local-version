@@ -1,10 +1,12 @@
 package com.lanlink.shopping.module.attachment.service;
 
 import com.lanlink.shopping.entity.Merchant;
+import com.lanlink.shopping.module.techservice.entity.TechWorkOrder;
 import com.lanlink.shopping.module.techservice.entity.TechAppraisal;
 import com.lanlink.shopping.module.techservice.entity.TechExpert;
 import com.lanlink.shopping.module.techservice.mapper.TechAppraisalMapper;
 import com.lanlink.shopping.module.techservice.mapper.TechExpertMapper;
+import com.lanlink.shopping.module.techservice.mapper.TechWorkOrderMapper;
 import com.lanlink.shopping.mapper.MerchantMapper;
 import org.springframework.stereotype.Component;
 
@@ -23,20 +25,23 @@ public class DefaultAttachmentOwnership implements AttachmentOwnership {
     private final MerchantMapper merchantMapper;
     private final TechExpertMapper expertMapper;
     private final TechAppraisalMapper appraisalMapper;
+    private final TechWorkOrderMapper workOrderMapper;
 
     public DefaultAttachmentOwnership(MerchantMapper merchantMapper,
                                       TechExpertMapper expertMapper,
-                                      TechAppraisalMapper appraisalMapper) {
+                                      TechAppraisalMapper appraisalMapper,
+                                      TechWorkOrderMapper workOrderMapper) {
         this.merchantMapper = merchantMapper;
         this.expertMapper = expertMapper;
         this.appraisalMapper = appraisalMapper;
+        this.workOrderMapper = workOrderMapper;
     }
 
     @Override
     public boolean supports(AttachmentBizType type) {
         return switch (type) {
             case MERCHANT_LICENSE, MERCHANT_TAX_PROOF, MERCHANT_SPECIAL_PERMIT,
-                    TECH_EXPERT_PROFILE, TECH_APPRAISAL_MATERIAL -> true;
+                    TECH_EXPERT_PROFILE, TECH_APPRAISAL_MATERIAL, TECH_WORK_ORDER -> true;
             default -> false;
         };
     }
@@ -58,6 +63,12 @@ public class DefaultAttachmentOwnership implements AttachmentOwnership {
             case TECH_APPRAISAL_MATERIAL -> {
                 TechAppraisal appraisal = appraisalMapper.selectById(bizId);
                 yield appraisal != null && Objects.equals(appraisal.getUserId(), userId);
+            }
+            case TECH_WORK_ORDER -> {
+                TechWorkOrder order = workOrderMapper.selectById(bizId);
+                // 工单所有者与接单专人都是该工单的利益相关方，二者都能看到工单材料
+                yield order != null && (Objects.equals(order.getUserId(), userId)
+                        || Objects.equals(order.getAssigneeUserId(), userId));
             }
             default -> false;
         };

@@ -8,7 +8,7 @@
     </a-page-header>
     <a-alert type="warning" show-icon class="guardrail"
       message="发布约束"
-      description="只有管理员审核通过的候选才会进入线上关键词匹配。原始内容在保存时会做常见个人信息/凭据脱敏；审核人员仍须核对回答准确性、适用范围、重复意图和隐私风险。" />
+      description="只有管理员审核通过的候选才会进入线上关键词匹配原始内容在保存时会做常见个人信息/凭据脱敏；审核人员仍须核对回答准确性、适用范围、重复意图和隐私风险" />
     <a-card :bordered="false" class="list-card">
       <div class="toolbar">
         <a-segmented v-model:value="status" :options="statusOptions" @change="changeStatus" />
@@ -31,7 +31,7 @@
           <template v-else-if="column.key==='reviewer'">{{ record.reviewerName || '尚未审核' }}<div class="meta">{{ record.reviewedAt || '—' }}</div></template>
           <template v-else-if="column.key==='action'"><a-button size="small" type="primary" ghost @click="open(record)">{{ record.status==='pending'?'检查候选':'查看记录' }}</a-button></template>
         </template>
-        <template #emptyText><a-empty description="暂无学习候选"><template #description><span>未命中知识库的合格提问会自动沉淀为待审核候选；也可在会话中选择客户问题与人工客服回答手动创建候选知识。</span></template><a-button type="primary" @click="goInbox">前往会话工作台</a-button></a-empty></template>
+        <template #emptyText><a-empty description="暂无学习候选"><template #description><span>未命中知识库的合格提问会自动沉淀为待审核候选；也可在会话中选择客户问题与人工客服回答手动创建候选知识</span></template><a-button type="primary" @click="goInbox">前往会话工作台</a-button></a-empty></template>
       </a-table>
     </a-card>
   </div>
@@ -48,7 +48,7 @@ const columns=[{title:'候选条目',key:'entry',width:200},{title:'客户问题
 const pagination=computed(()=>({current:page.value,pageSize:size.value,total:total.value,showSizeChanger:true,pageSizeOptions:['10','20','50'],showTotal:t=>'共 '+t+' 条候选'}))
 function stateLabel(v){return ({pending:'待审核',published:'已发布',rejected:'已驳回'})[v]||'未知'}
 function stateColor(v){return ({pending:'orange',published:'green',rejected:'red'})[v]||'default'}
-async function load(){loading.value=true;try{const r=await adminApi.communicationLearningCandidates({status:status.value==='all'?undefined:status.value,q:query.value.trim()||undefined,page:page.value,size:size.value});records.value=r?.records||[];total.value=Number(r?.total||0)}catch{message.error('学习候选加载失败，请确认管理员权限。')}finally{loading.value=false}}
+async function load(){loading.value=true;try{const r=await adminApi.communicationLearningCandidates({status:status.value==='all'?undefined:status.value,q:query.value.trim()||undefined,page:page.value,size:size.value});records.value=r?.records||[];total.value=Number(r?.total||0)}catch{message.error('学习候选加载失败，请确认管理员权限')}finally{loading.value=false}}
 function changeStatus(){page.value=1;load()}
 function search(){page.value=1;load()}
 function clear(){status.value='pending';query.value='';page.value=1;load()}

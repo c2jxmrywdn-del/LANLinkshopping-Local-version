@@ -105,6 +105,20 @@ public class DataInitializer implements CommandLineRunner {
         User uBuyer = ensureUser("13900000001", "重庆建工采购", buyer.getRoleId(), null);
         User uMer   = ensureUser("13700000002", "华晨建材", merchantRole.getRoleId(), ent.getEntId());
 
+        // 平台业务类型账号（role_code 由 schema.sql 种子提供；缺失说明库未跑最新 schema，直接跳过不阻断启动）
+        Role expertRole = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getRoleCode, "platform_expert"));
+        Role brokerRole = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getRoleCode, "tech_broker"));
+        Role staffRole = roleMapper.selectOne(Wrappers.<Role>lambdaQuery().eq(Role::getRoleCode, "business_staff"));
+        if (expertRole != null) {
+            ensureUser("13900000003", "平台专家·陈工", expertRole.getRoleId(), null);
+        }
+        if (brokerRole != null) {
+            ensureUser("13900000004", "技术经纪人·林工", brokerRole.getRoleId(), null);
+        }
+        if (staffRole != null) {
+            ensureUser("13900000005", "业务专员·小王", staffRole.getRoleId(), null);
+        }
+
         // 3. 演示商户（幂等）
         Merchant m = merchantMapper.selectOne(Wrappers.<Merchant>lambdaQuery().eq(Merchant::getUserId, uMer.getUserId()));
         if (m == null) {
@@ -266,7 +280,7 @@ public class DataInitializer implements CommandLineRunner {
         c.setTitle(title);
         c.setType(type);
         c.setAccent(accent);
-        c.setDescription("活动说明由平台运营在后台维护。");
+        c.setDescription("活动说明由平台运营在后台维护");
         c.setStartTime(start);
         c.setEndTime(end);
         c.setStatus(1); // 上架
@@ -338,9 +352,9 @@ public class DataInitializer implements CommandLineRunner {
     private void seedMessageDemo() {
         User buyer = userMapper.selectOne(Wrappers.<User>lambdaQuery().eq(User::getPhone, "13900000001"));
         if (buyer == null) return;
-        seedMessage(buyer.getUserId(), "promotion", "新客户专享 9 折优惠", "首次下单享 9 折，全场通用，有效期至月底。");
-        seedMessage(buyer.getUserId(), "promotion", "行业采购节来袭", "建筑/纺织/石化/电子四大会场满减专场已开启。");
-        seedMessage(buyer.getUserId(), "system", "欢迎使用 LANLinkshopping", "平台已为你开通采购账号，可前往个人中心完善资料。");
+        seedMessage(buyer.getUserId(), "promotion", "新客户专享 9 折优惠", "首次下单享 9 折，全场通用，有效期至月底");
+        seedMessage(buyer.getUserId(), "promotion", "行业采购节来袭", "建筑/纺织/石化/电子四大会场满减专场已开启");
+        seedMessage(buyer.getUserId(), "system", "欢迎使用 LANLinkshopping", "平台已为你开通采购账号，可前往个人中心完善资料");
     }
 
     private void seedMessage(Long userId, String type, String title, String content) {
@@ -366,7 +380,7 @@ public class DataInitializer implements CommandLineRunner {
         // 行业: 1-3建筑,4-5纺织,7-8石化,9-11电子 (按分类首段映射)
         p.setIndId(mapInd(catId));
         p.setStock(stock); p.setSales(sales); p.setStatus(1);
-        p.setCoverUrl(""); p.setDetail("规格: " + spec + "；计量单位: " + unit + "。源头厂商直供，支持对公转账与账期结算。");
+        p.setCoverUrl(""); p.setDetail("规格: " + spec + "；计量单位: " + unit + "源头厂商直供，支持对公转账与账期结算");
         p.setTierPriceJson("[{\"qty\":100,\"price\":" + price + "}]");
         p.setCreateTime(LocalDateTime.now()); p.setUpdateTime(LocalDateTime.now());
         return p;

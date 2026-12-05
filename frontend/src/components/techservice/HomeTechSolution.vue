@@ -1,0 +1,448 @@
+<template>
+  <section class="hts" id="tech-solution" aria-labelledby="hts-title">
+    <div class="hts-tint a" aria-hidden="true"></div>
+    <div class="hts-tint b" aria-hidden="true"></div>
+
+    <header class="hts-head" data-reveal="fade-up">
+      <div class="hts-head-copy">
+        <span class="hts-eyebrow">TECH SOLUTION · 专人对接 + AI 赋能</span>
+        <h2 id="hts-title">产线上的难题，<em>由人来解</em></h2>
+        <p>
+          工业生产中的技术难点、产线升级规划与定制化方案，从需求对接到顺利投产，
+          全程有专人跟进；投产后继续提供售后响应、维保与远程协助，问题有人接，记录可追溯
+          AI 负责把产线结构、运行状态和调试进度讲清楚
+        </p>
+      </div>
+      <div class="hts-head-actions">
+        <button type="button" class="hts-btn primary" :disabled="user.isAdmin" @click="consult">
+          {{ submitLabel }} <ArrowRight v-if="canSubmit" :size="15" :stroke-width="2.4" />
+        </button>
+        <button type="button" class="hts-btn ghost" @click="goTech">
+          了解技术服务 <ArrowUpRight :size="14" :stroke-width="2.2" />
+        </button>
+        <span v-if="user.isAdmin" class="hts-role-note">运营账号请从后台发布工单</span>
+      </div>
+    </header>
+
+    <!-- 双核心：专人对接 / AI 赋能 -->
+    <div class="hts-cores" data-reveal="fade-up" data-delay="60">
+      <article class="hts-core">
+        <div class="hts-core-ico"><UserRound :size="19" :stroke-width="1.9" /></div>
+        <div>
+          <b>专人对接</b>
+          <p>您提交工单，平台审核发布后由专人抢单接单人通过平台消息、电话或邮箱与您联系，一人跟到底</p>
+        </div>
+      </article>
+      <article class="hts-core">
+        <div class="hts-core-ico ai"><Sparkles :size="19" :stroke-width="1.9" /></div>
+        <div>
+          <b>AI 赋能</b>
+          <p>把产线形态、模块分工和实时运行状态可视化，问题定位更快，决策有依据</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="hts-main">
+      <!-- 左：AI 产线预览 -->
+      <div class="hts-preview" data-reveal="fade-up" data-delay="80">
+        <div class="hts-card-head">
+          <div>
+            <span class="hts-card-eyebrow">AI PREVIEW</span>
+            <h3>产线预览</h3>
+          </div>
+          <span class="hts-demo-badge">示意模型</span>
+        </div>
+        <ProductionLinePreview />
+        <p class="hts-preview-note">
+          点击模块查看结构与指标示意数据用于说明能力，实际项目以现场勘测为准
+        </p>
+      </div>
+
+      <!-- 右：服务流程 -->
+      <div class="hts-flow" data-reveal="fade-up" data-delay="120">
+        <div class="hts-card-head">
+          <div>
+            <span class="hts-card-eyebrow">PROCESS</span>
+            <h3>从提出问题到投产售后</h3>
+          </div>
+        </div>
+        <ol class="hts-steps">
+          <li v-for="(s, i) in steps" :key="s.title" class="hts-step">
+            <span class="hts-step-no">{{ String(i + 1).padStart(2, '0') }}</span>
+            <div>
+              <b>{{ s.title }}</b>
+              <p>{{ s.desc }}</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- 服务场景 + 可选增值 -->
+    <div class="hts-lower">
+      <div class="hts-scenes" data-reveal="fade-up">
+        <div class="hts-card-head">
+          <div>
+            <span class="hts-card-eyebrow">SCENARIOS</span>
+            <h3>我们能帮上忙的场景</h3>
+          </div>
+        </div>
+        <ul>
+          <li v-for="s in scenes" :key="s">
+            <Check :size="14" :stroke-width="2.6" aria-hidden="true" />
+            <span>{{ s }}</span>
+          </li>
+        </ul>
+        <p class="hts-scenes-note">面向全行业客户下面是常见问题，不在其中的也可以直接咨询</p>
+      </div>
+
+      <div class="hts-addon" data-reveal="fade-up" data-delay="60">
+        <div class="hts-addon-head">
+          <span class="hts-addon-tag">可选</span>
+          <b>智能中枢系统配套</b>
+        </div>
+        <p>
+          在技术方案之外，您可以自主选择是否叠加智能中枢：把产线数据、告警与调试记录集中到一处，方便后续运维不叠加也不影响技术方案本身的交付
+        </p>
+        <ul>
+          <li><Radio :size="14" :stroke-width="2.2" /> 设备状态与告警统一查看</li>
+          <li><History :size="14" :stroke-width="2.2" /> 调试与变更记录留痕</li>
+          <li><BarChart3 :size="14" :stroke-width="2.2" /> 产线运行报表导出</li>
+        </ul>
+        <span class="hts-addon-note">按需选配，费用单独核算，签约前会说明清楚</span>
+      </div>
+    </div>
+
+    <!-- 咨询入口 -->
+    <div class="hts-cta" data-reveal="fade-up">
+      <div class="hts-cta-copy">
+        <b>创建服务工单，专人接单对接</b>
+        <span>填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档平台发布后由专人抢单，通过平台消息、电话或邮箱与您联系</span>
+      </div>
+      <button type="button" class="hts-btn primary" :disabled="user.isAdmin" @click="consult">
+        {{ submitLabel }} <ArrowRight v-if="canSubmit" :size="15" :stroke-width="2.4" />
+      </button>
+      <span v-if="user.isAdmin" class="hts-role-note on-dark">运营账号请从后台发布工单</span>
+    </div>
+
+    <!-- 工单表单：以抽屉形式承载，不打断首页浏览 -->
+    <a-drawer
+      v-model:open="formOpen"
+      title="创建服务工单"
+      :width="560"
+      placement="right"
+      destroy-on-close
+    >
+      <WorkOrderForm @submitted="onSubmitted" />
+    </a-drawer>
+  </section>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { message } from 'ant-design-vue'
+import {
+  ArrowRight, ArrowUpRight, BarChart3, Check, History, Radio, Sparkles, UserRound,
+} from 'lucide-vue-next'
+import ProductionLinePreview from './ProductionLinePreview.vue'
+import WorkOrderForm from './WorkOrderForm.vue'
+import { useUserStore } from '../../store/user'
+
+const router = useRouter()
+const user = useUserStore()
+const formOpen = ref(false)
+// 提交主体只限普通用户与商户：运营账号的职责是审核发布与抢单，不作为需求方发单
+const canSubmit = computed(() => user.logged && !user.isAdmin)
+// 按钮文案随身份变化：未登录引导登录，运营账号引导去后台
+const submitLabel = computed(() => {
+  if (user.isAdmin) return '运营账号请从后台发布'
+  if (!user.logged) return '登录后创建服务工单'
+  return '创建服务工单'
+})
+
+const steps = [
+  { title: '提交服务工单', desc: '填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档' },
+  { title: '平台发布 · 专人抢单', desc: '平台审核后发布工单，专人抢单接手，并通过平台消息、电话或邮箱联系您' },
+  { title: '按需实地考察', desc: '需要看现场就安排到场，记录设备、节拍、场地与人员配置' },
+  { title: '输出定制方案', desc: '结合工艺与预算给出升级方案，说明改什么、为什么改、要投入多少' },
+  { title: '合同期全程跟进', desc: '合同期内由同一负责人跟进，节点、变更与风险都留记录' },
+  { title: '调试与耐久验证', desc: '产线联调、试跑，并按约定周期做耐久测试，确认稳定后再交付' },
+  { title: '顺利投产', desc: '验收通过后移交操作与维护要点，后续问题继续有人接' },
+  { title: '售后持续跟进', desc: '投产后提供异常响应、定期维保与远程协助，备件和调试记录持续留痕' },
+]
+
+const scenes = [
+  '生产过程中的技术难点排查',
+  '产线升级规划与改造方案',
+  '设备选型、工艺参数与节拍优化',
+  '质量不稳、良品率上不去',
+  '人工依赖重，想提升自动化程度',
+  '新产线从规划到投产的整体方案',
+  '投产后的异常响应、维保与远程协助',
+]
+
+function consult() {
+  if (user.isAdmin) {
+    message.info('平台运营账号不能提交服务工单，请使用普通用户或商户账号')
+    return
+  }
+  if (!user.logged) {
+    message.info('请先登录后创建服务工单')
+    router.push({ path: '/login', query: { redirect: '/#tech-solution' } })
+    return
+  }
+  formOpen.value = true
+}
+
+function onSubmitted(res) {
+  formOpen.value = false
+  // 提交成功跳独立页面：承载感谢文案与交流群入口，避免 drawer 关闭后信息一闪而过
+  router.push({ name: 'tech-work-order-success', query: res?.orderNo ? { orderNo: res.orderNo } : {} })
+}
+
+function goTech() {
+  router.push('/tech')
+}
+</script>
+
+<style scoped>
+.hts {
+  position: relative;
+  margin: 12px 0 48px;
+  padding: 40px 6px 8px;
+  scroll-margin-top: 88px;
+  color: var(--ll-ink, #13233A);
+  /* 装饰光晕向右溢出会把手机端文档撑宽 100px；clip 只裁溢出，不影响内部 sticky/定位 */
+  overflow: clip;
+}
+.hts-tint { position: absolute; border-radius: 50%; filter: blur(64px); pointer-events: none; }
+.hts-tint.a { width: 480px; height: 300px; right: -110px; top: -30px; background: radial-gradient(circle, rgba(30, 110, 184, .14), transparent 68%); }
+.hts-tint.b { width: 420px; height: 280px; left: -150px; bottom: 20px; background: radial-gradient(circle, rgba(200, 164, 92, .13), transparent 70%); }
+
+.hts-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 22px;
+  padding: 0 8px;
+}
+.hts-eyebrow {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--ll-brand-gold-strong, #80601F);
+}
+.hts-head h2 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 3.4vw, 38px);
+  line-height: 1.16;
+  letter-spacing: -.035em;
+  color: var(--ll-brand-base, #13233A);
+}
+.hts-head h2 em { font-style: normal; color: var(--ll-brand-blue, #1E6EB8); }
+.hts-head-copy p {
+  margin: 0;
+  max-width: 640px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ll-muted, #64748B);
+}
+
+.hts-head-actions { display: flex; gap: 10px; flex-shrink: 0; flex-wrap: wrap; }
+.hts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 18px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+  white-space: nowrap;
+}
+.hts-btn.primary {
+  background: var(--ll-brand-blue, #1E6EB8);
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(30, 110, 184, .65);
+}
+.hts-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgba(30, 110, 184, .75); }
+/* 运营账号不能作为需求方发单：按钮置灰不可点，旁边说明原因 */
+.hts-btn.primary:disabled {
+  background: rgba(19, 35, 58, .16);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+.hts-btn.ghost {
+  background: rgba(255, 255, 255, .7);
+  border-color: rgba(19, 35, 58, .14);
+  color: var(--ll-ink, #13233A);
+}
+.hts-btn.ghost:hover { border-color: rgba(30, 110, 184, .5); color: var(--ll-brand-blue, #1E6EB8); }
+.hts-btn:focus-visible { outline: 2px solid var(--ll-brand-blue, #1E6EB8); outline-offset: 2px; }
+.hts-role-note {
+  flex-basis: 100%;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ll-muted, #64748B);
+}
+.hts-role-note.on-dark { color: rgba(255, 255, 255, .66); flex-basis: auto; }
+
+.hts-cores { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.hts-core {
+  display: flex;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .72));
+  border: 1px solid rgba(19, 35, 58, .08);
+  box-shadow: 0 18px 44px -34px rgba(19, 35, 58, .55), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+.hts-core-ico {
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: rgba(30, 110, 184, .10);
+  color: var(--ll-brand-blue, #1E6EB8);
+}
+.hts-core-ico.ai { background: rgba(200, 164, 92, .14); color: var(--ll-brand-gold-strong, #80601F); }
+.hts-core b { display: block; margin-bottom: 4px; font-size: 14.5px; letter-spacing: -.01em; }
+.hts-core p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ll-muted, #64748B); }
+
+.hts-main { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; margin-bottom: 16px; }
+.hts-preview, .hts-flow, .hts-scenes, .hts-addon {
+  border-radius: 20px;
+  border: 1px solid rgba(19, 35, 58, .07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .68));
+  box-shadow: 0 28px 64px -44px rgba(19, 35, 58, .5), inset 0 1px 0 rgba(255, 255, 255, .95);
+  backdrop-filter: blur(18px) saturate(1.25);
+  padding: 22px 22px;
+  min-width: 0;
+}
+.hts-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.hts-card-eyebrow {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--ll-brand-gold-strong, #80601F);
+}
+.hts-card-head h3 { margin: 0; font-size: 16.5px; letter-spacing: -.02em; color: var(--ll-brand-base, #13233A); }
+.hts-demo-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ll-muted, #64748B);
+  background: rgba(19, 35, 58, .05);
+}
+.hts-preview-note { margin: 12px 0 0; font-size: 11px; line-height: 1.6; color: var(--ll-muted, #64748B); }
+
+.hts-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.hts-step { position: relative; display: flex; gap: 14px; padding-bottom: 18px; }
+.hts-step:last-child { padding-bottom: 0; }
+.hts-step::before {
+  content: "";
+  position: absolute;
+  left: 15px; top: 30px; bottom: 2px;
+  width: 1.5px;
+  background: linear-gradient(180deg, rgba(30, 110, 184, .28), rgba(30, 110, 184, .08));
+}
+.hts-step:last-child::before { display: none; }
+.hts-step-no {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 31px; height: 31px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-size: 10.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: var(--ll-brand-blue, #1E6EB8);
+  background: rgba(30, 110, 184, .10);
+  border: 1px solid rgba(30, 110, 184, .22);
+}
+.hts-step b { display: block; margin-bottom: 3px; font-size: 13px; color: var(--ll-ink, #13233A); }
+.hts-step p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--ll-muted, #64748B); }
+
+.hts-lower { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; margin-bottom: 16px; }
+.hts-scenes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.hts-scenes li { display: flex; gap: 9px; font-size: 12.5px; line-height: 1.6; color: var(--ll-ink, #13233A); }
+.hts-scenes li svg { flex-shrink: 0; margin-top: 3px; color: var(--ll-brand-blue, #1E6EB8); }
+.hts-scenes-note { margin: 14px 0 0; font-size: 11px; line-height: 1.6; color: var(--ll-muted, #64748B); }
+
+.hts-addon { background: linear-gradient(155deg, rgba(200, 164, 92, .08), rgba(255, 255, 255, .74)); border-color: rgba(200, 164, 92, .26); }
+.hts-addon-head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.hts-addon-head b { font-size: 14.5px; letter-spacing: -.01em; color: var(--ll-brand-base, #13233A); }
+.hts-addon-tag {
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ll-brand-gold-strong, #80601F);
+  background: rgba(200, 164, 92, .18);
+}
+.hts-addon > p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.7; color: var(--ll-muted, #64748B); }
+.hts-addon ul { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hts-addon li { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--ll-ink, #13233A); }
+.hts-addon li svg { color: var(--ll-brand-gold-strong, #80601F); flex-shrink: 0; }
+.hts-addon-note { font-size: 11px; line-height: 1.6; color: var(--ll-muted, #64748B); }
+
+.hts-cta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  background: var(--ll-brand-hero-gradient, linear-gradient(125deg, #13233A, #1F3864));
+  color: #fff;
+  overflow: hidden;
+}
+.hts-cta::after {
+  content: "";
+  position: absolute;
+  right: -60px; top: -80px;
+  width: 260px; height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200, 164, 92, .22), transparent 68%);
+  pointer-events: none;
+}
+.hts-cta-copy b { display: block; margin-bottom: 4px; font-size: 15.5px; letter-spacing: -.01em; }
+.hts-cta-copy span { font-size: 12.5px; color: rgba(255, 255, 255, .72); }
+
+/* 窄屏：两列降单列，按钮换行 */
+@media (max-width: 1024px) {
+  .hts-head { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .hts-main, .hts-lower { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .hts { padding: 28px 0 4px; }
+  .hts-head { padding: 0 4px; }
+  .hts-cores { grid-template-columns: 1fr; }
+  .hts-scenes ul { grid-template-columns: 1fr; }
+  .hts-cta { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .hts-preview, .hts-flow, .hts-scenes, .hts-addon { padding: 18px 16px; border-radius: 16px; }
+  .hts-head-actions { width: 100%; }
+  .hts-btn { flex: 1; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hts-btn { transition: none; }
+}
+</style>

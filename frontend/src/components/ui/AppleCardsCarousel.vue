@@ -141,7 +141,7 @@
                 <div class="modal-section">
                   <h4 class="modal-section-title">核心业务详情</h4>
                   <p class="modal-desc">
-                    {{ activeCard.content || activeCard.description || '官方签约认证供应链正品，支持大批量企业采购、增值税专用发票开具及企业信用账期月结服务。' }}
+                    {{ activeCard.content || activeCard.description || '官方签约认证供应链正品，支持大批量企业采购、增值税专用发票开具及企业信用账期月结服务' }}
                   </p>
                 </div>
 
@@ -274,7 +274,7 @@ function scroll(direction) {
 }
 
 // 卡片数据异步到达 / 容器尺寸变化后重新计算翻页可用态，
-// 否则挂载时列表为空会把「向右」永久置灰，导致翻页按钮失效。
+// 否则挂载时列表为空会把「向右」永久置灰，导致翻页按钮失效
 watch(() => props.items, () => nextTick(checkScroll), { deep: false })
 
 let resizeObserver = null

@@ -75,7 +75,9 @@ class TestAiToolsGateway(unittest.TestCase):
         resp_builtin = self.client.get("/v1/ai/tools?category=builtin", headers=self.auth_headers)
         self.assertEqual(resp_builtin.status_code, 200)
         builtin_data = resp_builtin.json()
-        self.assertEqual(builtin_data.get("count"), 4)
+        self.assertEqual(builtin_data.get("count"), 5)
+        self.assertIn("calculate_expression",
+                      {t["function"]["name"] for t in builtin_data.get("data", [])})
     def test_list_tools_role_filter(self):
         """按 Agent 角色过滤最小权限工具集（buyer/finance/fulfillment）。"""
         resp_buyer = self.client.get("/v1/ai/tools?role=buyer", headers=self.auth_headers)

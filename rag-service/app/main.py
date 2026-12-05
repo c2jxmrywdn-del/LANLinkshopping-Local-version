@@ -20,7 +20,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .config import settings
-from .engine import engine
+from .engine import EmbeddingUnavailableError, engine
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("rag.main")
@@ -101,7 +101,12 @@ async def query(req: QueryRequest, x_internal_secret: str | None = Header(defaul
     _require_secret(x_internal_secret)
     try:
         answer = await engine.query(req.question, req.mode, req.topK)
-        return {"answer": answer, "mode": req.mode}
+        # noContext 供调用方/排障区分「真的没检索到」与「模型答了但没内容」。
+        return {"answer": answer, "mode": req.mode, "noContext": not answer}
+    except EmbeddingUnavailableError as e:
+        # 上游依赖故障用 503：与「本服务内部错误」区分，便于快速定位到 Ollama。
+        log.error("query 失败（embedding 上游不可用）: %s", e)
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:  # noqa: BLE001
         log.exception("query 失败")
         raise HTTPException(status_code=500, detail=f"检索失败: {e}") from e

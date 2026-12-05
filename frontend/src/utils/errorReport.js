@@ -1,13 +1,13 @@
 /**
- * 运行时错误上报（P0-7）：window.onerror / unhandledrejection 统一收口。
+ * 运行时错误上报（P0-7）：window.onerror / unhandledrejection 统一收口
  *
  * 职责与边界（依 main.js 引用契约定版）：
  * - 去重：同 message+stack 指纹在会话内只上报一次；
  * - 会话上限：单页会话最多上报 N 条，超限静默丢弃，防错误风暴；
  * - traffic events 静默通道：错误事件走 api/index.js 的 trafficApi 静默上报
- *   （接口自身吞错，任何失败都不产生二次异常、不弹任何 UI）。
+ *   （接口自身吞错，任何失败都不产生二次异常、不弹任何 UI）
  *
- * 错误上报是旁路监控：本模块绝不抛错——所有路径包 try/catch，失败即放弃本条。
+ * 错误上报是旁路监控：本模块绝不抛错——所有路径包 try/catch，失败即放弃本条
  */
 
 const SESSION_KEY = 'll_error_report_count'
@@ -74,8 +74,8 @@ function handle(kind, message, stack, extra) {
 }
 
 /**
- * 安装全局错误收口（app 参数保留：预留 Vue errorHandler 挂载点，当前用不到）。
- * 幂等：重复调用只生效一次（Vite HMR 模块重载安全）。
+ * 安装全局错误收口（app 参数保留：预留 Vue errorHandler 挂载点，当前用不到）
+ * 幂等：重复调用只生效一次（Vite HMR 模块重载安全）
  */
 export function installErrorReport(app) {
   if (installed || typeof window === 'undefined') return

@@ -78,7 +78,7 @@ class TechAggregateCommandServiceTest {
     void createDemandRejectsForbiddenClaimBeforePersisting() {
         TechDemandService service = new TechDemandService(demandMapper, projectService, guard, publisher);
         assertThrows(BusinessException.class,
-                () -> service.createDemand(1L, demandRequest("我们是政府指定平台，保证成交。")));
+                () -> service.createDemand(1L, demandRequest("我们是政府指定平台，保证成交")));
         verify(demandMapper, never()).insert(any(TechDemand.class));
         verify(projectService, never()).createProject(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
@@ -86,7 +86,7 @@ class TechAggregateCommandServiceTest {
     @Test
     void createDemandPersistsProjectAndPublishesAfterCommitEvent() {
         TechDemandService service = new TechDemandService(demandMapper, projectService, guard, publisher);
-        assertDoesNotThrow(() -> service.createDemand(1L, demandRequest("寻找耐高温导热材料，预算 30-80 万。")));
+        assertDoesNotThrow(() -> service.createDemand(1L, demandRequest("寻找耐高温导热材料，预算 30-80 万")));
         verify(demandMapper).insert(any(TechDemand.class));
         verify(projectService).createProject(any(), eq("MATCH"), any(), eq("INTAKE"), any(), any(), any(),
                 eq("DEMAND"), any(), any(), any(), any());

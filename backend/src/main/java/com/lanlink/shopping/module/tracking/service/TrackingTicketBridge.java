@@ -32,7 +32,7 @@ public class TrackingTicketBridge {
     public Map<String, Object> bridge(LogisticsAlert alert, LogisticsWaybill waybill, Long operatorUserId) {
         String title = truncate("物流异常转工单-" + waybill.getWaybillNo(), 100);
         String content = truncate(String.format(
-                "运单 %s（订单 %s）物流异常转人工跟进。告警类型：%s；告警内容：%s",
+                "运单 %s（订单 %s）物流异常转人工跟进告警类型：%s；告警内容：%s",
                 waybill.getWaybillNo(), waybill.getOrderNo(), alert.getAlertType(), alert.getContent()), 2000);
         SupportTicket ticket = supportTicketService.submit(operatorUserId, "order", title, content, null);
 

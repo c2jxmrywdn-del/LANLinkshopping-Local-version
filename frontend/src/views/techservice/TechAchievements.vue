@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">ACHIEVEMENT LIBRARY · DORMANT PATENTS</span>
-        <h1>{{ isEn ? 'Not every patent is an asset. Screen before you invest.' : '不是每一件专利都是资产，先快筛再投入。' }}</h1>
+        <h1>{{ isEn ? 'Not every patent is an asset. Screen before you invest.' : '不是每一件专利都是资产，先快筛再投入' }}</h1>
         <p>
           {{ isEn
             ? 'Browse patents and technology achievements with legal status, maturity, licensing mode and a quick screening score. Formal appraisal is issued by qualified institutions.'
-            : '查看专利与技术成果的法律状态、成熟度、许可方式与快筛评分；正式评估由具备相应能力的第三方机构出具。' }}
+            : '查看专利与技术成果的法律状态、成熟度、许可方式与快筛评分；正式评估由具备相应能力的第三方机构出具' }}
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="go('/tech/hosting')">
@@ -27,7 +27,7 @@
         :title="isEn ? 'Achievements open for licensing or assignment' : '开放许可、转让或合作的成果'"
         :desc="isEn
           ? 'Quick screening is a reference, not an appraisal. It helps decide whether to spend on formal evaluation and validation.'
-          : '快筛结果仅供参考，不替代正式评估；它的作用是帮助判断是否值得投入评估与验证资源。'"
+          : '快筛结果仅供参考，不替代正式评估；它的作用是帮助判断是否值得投入评估与验证资源'"
       />
       <div class="tech-toolbar">
         <SegmentedControl v-model="type" :options="typeOptions" :aria-label="isEn ? 'Type filter' : '类型筛选'" />
@@ -64,7 +64,7 @@
         <div v-else-if="!loading" class="tech-empty">
           <BadgeCheck :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No matching achievements' : '暂无匹配成果' }}</b>
-          <span>{{ isEn ? 'Try a different industry or include dormant patents.' : '换个行业，或把筛选范围放宽到沉睡专利。' }}</span>
+          <span>{{ isEn ? 'Try a different industry or include dormant patents.' : '换个行业，或把筛选范围放宽到沉睡专利' }}</span>
         </div>
       </a-spin>
 
@@ -205,7 +205,7 @@
             are completed before the hosting agreement is activated.
           </span>
           <span v-else>
-            不收取挂牌费，成交后按 15–25% 收取服务分成；托管协议生效前完成权属与年费核查，不成交不收费。
+            不收取挂牌费，成交后按 15–25% 收取服务分成；托管协议生效前完成权属与年费核查，不成交不收费
           </span>
         </div>
       </div>
@@ -243,7 +243,7 @@
             licensed partners; the demo environment does not move real money.
           </span>
           <span v-else>
-            平台不代收代付交易资金；资金监管、结算与合同鉴证由持牌合作机构办理；演示环境不划转真实资金。
+            平台不代收代付交易资金；资金监管、结算与合同鉴证由持牌合作机构办理；演示环境不划转真实资金
           </span>
         </div>
       </div>
@@ -395,7 +395,7 @@ function openHosting(achievement) {
     : '权属与年费核查、技术画像、许可/转让方案设计、买家匹配'
   hostingForm.activationPlan = isEn.value
     ? 'Prioritize the strongest application scenario, prepare a one-page technology brief, and approach 3–5 target buyers.'
-    : '优先锁定最强应用场景，制作一页式技术简报，定向触达 3–5 家潜在买家。'
+    : '优先锁定最强应用场景，制作一页式技术简报，定向触达 3–5 家潜在买家'
   hostingForm.feeMode = 'COMMISSION'
   hostingForm.feeAmount = 0
   hostingOpen.value = true

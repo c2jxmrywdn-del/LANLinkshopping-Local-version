@@ -2,26 +2,26 @@ import { describe, it, expect } from 'vitest'
 import aboutSource from './AboutUs.vue?raw'
 
 /**
- * 关于页 Hero 视觉契约：纯色平面底，不允许"会动/会扫"的玻璃与光栅。
+ * 关于页 Hero 视觉契约：纯色平面底，不允许"会动/会扫"的玻璃与光栅
  *
  * <p>历史问题（用户多次反馈，截图红圈处）：
  * ① `.about-hero` 用 `linear-gradient(135deg, …5 段浅蓝…)`，在大面积浅底上形成
  *    一条明显的斜向明暗带，看起来像光栅扫过；
  * ② `.hero-stat` 是完整 day-glass 材质：140deg 双层渐变描边 + blur(16px)，
  *    把下层渐变透上来放大斜带；
- * ③ `.hero-stat::before` 还有 6s 循环的 `llDaySheen` 斜向扫光动画。
+ * ③ `.hero-stat::before` 还有 6s 循环的 `llDaySheen` 斜向扫光动画
  *
- * <p>这里用静态断言锁死：Hero 区不得再出现这些规则，避免后续"美化"又把它们加回来。
+ * <p>这里用静态断言锁死：Hero 区不得再出现这些规则，避免后续"美化"又把它们加回来
  */
 describe('AboutUs Hero 纯色平面底', () => {
   const src = aboutSource.replace(/\r\n/g, '\n')
 
   /**
-   * 取某个选择器**最后一条顶层规则体**。
+   * 取某个选择器**最后一条顶层规则体**
    *
    * <p>同一选择器可能在文件里定义多次（基础 + 覆盖），CSS 以后者为准；
    * 但媒体查询内也有同名规则（只改 padding 等），那些不属于"基础样式"，
-   * 因此只在顶层（花括号深度为 0）匹配 `选择器 {`。
+   * 因此只在顶层（花括号深度为 0）匹配 `选择器 {`
    */
   function rule(selector) {
     let last = null
@@ -68,10 +68,10 @@ describe('AboutUs Hero 纯色平面底', () => {
   }
 
   /**
-   * Hero 底色：还原浅蓝层次，但必须垂直方向。
+   * Hero 底色：还原浅蓝层次，但必须垂直方向
    *
    * <p>斜向（135deg）会在浅底上形成明显斜带（"光栅"），是此前被反复反馈的问题；
-   * 垂直方向（180deg）保留同样的上浅—中深—下浅层次，不会产生斜向条纹。
+   * 垂直方向（180deg）保留同样的上浅—中深—下浅层次，不会产生斜向条纹
    */
   it('Hero 底色为垂直浅蓝渐变，不含斜向角度与径向亮斑', () => {
     const heroRule = rule('.about-hero {')

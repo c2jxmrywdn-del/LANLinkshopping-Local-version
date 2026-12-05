@@ -209,7 +209,7 @@
         <img :src="currentEpodUrl" alt="e-POD公章原件" class="epod-modal-img" />
         <p class="epod-tip">
           <ShieldCheck :size="14" class="text-emerald-600 inline mr-1" />
-          该照片已在买家收货现场完成加盖公章真实性核对，不可篡改防抵赖。
+          该照片已在买家收货现场完成加盖公章真实性核对，不可篡改防抵赖
         </p>
       </div>
     </a-modal>

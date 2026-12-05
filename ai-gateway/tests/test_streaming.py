@@ -10,6 +10,7 @@ import os
 import sys
 import time
 import unittest
+from unittest.mock import MagicMock
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -111,6 +112,49 @@ class LlamaCppPostStreamTest(unittest.TestCase):
             with self.assertRaises(OSError):
                 list(self.backend._post_stream([{"role": "user", "content": "hi"}], 0.3, 64))
         self.assertEqual(self.backend.circuit_breaker.failure_count, before + 1)
+
+
+class LlamaCppTimeoutTest(unittest.TestCase):
+    """长文预填超时不得沿用短请求的快速失败阈值。"""
+
+    def setUp(self):
+        self.backend = LlamaCppBackend("http://llama-cpp:8123", "qwen2.5-7b")
+        self.backend.timeout = 20.0
+        self.backend.long_timeout = 240.0
+
+    def test_short_prompt_keeps_fast_timeout(self):
+        self.assertEqual(self.backend._timeout_for([{"role": "user", "content": "hi"}]), 20.0)
+
+    def test_long_prompt_is_extended_beyond_20s(self):
+        timeout = self.backend._timeout_for([{"role": "user", "content": "x" * 44000}])
+        self.assertGreater(timeout, 23.0)
+        self.assertLessEqual(timeout, 240.0)
+
+    def test_long_prompt_is_capped_by_long_timeout(self):
+        timeout = self.backend._timeout_for([{"role": "user", "content": "x" * 400000}])
+        self.assertEqual(timeout, 240.0)
+
+    def test_all_three_transports_use_extended_timeout(self):
+        captured = []
+
+        def fake_urlopen(req, timeout=None):
+            captured.append(timeout)
+            if req.full_url.endswith("/v1/chat/completions") and \
+                    json.loads(req.data.decode("utf-8")).get("stream"):
+                return _FakeSSEResponse(["ok"])
+            resp = MagicMock()
+            resp.__enter__.return_value.read.return_value = json.dumps(
+                {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
+            ).encode("utf-8")
+            return resp
+
+        long_messages = [{"role": "user", "content": "x" * 44000}]
+        with patch.object(llm_mod.urllib.request, "urlopen", side_effect=fake_urlopen):
+            self.backend._post(long_messages, 0.0, 8)
+            self.backend._post_raw(long_messages, 0.0, 8)
+            list(self.backend._post_stream(long_messages, 0.0, 8))
+        self.assertEqual(len(captured), 3)
+        self.assertTrue(all(t > 23.0 for t in captured), captured)
 
 
 class ChatStreamContractTest(unittest.TestCase):

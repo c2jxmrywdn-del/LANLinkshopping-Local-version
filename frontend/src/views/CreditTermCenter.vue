@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow">ENTERPRISE CREDIT</div>
         <h1>账期管理</h1>
-        <p>授信额度、账单到期、还款与对账统一管理。</p>
+        <p>授信额度、账单到期、还款与对账统一管理</p>
       </div>
       <div class="hero-actions">
         <a-tag v-if="status === 'ACTIVE'" color="green" class="state-tag">已生效</a-tag>
@@ -23,7 +23,7 @@
       type="error"
       show-icon
       message="账期信息加载失败"
-      description="请检查网络连接后重试，或稍后再访问。"
+      description="请检查网络连接后重试，或稍后再访问"
       class="notice"
     >
       <template #action><a-button size="small" @click="load">重试</a-button></template>
@@ -85,7 +85,7 @@
           show-icon
           class="notice"
           message="有对公转账登记待财务核销"
-          :description="`待确认金额 ¥${money(summary.pendingTransferAmount)}，核销后自动冲减对应账单并恢复授信额度。`"
+          :description="`待确认金额 ¥${money(summary.pendingTransferAmount)}，核销后自动冲减对应账单并恢复授信额度`"
         >
           <template #action>
             <a-button size="small" @click="$router.push('/credit-term/bills?status=unpaid')">查看账单</a-button>
@@ -98,7 +98,7 @@
           show-icon
           class="notice"
           message="调额申请审核中"
-          :description="`申请额度 ¥${money(pendingAdjustment.requestedLimit)} / ${pendingAdjustment.termDays} 天，审核期间原额度继续可用。`"
+          :description="`申请额度 ¥${money(pendingAdjustment.requestedLimit)} / ${pendingAdjustment.termDays} 天，审核期间原额度继续可用`"
         >
           <template #action>
             <a-button size="small" @click="$router.push('/credit-term/adjust')">查看申请</a-button>
@@ -209,7 +209,7 @@
           type="info"
           show-icon
           message="尚未开通企业账期"
-          description="提交授信额度与账期申请，平台审核通过后即可在订单结算页使用。"
+          description="提交授信额度与账期申请，平台审核通过后即可在订单结算页使用"
           class="notice"
         />
         <a-alert
@@ -217,7 +217,7 @@
           type="warning"
           show-icon
           message="授信审核中"
-          description="平台正在核验企业信息与采购需求，审核通过后额度会自动生效。"
+          description="平台正在核验企业信息与采购需求，审核通过后额度会自动生效"
           class="notice"
         />
         <a-alert
@@ -225,7 +225,7 @@
           type="error"
           show-icon
           message="本次申请未通过"
-          :description="account?.reviewRemark || '可重新提交新的账期申请。'"
+          :description="account?.reviewRemark || '可重新提交新的账期申请'"
           class="notice"
         />
 
@@ -257,27 +257,27 @@
         <div class="rule-grid">
           <div>
             <h4>申请与审核</h4>
-            <p>按采购规模提交额度与账期，平台综合企业资料、采购记录与履约情况审核。</p>
+            <p>按采购规模提交额度与账期，平台综合企业资料、采购记录与履约情况审核</p>
           </div>
           <div>
             <h4>使用额度</h4>
-            <p>审核通过后，结算页选择「账期/尾款」即可占用授信，账单按账期自动生成。</p>
+            <p>审核通过后，结算页选择「账期/尾款」即可占用授信，账单按账期自动生成</p>
           </div>
           <div>
             <h4>到期还款</h4>
-            <p>支持企业钱包实时还款与对公转账登记；转账需平台财务核销后入账。</p>
+            <p>支持企业钱包实时还款与对公转账登记；转账需平台财务核销后入账</p>
           </div>
           <div>
             <h4>额度恢复</h4>
-            <p>还款入账后自动恢复可用授信；订单取消或退款会释放未使用额度。</p>
+            <p>还款入账后自动恢复可用授信；订单取消或退款会释放未使用额度</p>
           </div>
           <div>
             <h4>额度调整</h4>
-            <p>已生效账户可提交调额申请，审核期间原额度继续可用；审核通过后按新额度执行。</p>
+            <p>已生效账户可提交调额申请，审核期间原额度继续可用；审核通过后按新额度执行</p>
           </div>
           <div>
             <h4>逾期提醒</h4>
-            <p>请在到期日前完成还款，逾期账单会标记风险并影响后续授信评估。</p>
+            <p>请在到期日前完成还款，逾期账单会标记风险并影响后续授信评估</p>
           </div>
         </div>
       </a-card>

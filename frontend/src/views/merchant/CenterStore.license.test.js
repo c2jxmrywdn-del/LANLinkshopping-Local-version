@@ -3,13 +3,13 @@ import storeSource from './CenterStore.vue?raw'
 import gateSource from '../../components/admin/LicenseGateImage.vue?raw'
 
 /**
- * 商户端营业执照展示契约。
+ * 商户端营业执照展示契约
  *
  * <p>回归缺陷：原实现 `<a-image :src="store.licenseUrl">` 直接输出原件，
- * 既绕过人机验证，也把无水印原图暴露给任何能打开商户中心的人。
+ * 既绕过人机验证，也把无水印原图暴露给任何能打开商户中心的人
  *
  * <p>现在必须走 LicenseGateImage（验证码 → 票据 → 服务端水印），
- * 且商户端不得自行传 merId（越权面交给服务端按登录账号收敛）。
+ * 且商户端不得自行传 merId（越权面交给服务端按登录账号收敛）
  */
 describe('商户中心 · 营业执照展示', () => {
   const store = storeSource.replace(/\r\n/g, '\n')

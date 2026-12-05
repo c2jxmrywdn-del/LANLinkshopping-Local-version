@@ -10,9 +10,9 @@
 <script setup>
 /**
  * Marquee — Magic UI marquee 的 Vue 移植（上游 magicuidesign/magicui，MIT；
- * 原始源码 docs/ui-reference/magicui/marquee.tsx）。纯 CSS 实现：
+ * 原始源码 docs/ui-reference/magicui/marquee.tsx）纯 CSS 实现：
  * 内容重复 repeat 份，每组位移恰好 `自身宽度 + gap`（translateX(calc(-100% - var(--gap)))）
- * 实现无缝循环；pauseOnHover 冻结动画，reverse 反向，vertical 纵向。
+ * 实现无缝循环；pauseOnHover 冻结动画，reverse 反向，vertical 纵向
  */
 defineProps({
   reverse: { type: Boolean, default: false },

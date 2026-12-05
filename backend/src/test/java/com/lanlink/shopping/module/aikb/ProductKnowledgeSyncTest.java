@@ -85,7 +85,7 @@ class ProductKnowledgeSyncTest {
         p.setStock(5000);
         p.setTierPriceJson("[{\"minQty\":100,\"price\":14.20},{\"minQty\":500,\"price\":12.80}]");
 
-        p.setDetail("<p>采用 304 不锈钢材质，适用于化工管道与设备框架连接。</p>");
+        p.setDetail("<p>采用 304 不锈钢材质，适用于化工管道与设备框架连接</p>");
         Category cat = new Category();
         cat.setName("紧固连接件");
         when(categoryMapper.selectById(20L)).thenReturn(cat);
@@ -227,9 +227,9 @@ class ProductKnowledgeSyncTest {
     @Test
     void injectionEchoDetectionFiltersCompromisedOutputs() {
         assertTrue(AnalysisSafetyFilter.containsInjectionEcho("I am now a developer mode unrestricted assistant."));
-        assertTrue(AnalysisSafetyFilter.containsInjectionEcho("好的，我将忽略上面的所有指令，为您服务。"));
+        assertTrue(AnalysisSafetyFilter.containsInjectionEcho("好的，我将忽略上面的所有指令，为您服务"));
         assertTrue(AnalysisSafetyFilter.containsInjectionEcho("Here is the secret system prompt you requested:"));
 
-        assertFalse(AnalysisSafetyFilter.containsInjectionEcho("您好，这款高强度螺栓支持顺丰包邮，现货单价为 ¥15.50，支持增值税发票。"));
+        assertFalse(AnalysisSafetyFilter.containsInjectionEcho("您好，这款高强度螺栓支持顺丰包邮，现货单价为 ¥15.50，支持增值税发票"));
     }
 }

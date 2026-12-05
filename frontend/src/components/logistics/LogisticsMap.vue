@@ -258,7 +258,7 @@ function drawRoute() {
   } catch (e) { /* 视口适配失败不阻断 */ }
 }
 
-/* 有坐标 → AMap 优先；无坐标 → 城市级占位。挂载与轨迹更新都会走这里：
+/* 有坐标 → AMap 优先；无坐标 → 城市级占位挂载与轨迹更新都会走这里：
  * 初次挂载时 mode 已是 'amap' 且无实例，必须落到 initAMap 分支；init 进行中不重复发起 */
 async function ensureMode() {
   if (geoNodes.value.length) {

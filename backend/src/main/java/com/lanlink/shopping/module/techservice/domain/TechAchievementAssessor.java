@@ -75,7 +75,7 @@ public final class TechAchievementAssessor {
         out.put("levelLabel", levelLabel);
         out.put("reasons", reasons);
         out.put("standard", "参考 GB/T 44731-2024《科技成果评估规范》与 GB/T 42748-2023《专利评估指引》的方法框架");
-        out.put("disclaimer", "本结果为平台算法快筛，仅供初步判断，不构成评估结论、定价依据或投资建议；正式评估须由具备相应能力的第三方机构出具报告。");
+        out.put("disclaimer", "本结果为平台算法快筛，仅供初步判断，不构成评估结论、定价依据或投资建议；正式评估须由具备相应能力的第三方机构出具报告");
         return out;
     }
 

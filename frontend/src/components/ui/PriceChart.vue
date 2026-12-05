@@ -36,8 +36,8 @@
 
 <script setup>
 /**
- * PriceChart — 价格走势 SVG 双折线图（商户中心价格监控/商品详情共用）。
- * 零依赖：viewBox 自适应（preserveAspectRatio:none 拉伸），面积渐变 + 原生 title 悬停数值。
+ * PriceChart — 价格走势 SVG 双折线图（商户中心价格监控/商品详情共用）
+ * 零依赖：viewBox 自适应（preserveAspectRatio:none 拉伸），面积渐变 + 原生 title 悬停数值
  * series: [{ name, color, data: [{label, value}], dashed?, fill?, width? }]
  */
 import { computed, useId } from 'vue'

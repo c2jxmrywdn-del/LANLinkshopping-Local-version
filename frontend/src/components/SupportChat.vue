@@ -7,7 +7,7 @@
       <span class="support-launcher-text">智能客服</span>
     </button>
 
-    <!-- 聊天面板：Border Beam 改为品牌琥珀、慢速、静止色相，避免彩虹边喧宾夺主。
+    <!-- 聊天面板：Border Beam 改为品牌琥珀、慢速、静止色相，避免彩虹边喧宾夺主
          BorderBeam 为多根组件不透传 class，定位由外层 .support-beam-host 容器接管 -->
     <div v-if="visible" class="support-beam-host">
       <BorderBeam :border-radius="20" theme="light" color-variant="gold" :static-colors="true" :strength="0.45" :duration="10">
@@ -195,7 +195,7 @@
           <span class="consent-full">允许保存脱敏对话，供客服跟进与改进知识库（可选）</span>
           <span class="consent-short">允许保存脱敏对话（可选）</span>
         </label>
-        <p class="consent-note">不勾选时仍可使用知识库客服，但本次对话不会保存到客服工作台。请勿发送密码、验证码或银行卡信息。</p>
+        <p class="consent-note">不勾选时仍可使用知识库客服，但本次对话不会保存到客服工作台请勿发送密码、验证码或银行卡信息</p>
       </footer>
       </section>
       </BorderBeam>
@@ -204,7 +204,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { Volume2, VolumeX, Square, Mic, PhoneCall, PhoneOff, AudioLines, Eye, FileText, FileWarning, Headphones, RotateCcw, X } from 'lucide-vue-next'
 import { VoiceStreamClient } from '../api/voiceStreamClient'
@@ -220,8 +220,8 @@ import AiSourceCitations from './ai/AiSourceCitations.vue'
 import AiQuoteCard from './ai/AiQuoteCard.vue'
 import { translateDataText, t } from '../i18n'
 
-const FALLBACK = '您好！感谢您的咨询。当前客服仅能解答 LANLinkshopping 专属知识库已收录的电商相关问题，可咨询账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置；其他问题暂不在可答范围内，敬请谅解。'
-const WELCOME = '您好，我是 LANLinkshopping 专属客服。请咨询平台账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息或 Cookie 设置等已收录问题。'
+const FALLBACK = '您好！感谢您的咨询当前客服仅能解答 LANLinkshopping 专属知识库已收录的电商相关问题，可咨询账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置；其他问题暂不在可答范围内，敬请谅解'
+const WELCOME = '您好，我是 LANLinkshopping 专属客服请咨询平台账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息或 Cookie 设置等已收录问题'
 const TOKEN_KEY = 'll_support_visitor_token'
 const TTS_ENABLED_KEY = 'll_support_tts_enabled'
 // 人工会话态本地标记（P1-20）：后端 waiting_agent 由管理端消息中心维护，
@@ -267,7 +267,7 @@ const draft = ref('')
 const loading = ref(false)
 const messageList = ref(null)
 const visitorToken = ref(createToken())
-// 默认开启脱敏对话留存：为意图/客服模型的后训练沉淀语料；用户可随时取消勾选。
+// 默认开启脱敏对话留存：为意图/客服模型的后训练沉淀语料；用户可随时取消勾选
 const persistConversation = ref(true)
 const lastHistoryMessageId = ref(0)
 const messages = ref([{ role: 'assistant', text: WELCOME }])
@@ -446,9 +446,9 @@ async function speak(text, target) {
   try {
     result = await synthesize(plain.slice(0, TTS_MAX_CHARS))
   } catch (err) {
-    // TTS 是增强能力，失败不能让文字回答受影响；但**必须给出可见反馈**。
-    // 历史实现是空 catch，用户点「朗读」完全没反应，只能判断为「朗读功能坏了」。
-    // 只在用户主动触发（target 非空 / 手动点击）时提示，避免自动播报失败刷屏。
+    // TTS 是增强能力，失败不能让文字回答受影响；但**必须给出可见反馈**
+    // 历史实现是空 catch，用户点「朗读」完全没反应，只能判断为「朗读功能坏了」
+    // 只在用户主动触发（target 非空 / 手动点击）时提示，避免自动播报失败刷屏
     if (target) {
       const detail = String(err?.message || '').trim()
       message.warning(detail && !/暂不可用/.test(detail)
@@ -513,6 +513,17 @@ function maybeAutoSpeak(item) {
 }
 
 function toggle() { visible.value = !visible.value }
+
+/**
+ * 全局打开客服的入口：页面上的「咨询」类按钮无法直接拿到本组件实例，
+ * 约定通过 `ll-open-support` 事件唤起带 `prefill` 时把问题填进输入框，
+ * 用户补一句背景就能发送，省去重复描述
+ */
+function openFromExternal(event) {
+  visible.value = true
+  const prefill = event?.detail?.prefill
+  if (prefill && !loading.value) draft.value = String(prefill)
+}
 function askSuggested(question) {
   if (loading.value) return
   draft.value = question
@@ -523,7 +534,7 @@ function askSuggested(question) {
  * 转人工（P1-20）：经 supportApi.ask 落一条普通客户消息——
  * 后端无访客侧转人工端点（SupportController /ask 仅 action=ask|history，
  * 消息 sender_type 仅 customer/bot，会话 status 由管理端维护），
- * 转人工语义由前端本地人工会话态表达；持久化关闭时仅本地进入会话态。
+ * 转人工语义由前端本地人工会话态表达；持久化关闭时仅本地进入会话态
  */
 async function requestHuman() {
   if (transferRequesting.value || humanSession.value) return
@@ -559,7 +570,11 @@ watch(visible, isVisible => {
     pollTimer = window.setInterval(() => { void syncHistory() }, 12000)
   }
 })
-onBeforeUnmount(stopPolling)
+onMounted(() => { document.addEventListener('ll-open-support', openFromExternal) })
+onBeforeUnmount(() => {
+  document.removeEventListener('ll-open-support', openFromExternal)
+  stopPolling()
+})
 function stopPolling() {
   if (pollTimer) window.clearInterval(pollTimer)
   pollTimer = null
@@ -580,8 +595,8 @@ async function syncHistory() {
   const isStreamingAny = messages.value.some(m => m.isStreaming)
   if (isStreamingAny) return
 
-  // 本地刚上屏的消息还没有服务端 id。AI 回答和人工会话都按正文对上，
-  // 避免历史回放把同一条问题和回答再画一遍。
+  // 本地刚上屏的消息还没有服务端 idAI 回答和人工会话都按正文对上，
+  // 避免历史回放把同一条问题和回答再画一遍
   const localEcho = messages.value.filter(m => m.role === 'user' && !m.messageId)
   const localAnswers = messages.value.filter(m => m.role !== 'user' && !m.messageId && m.text)
 

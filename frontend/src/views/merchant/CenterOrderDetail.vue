@@ -123,7 +123,7 @@
                 </a-button>
               </template>
               <a-empty v-else-if="!canShip" :image="aEmpty.PRESENTED_IMAGE_SIMPLE" description="暂无运单" />
-              <p v-else class="ship-tip">完成发货后运单将显示在这里，买家可在订单页跟踪配送。</p>
+              <p v-else class="ship-tip">完成发货后运单将显示在这里，买家可在订单页跟踪配送</p>
             </a-card>
           </div>
         </div>
@@ -150,7 +150,7 @@
              @ok="doInspect">
       <a-alert type="info" show-icon style="margin-bottom: 16px;"
                :message="'买家寄回单号：' + (vo?.order?.returnCarrierName || '快递') + ' ' + (vo?.order?.returnWaybillNo || '—')"
-               description="质检合格系统将自动恢复商品物理库存，并触发原路自动打款退款；若存在货损破损，将转入争议协商流程。" />
+               description="质检合格系统将自动恢复商品物理库存，并触发原路自动打款退款；若存在货损破损，将转入争议协商流程" />
       <a-form layout="vertical">
         <a-form-item label="质检结论" required>
           <a-radio-group v-model:value="inspectStatus">
@@ -269,14 +269,14 @@ const refundBanner = computed(() => {
   const o = vo.value?.order
   if (!o || !o.refundStatus || o.refundStatus === 'none') return null
   const map = {
-    applied: { type: 'warning', text: `买家申请退款：${o.refundReason || '未填写原因'}`, desc: '请商户及时初审：确认无误可点击上方「同意初审」，若情况不符可点击「驳回退款」并注明原因。' },
-    merchant_approved: { type: 'info', text: o.refundType === 'return_goods' ? '初审已同意退货 · 待买家寄回' : '商户初审已通过 · 待平台复核', desc: o.refundType === 'return_goods' ? '已向买家下发退货收件人与仓库地址，等待买家寄回包裹并回填单号。' : '您已同意买家的退款申请，已进入平台复核，复核通过后才会原路退款。' },
-    shipping_back: { type: 'info', text: `买家已寄回退货包裹：${o.returnCarrierName || '快递'} ${o.returnWaybillNo || ''}`, desc: '请在仓库收到货物后，点击上方「扫码验货质检入库」录入质检结论。合格后系统自动打款。' },
-    received: { type: 'info', text: '退货包裹仓库已签收 · 质检中', desc: '请尽快完成开箱验货并录入质检结论。' },
-    dispute: { type: 'error', text: `退货验货异常：${o.inspectResult || '货物破损'}`, desc: '商品质检未通过，已进入争议协商流程，当前未恢复库存且未触发打款。' },
-    rejected: { type: 'info', text: `退款申请已驳回：${o.refundRejectReason || ''}`, desc: '买家可重新发起申请，请留意订单状态变化。' },
-    processing: { type: 'processing', text: '退款处理中', desc: '退款正在原路返回买家账户。' },
-    partial: { type: 'warning', text: `已部分退款：¥${money(o.refundAmount)}`, desc: `买家可再次申请剩余金额退款。申请原因：${o.refundReason || '—'}` },
+    applied: { type: 'warning', text: `买家申请退款：${o.refundReason || '未填写原因'}`, desc: '请商户及时初审：确认无误可点击上方「同意初审」，若情况不符可点击「驳回退款」并注明原因' },
+    merchant_approved: { type: 'info', text: o.refundType === 'return_goods' ? '初审已同意退货 · 待买家寄回' : '商户初审已通过 · 待平台复核', desc: o.refundType === 'return_goods' ? '已向买家下发退货收件人与仓库地址，等待买家寄回包裹并回填单号' : '您已同意买家的退款申请，已进入平台复核，复核通过后才会原路退款' },
+    shipping_back: { type: 'info', text: `买家已寄回退货包裹：${o.returnCarrierName || '快递'} ${o.returnWaybillNo || ''}`, desc: '请在仓库收到货物后，点击上方「扫码验货质检入库」录入质检结论合格后系统自动打款' },
+    received: { type: 'info', text: '退货包裹仓库已签收 · 质检中', desc: '请尽快完成开箱验货并录入质检结论' },
+    dispute: { type: 'error', text: `退货验货异常：${o.inspectResult || '货物破损'}`, desc: '商品质检未通过，已进入争议协商流程，当前未恢复库存且未触发打款' },
+    rejected: { type: 'info', text: `退款申请已驳回：${o.refundRejectReason || ''}`, desc: '买家可重新发起申请，请留意订单状态变化' },
+    processing: { type: 'processing', text: '退款处理中', desc: '退款正在原路返回买家账户' },
+    partial: { type: 'warning', text: `已部分退款：¥${money(o.refundAmount)}`, desc: `买家可再次申请剩余金额退款申请原因：${o.refundReason || '—'}` },
     success: { type: 'success', text: `退款成功：¥${money(o.refundAmount)}`, desc: `申请原因：${o.refundReason || '—'}` }
   }
   return map[o.refundStatus] || null
@@ -290,7 +290,7 @@ const rejectLoading = ref(false)
 function openApproveModal() {
   Modal.confirm({
     title: '同意退款初审',
-    content: '同意后售后单进入「待平台复核」，平台复核通过后才会原路出款（商户初审不直接打款）。是否确认同意？',
+    content: '同意后售后单进入「待平台复核」，平台复核通过后才会原路出款（商户初审不直接打款）是否确认同意？',
     okText: '确认同意',
     cancelText: '取消',
     onOk: async () => {
@@ -409,7 +409,7 @@ function signConfirm() {
   if (!wb) return
   Modal.confirm({
     title: '确认该运单已签收？',
-    content: `运单 ${wb.waybillNo} 将被标记为「已签收」，订单进入完成状态。请与买家确认后操作。`,
+    content: `运单 ${wb.waybillNo} 将被标记为「已签收」，订单进入完成状态请与买家确认后操作`,
     okText: '确认签收', cancelText: '取消',
     onOk: async () => {
       try {

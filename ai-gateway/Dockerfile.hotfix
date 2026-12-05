@@ -1,0 +1,16 @@
+# 增量热修镜像：在已构建的网关镜像之上只替换 app/ 并补齐新增依赖，
+# 用于「源码已改但不想重跑全量依赖安装」的场景（例如长文超时修复）。
+#
+# 构建（必须在 ai-gateway 目录内，基础镜像需已存在）：
+#   docker build -f Dockerfile.hotfix -t lanlink-ai-gateway:hotfix-20261204 .
+# 指定其他基础镜像：
+#   docker build -f Dockerfile.hotfix --build-arg BASE_IMAGE=lanlink-ai-gateway:rollback-20261204 \
+#     -t lanlink-ai-gateway:hotfix-20261204 .
+#
+# 注意：基础镜像是本地标签，换机器/CI 时需先有对应镜像，或改用完整 Dockerfile 构建。
+ARG BASE_IMAGE=lanlink-ai-gateway:latest
+FROM ${BASE_IMAGE}
+USER root
+COPY app /app/app
+RUN pip install --no-cache-dir --index-url https://mirrors.aliyun.com/pypi/simple/ jsonschema==4.26.0
+USER 10001:10001

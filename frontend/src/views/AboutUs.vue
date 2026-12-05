@@ -14,10 +14,10 @@
     <section class="about-hero">
       <div class="hero-copy">
         <span class="eyebrow">ABOUT LANLINK SHOPPING</span>
-        <h1>让采购、商品与增长<br /><em>在同一个网络里连接。</em></h1>
+        <h1>让采购、商品与增长<br /><em>在同一个网络里连接</em></h1>
         <p>
           LANLinkshopping 面向 B2B 场景，将商品展示、在线交易、会员营销、商户经营与平台运营
-          汇聚到同一套数字化交易链路中。
+          汇聚到同一套数字化交易链路中
         </p>
         <div class="hero-actions">
           <a-button type="primary" class="hero-primary" @click="goMall">进入商城 <span>→</span></a-button>
@@ -58,7 +58,7 @@
         <div class="section-heading">
           <span class="section-kicker">01 · PLATFORM</span>
           <h2>不是单一商城，而是一条完整的交易链路</h2>
-          <p>从“找到商品”到“完成交易”，再到“持续经营”，每一个角色都有对应的工作台与能力。</p>
+          <p>从“找到商品”到“完成交易”，再到“持续经营”，每一个角色都有对应的工作台与能力</p>
         </div>
 
         <div class="capability-grid">
@@ -89,7 +89,7 @@ theme="auto"
         <div class="section-heading compact">
           <span class="section-kicker">02 · ECOSYSTEM</span>
           <h2>五种身份，一套协同逻辑</h2>
-          <p>身份决定可见内容与操作边界；权限由前端路由与后端接口共同校验。</p>
+          <p>身份决定可见内容与操作边界；权限由前端路由与后端接口共同校验</p>
         </div>
 
         <div class="identity-layout">
@@ -172,8 +172,8 @@ theme="auto"
       <section id="join" class="about-section join-section">
         <div class="join-head">
           <span class="section-kicker">04 · JOIN US</span>
-          <h2>下一段旅程，<br /><em>和我们一起写。</em></h2>
-          <p>无论你想成为团队的一员，还是以渠道伙伴身份共同增长——选择一条通道，提交申请，剩下的交给我们。</p>
+          <h2>下一段旅程，<br /><em>和我们一起写</em></h2>
+          <p>无论你想成为团队的一员，还是以渠道伙伴身份共同增长——选择一条通道，提交申请，剩下的交给我们</p>
         </div>
 
         <div class="join-grid">
@@ -181,14 +181,14 @@ theme="auto"
             <div class="join-card-glow"></div>
             <span class="join-card-tag">CAREERS</span>
             <h3>加入团队</h3>
-            <p>产品、工程、设计与运营岗位，远程协作，长期主义。</p>
+            <p>产品、工程、设计与运营岗位，远程协作，长期主义</p>
             <span class="join-card-link">查看方向并申请 <span>→</span></span>
           </article>
           <article class="join-card" :class="{ active: joinType === 'partner' }" @click="openJoin('partner')">
             <div class="join-card-glow"></div>
             <span class="join-card-tag">PARTNERSHIP</span>
             <h3>渠道合作</h3>
-            <p>区域代理、行业渠道与供应链伙伴，共享平台增长红利。</p>
+            <p>区域代理、行业渠道与供应链伙伴，共享平台增长红利</p>
             <span class="join-card-link">申请成为伙伴 <span>→</span></span>
           </article>
         </div>
@@ -210,8 +210,8 @@ theme="auto"
             <span class="join-sheet-kicker">JOIN LANLINK</span>
             <h3>{{ joinType === 'job' ? '加入团队' : '渠道合作' }}</h3>
             <p>{{ joinType === 'job'
-              ? '告诉我们你想做的事，我们会认真读完每一份申请。'
-              : '告诉我们你的渠道与区域，一起把供给做得更深。' }}</p>
+              ? '告诉我们你想做的事，我们会认真读完每一份申请'
+              : '告诉我们你的渠道与区域，一起把供给做得更深' }}</p>
             <div class="join-switch" role="tablist">
               <button :class="{ active: joinType === 'job' }" type="button" @click="switchJoinType('job')">求职加入</button>
               <button :class="{ active: joinType === 'partner' }" type="button" @click="switchJoinType('partner')">渠道合作</button>
@@ -258,7 +258,7 @@ theme="auto"
             </div>
 
             <div class="join-submit-row">
-              <span class="join-privacy">提交即表示同意平台就本次申请与您联系。</span>
+              <span class="join-privacy">提交即表示同意平台就本次申请与您联系</span>
               <button class="join-submit" type="button" :disabled="joinSubmitting" @click="submitJoin">
                 <span v-if="!joinSubmitting">提交申请</span>
                 <span v-else class="join-spinner"></span>
@@ -273,8 +273,8 @@ theme="auto"
         <div class="contact-intro">
           <span class="section-kicker">05 · CONTACT</span>
           <h2>项目作者：Jason Ouyang</h2>
-          <p>LANLinkshopping 为个人毕业设计项目。这里集中提供作者邮箱、社交平台与交流社区入口，便于项目展示、沟通与学术交流。</p>
-          <a-alert type="info" show-icon message="本页面公开的联系方式由项目作者本人提供，仅用于项目展示、交流与联系。" />
+          <p>LANLinkshopping 为个人毕业设计项目这里集中提供作者邮箱、社交平台与交流社区入口，便于项目展示、沟通与学术交流</p>
+          <a-alert type="info" show-icon message="本页面公开的联系方式由项目作者本人提供，仅用于项目展示、交流与联系" />
         </div>
 
         <AuthorCard variant="detailed" :show-socials="true" />
@@ -298,7 +298,7 @@ theme="auto"
             <span class="contact-icon"><img class="contact-icon-image" src="https://cdn.simpleicons.org/whatsapp/13233A" alt="WhatsApp 图标" loading="lazy" decoding="async" /></span>
             <span class="contact-label">WhatsApp</span>
             <a class="contact-link" href="https://wa.me/OuyangJason?s=t" target="_blank" rel="noopener noreferrer">WhatsApp · OuyangJason</a>
-            <small>点击“显示二维码”查看扫码方式，也可直接打开 WhatsApp。</small>
+            <small>点击“显示二维码”查看扫码方式，也可直接打开 WhatsApp</small>
             <div v-if="whatsappQrVisible" class="whatsapp-qr-panel">
               <img class="contact-qr" src="/assets/contact/whatsapp-qr.svg" alt="WhatsApp OuyangJason 联系二维码" />
               <span>扫码添加 / 联系 OuyangJason</span>
@@ -317,17 +317,17 @@ theme="auto"
           <span class="section-kicker">INTELLECTUAL PROPERTY · GRADUATION PROJECT</span>
           <h2>毕业设计原创性及知识产权声明</h2>
           <p>
-            本项目为个人毕业设计作品。项目名称、产品定位、整体创意与构思、平台架构、功能组合、交互流程、
-            页面视觉方案、代码实现、文档资料及其他原创成果均属于本毕业设计成果的一部分。未经本人书面授权，
+            本项目为个人毕业设计作品项目名称、产品定位、整体创意与构思、平台架构、功能组合、交互流程、
+            页面视觉方案、代码实现、文档资料及其他原创成果均属于本毕业设计成果的一部分未经本人书面授权，
             任何个人、组织或机构不得擅自盗用、复制、抄袭、改编、转载、传播、发布、署名冒用，或将本项目及其原创成果
             冒用、仿冒、包装、转化为他人项目或商业项目；如需用于商业宣传、商业产品、商业服务或其他营利性用途，
-            应事先取得本人书面授权。本人将依法采取必要措施维护自身合法权益，请尊重知识产权。
+            应事先取得本人书面授权本人将依法采取必要措施维护自身合法权益，请尊重知识产权
           </p>
           <p class="ip-notice-sign">Dev of Jason ouyang · Since 2026.09.12</p>
         </div>
         <div class="ip-notice-badge">
           <strong>请尊重知识产权</strong>
-          <span>未经许可请勿使用、冒用或商业化。</span>
+          <span>未经许可请勿使用、冒用或商业化</span>
         </div>
       </section>
 
@@ -350,13 +350,13 @@ theme="auto"
             <div class="legal-title">
               <span>TERMS OF SERVICE</span>
               <h2>服务条款</h2>
-              <p>用于演示平台交易、账号与商户经营的基本规则。</p>            </div>
+              <p>用于演示平台交易、账号与商户经营的基本规则</p>            </div>
             <ol class="legal-list">
-              <li><b>账号与实名</b><span>用户应使用真实企业信息注册并完成身份认证，妥善保管账号、密码及两步验证凭证。</span></li>
-              <li><b>交易规范</b><span>商品由入驻商户发布并经平台审核；下单前请核对规格、价格与库存。</span></li>
-              <li><b>支付与退款</b><span>演示环境支持钱包、模拟、微信与支付宝渠道；真实渠道需完成对应商户配置。</span></li>
-              <li><b>商户义务</b><span>商户应保证商品质量与证照信息真实有效，并按约定时效履约。</span></li>
-              <li><b>服务中断</b><span>因系统维护、不可抗力等导致服务中断时，平台将尽快恢复服务。</span></li>
+              <li><b>账号与实名</b><span>用户应使用真实企业信息注册并完成身份认证，妥善保管账号、密码及两步验证凭证</span></li>
+              <li><b>交易规范</b><span>商品由入驻商户发布并经平台审核；下单前请核对规格、价格与库存</span></li>
+              <li><b>支付与退款</b><span>演示环境支持钱包、模拟、微信与支付宝渠道；真实渠道需完成对应商户配置</span></li>
+              <li><b>商户义务</b><span>商户应保证商品质量与证照信息真实有效，并按约定时效履约</span></li>
+              <li><b>服务中断</b><span>因系统维护、不可抗力等导致服务中断时，平台将尽快恢复服务</span></li>
             </ol>
           </template>
 
@@ -364,14 +364,14 @@ theme="auto"
             <div class="legal-title">
               <span>PRIVACY POLICY</span>
               <h2>隐私政策</h2>
-              <p>说明演示平台如何处理账号、订单与必要的安全审计数据。</p>
+              <p>说明演示平台如何处理账号、订单与必要的安全审计数据</p>
             </div>
             <ol class="legal-list">
-              <li><b>信息收集</b><span>为提供交易与履约服务，平台可能处理账号、企业资料、收货地址与订单数据。</span></li>
-              <li><b>信息使用</b><span>数据用于身份识别、订单履约、会员权益计算与安全审计，不用于无关用途。</span></li>
-              <li><b>信息保护</b><span>平台采用 HTTPS、密码散列、支付流水脱敏与权限拦截等安全措施。</span></li>
-              <li><b>用户权利</b><span>用户可在个人中心查看、更正资料并管理收货地址与第三方授权。</span></li>
-              <li><b>Cookie</b><span>仅使用维持登录态所需的会话机制，不用于跨站广告追踪。</span></li>
+              <li><b>信息收集</b><span>为提供交易与履约服务，平台可能处理账号、企业资料、收货地址与订单数据</span></li>
+              <li><b>信息使用</b><span>数据用于身份识别、订单履约、会员权益计算与安全审计，不用于无关用途</span></li>
+              <li><b>信息保护</b><span>平台采用 HTTPS、密码散列、支付流水脱敏与权限拦截等安全措施</span></li>
+              <li><b>用户权利</b><span>用户可在个人中心查看、更正资料并管理收货地址与第三方授权</span></li>
+              <li><b>Cookie</b><span>仅使用维持登录态所需的会话机制，不用于跨站广告追踪</span></li>
             </ol>
           </template>
 
@@ -379,14 +379,14 @@ theme="auto"
             <div class="legal-title">
               <span>INTELLECTUAL PROPERTY</span>
               <h2>知识产权声明</h2>
-              <p>本页面用于明确本毕业设计作品的原创成果归属及未经许可使用的禁止范围。</p>
+              <p>本页面用于明确本毕业设计作品的原创成果归属及未经许可使用的禁止范围</p>
             </div>
             <ol class="legal-list">
-              <li><b>作品属性</b><span>本平台属于毕业设计演示作品。项目中的软件程序及相关文档、界面设计、页面文案、图片编排、交互流程等具体表达，按适用法律享有相应的知识产权保护。</span></li>
-              <li><b>原创成果</b><span>项目名称、整体创意与构思、产品定位、功能组合、信息架构、业务流程、系统组件设计以及相关具体创作成果，均属于本人毕业设计过程中的研究、设计与开发成果；涉及第三方素材的，以其相应权利人的权利声明为准。</span></li>
-              <li><b>禁止盗用</b><span>未经书面许可，不得盗用、复制、抄袭、改编、转载、镜像部署、删除或篡改权利标识，不得冒用本人或本项目名义对外发布，不得将本项目或其具体原创成果包装、转化、仿冒或冒用为他人的项目或商业方案。</span></li>
-              <li><b>商业使用</b><span>任何用于商业宣传、商业产品、商业服务、融资材料、投标材料或其他营利性场景的使用，均应事先取得本人书面授权；未经授权的使用，本人保留依法追究相关责任的权利。</span></li>
-              <li><b>维权方式</b><span>如发现未经许可的盗用、抄袭、冒名使用或其他涉嫌侵权行为，本人将依法采取包括但不限于固定证据、发送侵权通知、投诉举报、申请平台处置以及提起民事诉讼等维权措施。</span></li>
+              <li><b>作品属性</b><span>本平台属于毕业设计演示作品项目中的软件程序及相关文档、界面设计、页面文案、图片编排、交互流程等具体表达，按适用法律享有相应的知识产权保护</span></li>
+              <li><b>原创成果</b><span>项目名称、整体创意与构思、产品定位、功能组合、信息架构、业务流程、系统组件设计以及相关具体创作成果，均属于本人毕业设计过程中的研究、设计与开发成果；涉及第三方素材的，以其相应权利人的权利声明为准</span></li>
+              <li><b>禁止盗用</b><span>未经书面许可，不得盗用、复制、抄袭、改编、转载、镜像部署、删除或篡改权利标识，不得冒用本人或本项目名义对外发布，不得将本项目或其具体原创成果包装、转化、仿冒或冒用为他人的项目或商业方案</span></li>
+              <li><b>商业使用</b><span>任何用于商业宣传、商业产品、商业服务、融资材料、投标材料或其他营利性场景的使用，均应事先取得本人书面授权；未经授权的使用，本人保留依法追究相关责任的权利</span></li>
+              <li><b>维权方式</b><span>如发现未经许可的盗用、抄袭、冒名使用或其他涉嫌侵权行为，本人将依法采取包括但不限于固定证据、发送侵权通知、投诉举报、申请平台处置以及提起民事诉讼等维权措施</span></li>
             </ol>
           </template>
         </article>
@@ -445,10 +445,10 @@ const sections = [
 ]
 
 const capabilities = [
-  { index: '01', icon: 'package', title: '商品与采购', desc: '从找货、比价到下单支付，一站式完成企业采购全流程；询价、账期与发票能力开箱即用。' },
-  { index: '02', icon: 'store', title: '商户经营', desc: '入驻审核、商品发布、订单履约到流量分析，经营数据实时可见，让增长有据可依。' },
-  { index: '03', icon: 'sparkles', title: '营销中台', desc: '限时折扣、满减、优惠券与会员积分协同发力，精准驱动交易转化与客户复购。' },
-  { index: '04', icon: 'grid', title: '平台运营', desc: '商户审核、商品治理、支付对账与行为审计四道防线，全方位保障平台秩序与体验。' }
+  { index: '01', icon: 'package', title: '商品与采购', desc: '从找货、比价到下单支付，一站式完成企业采购全流程；询价、账期与发票能力开箱即用' },
+  { index: '02', icon: 'store', title: '商户经营', desc: '入驻审核、商品发布、订单履约到流量分析，经营数据实时可见，让增长有据可依' },
+  { index: '03', icon: 'sparkles', title: '营销中台', desc: '限时折扣、满减、优惠券与会员积分协同发力，精准驱动交易转化与客户复购' },
+  { index: '04', icon: 'grid', title: '平台运营', desc: '商户审核、商品治理、支付对账与行为审计四道防线，全方位保障平台秩序与体验' }
 ]
 
 const identities = [
@@ -889,7 +889,7 @@ async function copyText(text, label) {
    参考 21st.dev：Animated hero / Finance Bento / Spotlight Card /
    Liquid Glass Button / Tabs / 极简 Footer
    设计语言：系统字体、-0.03~-0.05em 紧字距、20–32px 圆角、
-   1px 发丝边、16–20px 玻璃模糊、160–220ms ease-out 动效。
+   1px 发丝边、16–20px 玻璃模糊、160–220ms ease-out 动效
    ============================================================ */
 .about-page {
   --ab-ink: #1B2434;
@@ -916,8 +916,8 @@ async function copyText(text, label) {
    ① 斜向渐变在大面积浅底上会形成一条明显的斜向明暗分界，看起来像"光栅扫过"，
       这正是此前反复被反馈的问题；
    ② 垂直方向保留同样的上浅—中深—下浅层次，视觉基调一致，但不会产生斜向条纹；
-   ③ 已移除同层的 3 个 radial-gradient 亮斑与 52px 网格纹理（都会放大斜带观感）。
-   注意：这里只保留静态渐变，不加任何动画/扫光/backdrop-filter。 */
+   ③ 已移除同层的 3 个 radial-gradient 亮斑与 52px 网格纹理（都会放大斜带观感）
+   注意：这里只保留静态渐变，不加任何动画/扫光/backdrop-filter */
 .about-hero {
   min-height: 520px;
   padding: 68px 72px;
@@ -933,7 +933,7 @@ async function copyText(text, label) {
   align-items: center;
 }
 /* Hero 装饰网格已移除：52px 网格 + 右侧渐隐遮罩在浅底上会与卡片边界叠加成
-   "半透明斜带"，正是被反复反馈的"光栅"。纯色底更干净。 */
+   "半透明斜带"，正是被反复反馈的"光栅"纯色底更干净 */
 .hero-copy { position: relative; z-index: 3; max-width: 760px; }
 .hero-orbit { z-index: 2; }
 .hero-copy h1 {
@@ -968,14 +968,14 @@ async function copyText(text, label) {
 .hero-secondary { color: #13233A; border: 1px solid rgba(30, 110, 184, .35); background: rgba(255, 255, 255, .72); }
 .hero-secondary:hover { color: #13233A; background: #fff; border-color: rgba(30, 110, 184, .55); }
 .hero-stats { display: flex; gap: 10px; margin-top: 36px; flex-wrap: wrap; }
-/* 统计卡：纯白平面卡 + 细边（不再用 day-glass 材质）。
+/* 统计卡：纯白平面卡 + 细边（不再用 day-glass 材质）
    历史问题（对应截图红圈）：这张卡原本是完整的液态玻璃参数包——
    ① `linear-gradient(140deg, 白95% → 白5% → 白55%)` 的双层描边，
       在浅蓝底上形成一条斜向高光带，正是"变化的光栅"观感来源；
    ② `backdrop-filter: blur(16px) saturate(150%)` 让卡片透出并放大下层渐变；
-   ③ `::before` 还有 6s 循环的斜向扫光动画（llDaySheen），持续移动。
-   三者叠加导致卡片一直在"扫光"。信息型统计卡不需要这些装饰：
-   纯白底 + 1px 边 + 极轻投影，数字与标签才是主体。 */
+   ③ `::before` 还有 6s 循环的斜向扫光动画（llDaySheen），持续移动
+   三者叠加导致卡片一直在"扫光"信息型统计卡不需要这些装饰：
+   纯白底 + 1px 边 + 极轻投影，数字与标签才是主体 */
 .hero-stat {
   position: relative;
   display: flex; flex-direction: column; gap: 2px;
@@ -1100,13 +1100,13 @@ async function copyText(text, label) {
   /*
    * 卡片底色要"动"：一段跨色相的浅色渐变（冷白 → 天蓝 → 薄荷青 → 藕荷紫 → 暖杏），
    * background-size 放大到 300%，再让 background-position 缓慢往返（identityBgFlow），
-   * 卡片可见窗口内的主色调会持续游走，而不是只在同一色相里做明暗变化。
+   * 卡片可见窗口内的主色调会持续游走，而不是只在同一色相里做明暗变化
    *
    * 为什么不用 animation 直接改 gradient 色值：`linear-gradient()` 里的颜色
    * 不是可插值的独立属性（除非给每个色标注册 @property），
-   * 位移 background-position 是兼容性最好、且不触发布局的方案。
+   * 位移 background-position 是兼容性最好、且不触发布局的方案
    *
-   * 色相跨度控制在浅色区（明度都 ≥ 90%），保证白色卡片、深色文字仍高对比。
+   * 色相跨度控制在浅色区（明度都 ≥ 90%），保证白色卡片、深色文字仍高对比
    */
   background: linear-gradient(120deg,
     rgba(240, 249, 255, .92) 0%,
@@ -1129,23 +1129,23 @@ async function copyText(text, label) {
   to { background-position: 100% 50%; }
 }
 /*
- * 身份舞台的动态层（用户明确要求保留/恢复这块的动态观感）。
+ * 身份舞台的动态层（用户明确要求保留/恢复这块的动态观感）
  *
  * 注意作用域：动态光栅只出现在「02 身份」这张舞台卡上，
- * hero 区（.about-hero / .hero-stat）保持静态平面底，两者互不影响。
+ * hero 区（.about-hero / .hero-stat）保持静态平面底，两者互不影响
  *
  * 三层叠加：
  *   ① `::before` 三团天蓝/青色光斑 + 一条 115° 高光带，16s 的 liquidFlow 位移循环；
  *   ② `::after` 24px 点阵网格，60s 的 dotsPan 平移循环（mask 径向淡出，避免成片网格感）；
- *   ③ 两个 blur(46px) 光球（orb-a/orb-b）用 orbDrift 来回漂移。
- * 全部只改 background-position / transform，走合成层，不触发布局。
+ *   ③ 两个 blur(46px) 光球（orb-a/orb-b）用 orbDrift 来回漂移
+ * 全部只改 background-position / transform，走合成层，不触发布局
  */
 .identity-visual::before {
   content: ''; position: absolute; inset: -18%; pointer-events: none; z-index: 0;
   /*
    * 只保留三团柔光斑，删掉原先第四条 `linear-gradient(115deg, …)` 高光带——
-   * 那条会位移的斜向白带正是被反复反馈的"变化的光栅"，也是截图里那条斜亮带。
-   * 光斑本身是软边径向渐变，位移时是"颜色在慢慢游动"，不是"条纹扫过"。
+   * 那条会位移的斜向白带正是被反复反馈的"变化的光栅"，也是截图里那条斜亮带
+   * 光斑本身是软边径向渐变，位移时是"颜色在慢慢游动"，不是"条纹扫过"
    */
   background:
     radial-gradient(46% 42% at 22% 24%, rgba(125, 211, 252, .55), transparent 68%),
@@ -1197,8 +1197,8 @@ async function copyText(text, label) {
 /*
  * 身份节点公转（orbiting-circles 手法，magicui registry 移植）：
  * `--angle` 决定初始相位、`--orbit` 决定半径，46s 一圈；
- * 尾段 `rotate(-angle - 360deg)` 反向抵消，保证节点文字始终直立。
- * 只动 transform，走合成层。
+ * 尾段 `rotate(-angle - 360deg)` 反向抵消，保证节点文字始终直立
+ * 只动 transform，走合成层
  */
 .orbit-point {
   position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 3;
@@ -1280,7 +1280,7 @@ async function copyText(text, label) {
 }
 .identity-row.in-view { animation: floatCardIn .6s cubic-bezier(.22, .8, .3, 1) both; animation-delay: var(--fd, 0s); }
 /* 入场动画保留（一次性），但去掉 floatBob 的 6.5s 无限浮动：
-   卡片持续上下漂移同样属于"一直在动"的装饰，信息型列表不需要。 */
+   卡片持续上下漂移同样属于"一直在动"的装饰，信息型列表不需要 */
 .identity-row.in-view.float-win { animation: floatCardIn .6s cubic-bezier(.22, .8, .3, 1) both; animation-delay: var(--fd, 0s); }
 @keyframes floatCardIn { from { opacity: 0; transform: translateY(26px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .identity-row:hover { transform: translateY(-6px) scale(1.015); border-color: #D4B26A; box-shadow: 0 16px 44px -12px rgba(128, 96, 31, .32), inset 0 1px 0 rgba(255, 255, 255, .95); }
@@ -1441,7 +1441,7 @@ async function copyText(text, label) {
 
 /* ============================================================
    Border Beam（参考 21st.dev @rmahammad · Border Beam Panel）
-   conic-gradient 沿 1.5px 边框巡游；悬停加速、移出恢复。
+   conic-gradient 沿 1.5px 边框巡游；悬停加速、移出恢复
    ============================================================ */
 @property --ab-beam-angle {
   syntax: '<angle>';
@@ -1510,7 +1510,7 @@ async function copyText(text, label) {
 }
 
 /* reduced-motion 收口：hero 的漂移光斑、conic 光晕、统计卡扫光均已移除（纯静态），
-   这里只保留其它仍在使用的动效停帧。 */
+   这里只保留其它仍在使用的动效停帧 */
 @media (prefers-reduced-motion: reduce) {
   .identity-visual,
   .orbit-point, .identity-center::after, .stage-orb,

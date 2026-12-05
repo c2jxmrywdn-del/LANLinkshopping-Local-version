@@ -154,7 +154,7 @@ function maskPhone(p) {
 /**
  * 智能合成 GIS 矢量拓扑坐标节点：
  * 若运单已携带 mapRoute，直接使用；
- * 否则从运单地址与轨迹列表中识别主要城市（华南、华中、华北、西南枢纽）合成动态经纬度路线。
+ * 否则从运单地址与轨迹列表中识别主要城市（华南、华中、华北、西南枢纽）合成动态经纬度路线
  */
 const synthesizedMapRoute = computed(() => {
   if (props.waybill?.mapRoute && props.waybill.mapRoute.nodes?.length) {

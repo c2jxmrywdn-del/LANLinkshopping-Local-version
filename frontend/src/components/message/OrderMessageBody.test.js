@@ -19,7 +19,7 @@ function mount(item) {
 function msg(over = {}) {
   return {
     type: 'order', title: '订单已完成',
-    content: `订单 ${ORDER_NO} 已确认收货，交易完成。`,
+    content: `订单 ${ORDER_NO} 已确认收货，交易完成`,
     relatedNo: ORDER_NO, ...over
   }
 }

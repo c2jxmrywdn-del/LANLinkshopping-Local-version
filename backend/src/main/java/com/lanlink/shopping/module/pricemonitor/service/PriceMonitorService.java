@@ -128,7 +128,7 @@ public class PriceMonitorService {
                 default -> "单次涨幅达到 " + a.getThreshold() + "%";
             };
             messageService.send(a.getUserId(), "price", "价格预警触发",
-                    "你关注的商品「" + prod.getTitle() + "」现价 ¥" + newPrice + "，" + dir + "。",
+                    "你关注的商品「" + prod.getTitle() + "」现价 ¥" + newPrice + "，" + dir + "",
                     String.valueOf(prod.getProdId()));
             PriceAlert upd = new PriceAlert();
             upd.setId(a.getId());
@@ -288,7 +288,7 @@ public class PriceMonitorService {
                 messageService.send(m.getUserId(), "price", "行业行情波动提醒",
                         indName + "今日基准价 ¥" + bench.getBenchmark() + "，你有 " + items.size()
                                 + " 个在售商品价格" + direction + "基准 20% 以上：" + sample + more
-                                + "。建议前往 商户中心 → 价格监控 查看智能调价建议。",
+                                + "建议前往 商户中心 → 价格监控 查看智能调价建议",
                         "bench:" + indId);
             }
         }
@@ -472,7 +472,7 @@ public class PriceMonitorService {
 
         if (bench.isEmpty()) {
             m.put("level", "HOLD");
-            m.put("advice", "本行业暂无行情基准数据，建议保持现价并持续观察。");
+            m.put("advice", "本行业暂无行情基准数据，建议保持现价并持续观察");
             m.put("benchmarkPrice", null);
             m.put("deviationPct", null);
             m.put("volatilityPct", null);
@@ -491,23 +491,23 @@ public class PriceMonitorService {
         if (abs.compareTo(BENCHMARK_BAND.multiply(BigDecimal.valueOf(2))) >= 0) {
             level = "URGENT";
             advice = deviation.signum() > 0
-                    ? "现价高于行业基准 " + abs + "%（基准 ¥" + latest + "），显著偏离市场，建议尽快下调至 ¥" + latest + " 附近，否则面临滞销风险。"
-                    : "现价低于行业基准 " + abs + "%（基准 ¥" + latest + "），存在利润流失或低价倾销疑虑，建议上调至 ¥" + latest + " 附近。";
+                    ? "现价高于行业基准 " + abs + "%（基准 ¥" + latest + "），显著偏离市场，建议尽快下调至 ¥" + latest + " 附近，否则面临滞销风险"
+                    : "现价低于行业基准 " + abs + "%（基准 ¥" + latest + "），存在利润流失或低价倾销疑虑，建议上调至 ¥" + latest + " 附近";
         } else if (abs.compareTo(HOLD_BAND) <= 0) {
             level = "HOLD";
-            advice = "现价与行业基准（¥" + latest + "）基本持平（偏离 " + deviation + "%），建议保持。";
+            advice = "现价与行业基准（¥" + latest + "）基本持平（偏离 " + deviation + "%），建议保持";
         } else if (deviation.signum() > 0) {
             level = "RAISE";
-            advice = "现价高于行业基准 " + deviation + "%（基准 ¥" + latest + "），若无品牌/服务溢价支撑，建议关注竞品动向，适度让利提升转化。";
+            advice = "现价高于行业基准 " + deviation + "%（基准 ¥" + latest + "），若无品牌/服务溢价支撑，建议关注竞品动向，适度让利提升转化";
         } else if (deviation.signum() < 0) {
             level = "CUT";
-            advice = "现价低于行业基准 " + abs + "%（基准 ¥" + latest + "），具备让利空间，可配合活动放量；若为长期策略请确认毛利底线。";
+            advice = "现价低于行业基准 " + abs + "%（基准 ¥" + latest + "），具备让利空间，可配合活动放量；若为长期策略请确认毛利底线";
         } else {
             level = "HOLD";
-            advice = "现价与行业基准（¥" + latest + "）基本持平，建议保持。";
+            advice = "现价与行业基准（¥" + latest + "）基本持平，建议保持";
         }
         if (volatility.compareTo(new BigDecimal("8")) > 0) {
-            advice += " 近 30 天行业基准波动 " + volatility + "%，市场波动较大，建议缩短复查周期。";
+            advice += " 近 30 天行业基准波动 " + volatility + "%，市场波动较大，建议缩短复查周期";
         }
         m.put("level", level);
         m.put("advice", advice);

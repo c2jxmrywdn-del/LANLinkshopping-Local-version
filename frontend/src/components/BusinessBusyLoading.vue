@@ -24,7 +24,7 @@
         </div>
 
         <h2>系统正在繁忙处理</h2>
-        <p>当前请求较多，正在为你保持连接。请稍候，无需重复操作。</p>
+        <p>当前请求较多，正在为你保持连接请稍候，无需重复操作</p>
 
         <div class="busy-status">
           <span class="status-dot"></span>

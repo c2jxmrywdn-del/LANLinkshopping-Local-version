@@ -1,7 +1,7 @@
 /**
  * Amplitude 门面单测：覆盖 ① 空 key 降级（整库不初始化、事件 no-op）
  * ② 有 key + 授权门控组合 ③ 授权撤回 setOptOut / 恢复 ④ 事件发射与页面上下文
- * ⑤ 登录/登出用户识别 ⑥ 事件属性不携带 PII。
+ * ⑤ 登录/登出用户识别 ⑥ 事件属性不携带 PII
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 

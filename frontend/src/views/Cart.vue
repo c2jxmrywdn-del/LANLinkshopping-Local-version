@@ -1,6 +1,6 @@
 <template>
   <div class="cart-page">
-    <div class="head"><div><div class="eyebrow">CART / CHECKOUT</div><h2>我的购物车</h2><p>挑选商品后再进入结算，选择状态会自动保存。</p></div><a-button @click="$router.push('/mall')">继续购物</a-button></div>
+    <div class="head"><div><div class="eyebrow">CART / CHECKOUT</div><h2>我的购物车</h2><p>挑选商品后再进入结算，选择状态会自动保存</p></div><a-button @click="$router.push('/mall')">继续购物</a-button></div>
     <a-card :bordered="false" class="cart-card" v-if="cart.items.length">
       <!-- 满减差额提示条（凑单引导）：/campaign/cart-hint 服务端重算，取差额最小的未达门槛平台满减；无则整条隐藏 -->
       <div v-if="cartHint" class="cart-hint">
@@ -56,7 +56,7 @@ import {useCartStore} from '../store/cart'
 import {resolveStorageUrl} from '../utils/storageUrl'
 const cart=useCartStore()
 // Pinia 是内存态：F5 刷新或从链接直达 /cart 时 items 还是空数组，
-// 不主动拉一次就会把"有货的购物车"渲染成"购物车是空的"，下单链路直接断在这里。
+// 不主动拉一次就会把"有货的购物车"渲染成"购物车是空的"，下单链路直接断在这里
 onMounted(()=>{ cart.load().catch(()=>{}) })
 const allChecked=computed(()=>cart.items.length>0 && cart.items.every(i=>Boolean(i.checked)))
 const someChecked=computed(()=>cart.items.some(i=>Boolean(i.checked)))

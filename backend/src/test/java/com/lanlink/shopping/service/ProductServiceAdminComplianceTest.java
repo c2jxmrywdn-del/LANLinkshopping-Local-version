@@ -43,7 +43,7 @@ class ProductServiceAdminComplianceTest {
     @Test
     void scansWordsOnlyPresentInRuleEngineList() {
         // 世界级 / 最高级 仅存在于规则引擎词表，旧管理端硬编码清单漏检
-        List<String> hits = bannedHits("世界级最高级工艺", "交付说明齐全。");
+        List<String> hits = bannedHits("世界级最高级工艺", "交付说明齐全");
         assertTrue(hits.contains("世界级"));
         assertTrue(hits.contains("最高级"));
     }
@@ -51,7 +51,7 @@ class ProductServiceAdminComplianceTest {
     @Test
     void doesNotFlagAbsoluteValueAsAbsoluteClaim() {
         // 对齐后不再把「绝对值」误判为绝对化用语
-        List<String> hits = bannedHits("公差绝对值 0.02mm", "工业管材现货供应。");
+        List<String> hits = bannedHits("公差绝对值 0.02mm", "工业管材现货供应");
         assertFalse(hits.contains("绝对"));
     }
 }

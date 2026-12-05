@@ -91,27 +91,27 @@ const props = defineProps({
     default: 0
   },
   /**
-   * 兼容别名：订单详情/我的订单按 `order-amount` 传值。
-   * 缺省会退化为 payableTotal=0，导致钱包与账期可用性判断失真（余额不足也显示可选）。
+   * 兼容别名：订单详情/我的订单按 `order-amount` 传值
+   * 缺省会退化为 payableTotal=0，导致钱包与账期可用性判断失真（余额不足也显示可选）
    */
   orderAmount: {
     type: [Number, String],
     default: null
   },
   /**
-   * 需要隐藏的渠道 key 列表（如会员订阅不支持 Stripe 卡支付：排除 stripe/apple_pay/google_pay）。
-   * 默认空 = 保持既有全渠道展示，不影响商品订单收银台。
+   * 需要隐藏的渠道 key 列表（如会员订阅不支持 Stripe 卡支付：排除 stripe/apple_pay/google_pay）
+   * 默认空 = 保持既有全渠道展示，不影响商品订单收银台
    */
   excludeChannels: {
     type: Array,
     default: () => []
   },
   /**
-   * 钱包渠道（Apple Pay / Google Pay）是否真实可用。
+   * 钱包渠道（Apple Pay / Google Pay）是否真实可用
    *
    * <p>为什么需要这个开关：Stripe 要求站点域名完成 Apple Pay 域名验证（本地 IP 无法验证），
-   * Google Pay 还需在后台单独开启。账户未就绪时，选钱包只会得到"不可用"，
-   * 不如直接禁用并说明原因，避免用户选了才发现付不了。
+   * Google Pay 还需在后台单独开启账户未就绪时，选钱包只会得到"不可用"，
+   * 不如直接禁用并说明原因，避免用户选了才发现付不了
    */
   walletReady: {
     type: Boolean,
@@ -121,7 +121,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'change'])
 
-/** 实际应付金额：优先 payableTotal，未传则回落到 orderAmount（订单详情/我的订单口径）。 */
+/** 实际应付金额：优先 payableTotal，未传则回落到 orderAmount（订单详情/我的订单口径） */
 const effectiveTotal = computed(() => {
   const primary = Number(props.payableTotal || 0)
   if (primary > 0) return primary

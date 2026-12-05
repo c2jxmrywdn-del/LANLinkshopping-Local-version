@@ -4,7 +4,7 @@
       <div class="mark"><Check :size="30" :stroke-width="2.6" /></div>
       <div class="eyebrow">CAMPAIGNS / PARTICIPATION</div>
       <h1>参与成功</h1>
-      <p>你已加入「{{ title || '本次活动' }}」，奖励积分已进入会员积分流水。</p>
+      <p>你已加入「{{ title || '本次活动' }}」，奖励积分已进入会员积分流水</p>
       <div class="reward">+{{ points }} <span>积分</span></div>
       <div class="actions">
         <a-button type="primary" size="large" @click="$router.push('/membership/points')">查看积分</a-button>

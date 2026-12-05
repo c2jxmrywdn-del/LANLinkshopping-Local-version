@@ -1,14 +1,14 @@
 import { AudioQueuePlayer } from './audioQueuePlayer'
 
 /**
- * 智能客服实时双向语音全双工流式客户端。
+ * 智能客服实时双向语音全双工流式客户端
  *
  * <p>核心架构：
  * <ul>
  *   <li>录音采集：基于 Web Audio API 与 AudioWorklet 进行 16kHz 16-bit PCM 采集并流式发送；</li>
  *   <li>长连中枢：通过 WebSocket 双向流式通信，传递二进制 PCM 音频与结构化控制信令；</li>
  *   <li>保序播报：集成 AudioQueuePlayer 调度多句子 Pipeline TTS 无缝拼接播放；</li>
- *   <li>即时打断：支持用户输入事件一键截断后端合成与前端当前音频。</li>
+ *   <li>即时打断：支持用户输入事件一键截断后端合成与前端当前音频</li>
  * </ul>
  */
 export class VoiceStreamClient {
@@ -30,7 +30,7 @@ export class VoiceStreamClient {
     this.onError = options.onError
     // 轻量提示（未识别到语音 / 识别超时 / 通道繁忙）：必须与 onError 分开存，
     // 历史上这里漏了赋值，导致 setState 与 handleServerEvent 里的
-    // `this.onWarning(...)` 恒为 undefined，警告永远不弹，界面停在「正在思考」。
+    // `this.onWarning(...)` 恒为 undefined，警告永远不弹，界面停在「正在思考」
     this.onWarning = options.onWarning
     this.onStateChange = options.onStateChange
 
@@ -127,12 +127,12 @@ export class VoiceStreamClient {
   }
 
   /**
-   * 心跳保活：每 25s 发一次 ping。
+   * 心跳保活：每 25s 发一次 ping
    *
-   * <p>后端 WebSocket 会话与 nginx/Vite 代理都设了读超时（600s）。用户开着对讲
+   * <p>后端 WebSocket 会话与 nginx/Vite 代理都设了读超时（600s）用户开着对讲
    * 长时间不说话时，中间设备会按「空闲连接」回收，前端却仍显示「对讲就绪」，
-   * 直到用户按住说话才报「语音连接已断开」。心跳让连接始终有流量，
-   * 同时服务端 `pong` 也顺带作为链路存活探针。
+   * 直到用户按住说话才报「语音连接已断开」心跳让连接始终有流量，
+   * 同时服务端 `pong` 也顺带作为链路存活探针
    */
   startHeartbeat() {
     this.stopHeartbeat()
@@ -140,7 +140,7 @@ export class VoiceStreamClient {
     this.heartbeatTimer = window.setInterval(() => {
       if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return
       // 两个心跳周期都没有 pong：判定为半开连接（中间设备已回收但未发 FIN），
-      // 主动关闭并让 UI 回到「已断开」，避免用户以为还能说话。
+      // 主动关闭并让 UI 回到「已断开」，避免用户以为还能说话
       if (Date.now() - (this.lastPongAt || 0) > 60000) {
         console.warn('[voice-stream-client] 心跳超时，主动断开半开连接')
         try { this.ws.close() } catch (e) { /* ignore */ }
@@ -219,7 +219,7 @@ export class VoiceStreamClient {
   }
 
   /**
-   * 启动麦克风录音并流式上传 16kHz PCM 数据。
+   * 启动麦克风录音并流式上传 16kHz PCM 数据
    */
   async startListening() {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
@@ -233,7 +233,7 @@ export class VoiceStreamClient {
 
     try {
       if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-        throw new Error('浏览器安全限制：当前处于非安全上下文（HTTP局域网访问），麦克风已被浏览器禁用。请改用 http://localhost:5173 访问，或为当前服务开启 HTTPS')
+        throw new Error('浏览器安全限制：当前处于非安全上下文（HTTP局域网访问），麦克风已被浏览器禁用请改用 http://localhost:5173 访问，或为当前服务开启 HTTPS')
       }
 
       const mediaDevices = navigator?.mediaDevices
@@ -294,7 +294,7 @@ export class VoiceStreamClient {
   }
 
   /**
-   * 结束说话，触发 ASR 识别与应答。
+   * 结束说话，触发 ASR 识别与应答
    */
   stopListening() {
     this.cleanupRecordNodes()
@@ -308,7 +308,7 @@ export class VoiceStreamClient {
   }
 
   /**
-   * 即时打断 (Barge-in)。
+   * 即时打断 (Barge-in)
    */
   interrupt() {
     this.player.clear()
@@ -319,7 +319,7 @@ export class VoiceStreamClient {
   }
 
   /**
-   * 直接发送文本。
+   * 直接发送文本
    */
   sendText(text) {
     if (!text || !text.trim()) return

@@ -10,13 +10,13 @@
 <script setup>
 /**
  * MagicCard — Magic UI magic-card 的 Vue 移植（上游 magicuidesign/magicui，MIT；
- * 原始源码 docs/ui-reference/magicui/magic-card.tsx，gradient 模式）。
+ * 原始源码 docs/ui-reference/magicui/magic-card.tsx，gradient 模式）
  *
  * 与上游的差异（均为改进）：
  *  - 坐标直写 CSS 变量（--mc-x/--mc-y），不做组件级响应式更新（上游 motion 每帧 re-render）；
  *  - "零侵入宿主"：边框光用 mask 法叠加（上游是 border-box 双层背景，要求组件自持背景），
- *    宿主自带背景/边框/圆角时直接套 class 即可。
- * 全局 pointerout/blur/visibilitychange 复位（对齐上游 reset("global")）。
+ *    宿主自带背景/边框/圆角时直接套 class 即可
+ * 全局 pointerout/blur/visibilitychange 复位（对齐上游 reset("global")）
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 

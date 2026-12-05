@@ -45,7 +45,7 @@
           <strong>开发者交流区</strong>
           <small>DEVELOPER COMMUNITY</small>
         </div>
-        <p class="author-card__group-description">用于项目讨论、开发协作、问题反馈与社区交流。</p>
+        <p class="author-card__group-description">用于项目讨论、开发协作、问题反馈与社区交流</p>
         <div class="author-card__socials">
           <a
             v-for="item in AUTHOR.developerChannels"

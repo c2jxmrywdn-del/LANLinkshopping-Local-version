@@ -73,7 +73,7 @@ public class OrderAmountSchemaInitializer implements ApplicationRunner {
         // 4. 行级幂等回填：按订单 goods_amount 比例分摊（末行吸尾差）
         backfillItemAmounts();
 
-        log.info("[order-amount-schema] 订单金额口径拆分数据模型检查/回填完成。");
+        log.info("[order-amount-schema] 订单金额口径拆分数据模型检查/回填完成");
     }
 
     private void backfillOrderGoodsAmount() {

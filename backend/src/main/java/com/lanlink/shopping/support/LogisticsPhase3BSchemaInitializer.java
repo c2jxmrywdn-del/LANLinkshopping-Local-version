@@ -134,7 +134,7 @@ public class LogisticsPhase3BSchemaInitializer implements ApplicationRunner {
         addColumnIfNotExists("t_logistics_settlement", "amount_without_tax", "DECIMAL(12,2) DEFAULT NULL COMMENT '不含税金额'");
         addColumnIfNotExists("t_logistics_settlement", "tax_amount", "DECIMAL(12,2) DEFAULT NULL COMMENT '6%增值税进项税额'");
 
-        log.info("[logistics-phase3b-schema] Phase 3B 表结构与扩展列初始化完成。");
+        log.info("[logistics-phase3b-schema] Phase 3B 表结构与扩展列初始化完成");
     }
 
     private void addColumnIfNotExists(String table, String column, String definition) {

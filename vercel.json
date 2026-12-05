@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "ai-gateway": {
+      "root": "ai-gateway",
+      "entrypoint": "app.main:app"
+    },
+    "asr-service": {
+      "root": "asr-service",
+      "entrypoint": "app.main:app"
+    },
+    "frontend": {
+      "root": "frontend"
+    },
+    "ocr-service": {
+      "root": "ocr-service",
+      "entrypoint": "app.main:app"
+    },
+    "rag-service": {
+      "root": "rag-service",
+      "entrypoint": "app.main:app"
+    },
+    "workflow": {
+      "root": "workflow"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}

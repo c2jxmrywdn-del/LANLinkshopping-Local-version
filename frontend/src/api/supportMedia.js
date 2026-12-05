@@ -1,6 +1,6 @@
-// 智能客服多模态附件：预签名 → 浏览器直传对象存储 → confirm → 状态轮询。
+// 智能客服多模态附件：预签名 → 浏览器直传对象存储 → confirm → 状态轮询
 // 契约见后端 POST /support/media/presign，响应体为 { code: 0, data: {...} }，
-// 与全局 axios 拦截器约定的 code === 200 不一致，故这里直接用 fetch 解析，避免被拦截器判为业务失败。
+// 与全局 axios 拦截器约定的 code === 200 不一致，故这里直接用 fetch 解析，避免被拦截器判为业务失败
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
 const MB = 1024 * 1024
@@ -26,7 +26,7 @@ const EXT_MIME = {
   txt: 'text/plain', csv: 'text/csv', md: 'text/markdown', zip: 'application/zip'
 }
 
-// 按扩展名优先匹配：部分桌面浏览器（尤其 Windows）上传文件时 File.type 为空或不准。
+// 按扩展名优先匹配：部分桌面浏览器（尤其 Windows）上传文件时 File.type 为空或不准
 const KIND_RULES = [
   { kind: 'IMAGE', maxBytes: 10 * MB, maxLabel: '10MB', exts: ['jpg', 'jpeg', 'png', 'webp', 'gif'], mimePrefix: 'image/' },
   { kind: 'AUDIO', maxBytes: 10 * MB, maxLabel: '10MB', exts: ['mp3', 'wav', 'm4a', 'ogg', 'webm'], mimePrefix: 'audio/' },
@@ -71,7 +71,7 @@ export function validateFile(file) {
   if (!kind) {
     return {
       ok: false,
-      reason: `不支持的附件类型：「${file?.name || '未知文件'}」。仅支持图片、语音、视频与常见文档（pdf/doc/docx/xls/xlsx/ppt/pptx/txt/csv/md/zip）`
+      reason: `不支持的附件类型：「${file?.name || '未知文件'}」仅支持图片、语音、视频与常见文档（pdf/doc/docx/xls/xlsx/ppt/pptx/txt/csv/md/zip）`
     }
   }
   const rule = KIND_RULES.find(item => item.kind === kind)
@@ -111,8 +111,8 @@ async function requestJson(path, { method = 'GET', body } = {}) {
 
 /**
  * 预签名 action 规范化：
- * 强制转换为当前页面同源的 /support-media 目标地址（生产 Nginx 与本地 Vite 均按此路径反代到 MinIO 私有桶）。
- * 无论后端回显的是 localhost、127.0.0.1 还是其它 IP，均转为本页同源，彻底杜绝跨 Host 引起的 CORS 与 PNA 拦截。
+ * 强制转换为当前页面同源的 /support-media 目标地址（生产 Nginx 与本地 Vite 均按此路径反代到 MinIO 私有桶）
+ * 无论后端回显的是 localhost、127.0.0.1 还是其它 IP，均转为本页同源，彻底杜绝跨 Host 引起的 CORS 与 PNA 拦截
  */
 export function resolveActionUrl(action) {
   if (!action) return `${window.location.origin}/support-media`
@@ -126,9 +126,9 @@ export function resolveActionUrl(action) {
 }
 
 /**
- * 浏览器直传对象存储：必须用 XMLHttpRequest 才能拿到 upload.onprogress。
+ * 浏览器直传对象存储：必须用 XMLHttpRequest 才能拿到 upload.onprogress
  * 顺序固定：先 append 预签名 fields（含 key、policy、x-amz 系列头与 Content-Type），最后 append("file", file)；
- * 不设置任何请求头（交给浏览器生成 multipart boundary），也不携带 Authorization。
+ * 不设置任何请求头（交给浏览器生成 multipart boundary），也不携带 Authorization
  */
 export function uploadToStorage({ action, fields, file, onProgress, timeout = 180000 }) {
   return new Promise((resolve, reject) => {

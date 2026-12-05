@@ -158,6 +158,10 @@ class CacheHit:
         """命中响应应回填的 `lanlink.answer_generator`（按原始后端如实标注）。"""
         return cache_answer_generator(self.generator)
 
+    @property
+    def is_fallback(self) -> bool:
+        return self.generator.strip().lower().startswith("mock")
+
 
 class CachePubSubListener:
     """监听 Redis Pub/Sub 广播事件，自动触发本地及 Redis 语义缓存的主动失效闭环。"""
@@ -217,6 +221,8 @@ class CachePubSubListener:
                             self.cache.invalidate()
                         else:
                             self.cache.invalidate(role=role)
+            except TimeoutError as exc:
+                logger.warning("缓存失效广播等待写入超时，保留失效标记: %s", exc)
             except Exception as exc:
                 if not self._stop_event.is_set():
                     logger.debug("Redis Pub/Sub 监听异常，%s 秒后重连: %s", backoff, exc)
@@ -252,6 +258,7 @@ class SemanticCache:
         self.distance_threshold = round(1.0 - similarity_threshold, 4)
         self.ttl = ttl_seconds
         self._lock = threading.Lock()
+        self._write_condition = threading.Condition(self._lock)
 
         # 内存双轨降级容器
         self._mem_exact: Dict[str, Dict[str, Any]] = {}
@@ -259,6 +266,8 @@ class SemanticCache:
         self._max_mem_entries = 1000
         # 异步失效 MVCC 时间戳，防止后台异步写回覆盖失效指令
         self._last_invalidate_time: Dict[str, float] = {}
+        self._active_writers: Dict[str, int] = {}
+        self._async_writers: Dict[threading.Thread, str] = {}
 
         # RediSearch 可用性探针状态
         self._redis_available = True
@@ -275,12 +284,102 @@ class SemanticCache:
                 in ("1", "true", "yes")):
             self.start_pubsub_listener()
 
+    def _is_invalidated_since_unlocked(self, role: str, t: float) -> bool:
+        role_key = (role or "buyer").strip().lower()
+        return (self._last_invalidate_time.get(role_key, 0.0) >= t or
+                self._last_invalidate_time.get("", 0.0) >= t)
+
     def _is_invalidated_since(self, role: str, t: float) -> bool:
         """检查自 t 刻起是否发生过主动失效指令。"""
         with self._lock:
-            role_key = (role or "buyer").strip().lower()
-            return (self._last_invalidate_time.get(role_key, 0.0) >= t or
-                    self._last_invalidate_time.get("", 0.0) >= t)
+            return self._is_invalidated_since_unlocked(role, t)
+
+    def _purge_expired_memory_unlocked(self, now: Optional[float] = None) -> None:
+        now = time.time() if now is None else now
+        expired_exact = [
+            key for key, entry in self._mem_exact.items()
+            if float(entry.get("expires_at", now + 1)) <= now
+        ]
+        for key in expired_exact:
+            self._mem_exact.pop(key, None)
+        self._mem_vectors = [
+            entry for entry in self._mem_vectors
+            if float(entry.get("expires_at", now + 1)) > now
+        ]
+
+    def _remove_memory_write_unlocked(self, exact_h: str, doc_id: str,
+                                      write_id: str) -> None:
+        entry = self._mem_exact.get(exact_h)
+        if entry and entry.get("write_id") == write_id:
+            self._mem_exact.pop(exact_h, None)
+        self._mem_vectors = [
+            entry for entry in self._mem_vectors
+            if not (entry.get("id") == doc_id and entry.get("write_id") == write_id)
+        ]
+
+    @staticmethod
+    def _delete_exact_if_current(client, exact_key: str, write_id: str) -> None:
+        script = """
+local current = redis.call('GET', KEYS[1])
+if not current then return 0 end
+local decoded = cjson.decode(current)
+if decoded['write_id'] == ARGV[1] then
+    return redis.call('DEL', KEYS[1])
+end
+return 0
+"""
+        try:
+            client.eval(script, 1, exact_key, write_id)
+            return
+        except (AttributeError, NotImplementedError):
+            pass
+        except Exception as exc:
+            logger.debug("Redis exact CAS 清理失败，回退读后删除: %s", exc)
+        try:
+            raw = client.get(exact_key)
+            if raw and json.loads(_decode(raw)).get("write_id") == write_id:
+                client.delete(exact_key)
+        except AttributeError:
+            client.delete(exact_key)
+        except Exception as exc:
+            logger.warning("清理失效前写入的 exact 缓存失败: %s", exc)
+
+    def _discard_invalidated_write(self, client, exact_h: str,
+                                   exact_key: str, doc_id: str, doc_key: str,
+                                   write_id: str) -> None:
+        if client is not None:
+            self._delete_exact_if_current(client, exact_key, write_id)
+            try:
+                client.delete(doc_key)
+            except Exception as exc:
+                logger.warning("清理失效前写入的向量文档失败: %s", exc)
+        with self._lock:
+            self._remove_memory_write_unlocked(exact_h, doc_id, write_id)
+
+    def _begin_write(self, role: str, started_at: float) -> bool:
+        with self._write_condition:
+            if (self._last_invalidate_time.get(role, 0.0) >= started_at or
+                    self._last_invalidate_time.get("", 0.0) >= started_at):
+                return False
+            self._active_writers[role] = self._active_writers.get(role, 0) + 1
+            return True
+
+    def _end_write(self, role: str) -> None:
+        with self._write_condition:
+            remaining = self._active_writers.get(role, 1) - 1
+            if remaining > 0:
+                self._active_writers[role] = remaining
+            else:
+                self._active_writers.pop(role, None)
+            self._write_condition.notify_all()
+
+    def wait_for_writers(self, timeout: float = 5.0) -> bool:
+        deadline = time.monotonic() + max(0.0, timeout)
+        with self._write_condition:
+            return self._write_condition.wait_for(
+                lambda: not self._active_writers and not self._async_writers,
+                timeout=max(0.0, deadline - time.monotonic()),
+            )
 
     def start_pubsub_listener(self, channel: Optional[str] = None):
         """启动后台 Redis Pub/Sub 监听线程，感知后端主动失效广播。"""
@@ -617,23 +716,32 @@ class SemanticCache:
                 raw_exact = client.get(exact_key)
                 if raw_exact:
                     data = json.loads(_decode(raw_exact))
-                    lat = round((time.time() - t0) * 1000, 2)
-                    return CacheHit(
-                        hit_type="exact",
-                        similarity=1.0,
-                        content=data.get("content", ""),
-                        reasoning_content=data.get("reasoning_content", ""),
-                        scene=data.get("scene", ""),
-                        docs=data.get("docs", []),
-                        cache_id=exact_h[:16],
-                        latency_ms=lat,
-                        generator=data.get("generator", ""),
-                    )
+                    expires_at = data.get("expires_at")
+                    if expires_at is not None and float(expires_at) <= time.time():
+                        write_id = data.get("write_id")
+                        if write_id:
+                            self._delete_exact_if_current(client, exact_key, write_id)
+                        else:
+                            client.delete(exact_key)
+                    else:
+                        lat = round((time.time() - t0) * 1000, 2)
+                        return CacheHit(
+                            hit_type="exact",
+                            similarity=1.0,
+                            content=data.get("content", ""),
+                            reasoning_content=data.get("reasoning_content", ""),
+                            scene=data.get("scene", ""),
+                            docs=data.get("docs", []),
+                            cache_id=exact_h[:16],
+                            latency_ms=lat,
+                            generator=data.get("generator", ""),
+                        )
             except Exception as exc:
                 logger.debug("Redis Tier 1 Exact 检查失败: %s", exc)
 
         # 内存 Tier 1 兜底
         with self._lock:
+            self._purge_expired_memory_unlocked()
             if exact_h in self._mem_exact:
                 entry = self._mem_exact[exact_h]
                 lat = round((time.time() - t0) * 1000, 2)
@@ -693,26 +801,32 @@ class SemanticCache:
                 )
                 hit = self._parse_redisearch_hit(raw_resp)
                 if hit:
-                    distance = hit.get("distance", 1.0)
-                    if distance <= self.distance_threshold:
-                        similarity = round(1.0 - distance, 4)
-                        lat = round((time.time() - t0) * 1000, 2)
-                        return CacheHit(
-                            hit_type="semantic",
-                            similarity=similarity,
-                            content=hit.get("content", ""),
-                            reasoning_content=hit.get("reasoning_content", ""),
-                            scene=hit.get("scene", ""),
-                            docs=hit.get("docs", []),
-                            cache_id=hit.get("key", "").split(":")[-1],
-                            latency_ms=lat,
-                            generator=hit.get("generator", ""),
-                        )
+                    expires_at = hit.get("expires_at")
+                    if expires_at is not None and float(expires_at) <= time.time():
+                        client.delete(hit["key"])
+                        hit = None
+                    else:
+                        distance = hit.get("distance", 1.0)
+                        if distance <= self.distance_threshold:
+                            similarity = round(1.0 - distance, 4)
+                            lat = round((time.time() - t0) * 1000, 2)
+                            return CacheHit(
+                                hit_type="semantic",
+                                similarity=similarity,
+                                content=hit.get("content", ""),
+                                reasoning_content=hit.get("reasoning_content", ""),
+                                scene=hit.get("scene", ""),
+                                docs=hit.get("docs", []),
+                                cache_id=hit.get("key", "").split(":")[-1],
+                                latency_ms=lat,
+                                generator=hit.get("generator", ""),
+                            )
             except Exception as exc:
                 logger.debug("RediSearch VSS 执行异常: %s", exc)
 
         # 内存向量余弦匹配兜底
         with self._lock:
+            self._purge_expired_memory_unlocked()
             best_sim = 0.0
             best_entry = None
             for item in self._mem_vectors:
@@ -762,6 +876,7 @@ class SemanticCache:
         ttl: Optional[int] = None,
         use_kb: bool = True,
         generator: str = "",
+        started_at: Optional[float] = None,
     ) -> bool:
         """同步写回缓存（Tier 1 Exact + Tier 2 VSS）。
 
@@ -771,122 +886,170 @@ class SemanticCache:
         if not self.is_cacheable(query, content, use_kb=use_kb):
             return False
 
-        set_start = time.time()
+        set_start = time.time() if started_at is None else started_at
         effective_ttl = ttl or self.ttl
         role_clean = (role or "buyer").strip().lower()
         model_clean = _normalize_model(model)
         use_kb_eff = bool(use_kb)
-        if self._is_invalidated_since(role_clean, set_start):
-            return False
-        exact_h = self._exact_hash(role_clean, query, model_clean, use_kb_eff)
-        exact_key = f"{EXACT_KEY_PREFIX}{exact_h}"
-        doc_id = uuid.uuid4().hex[:16]
-        doc_key = f"{DOC_KEY_PREFIX}{doc_id}"
-
-        payload = {
-            "query": query,
-            "content": content,
-            "reasoning_content": reasoning_content,
-            "role": role_clean,
-            "model": model_clean,
-            "use_kb": use_kb_eff,
-            "generator": generator,
-            "scene": scene,
-            "docs": docs or [],
-            "created_at": int(time.time()),
-        }
-
-        # 1. 写入 Exact Match
-        client = self._get_redis()
-        if client is not None:
-            try:
-                client.set(exact_key, json.dumps(payload, ensure_ascii=False), ex=effective_ttl)
-            except Exception as exc:
-                logger.debug("写入 Redis Tier 1 失败: %s", exc)
-
-        with self._lock:
-            self._mem_exact[exact_h] = payload
-            if len(self._mem_exact) > self._max_mem_entries:
-                # 简单驱逐最早一项
-                oldest = next(iter(self._mem_exact))
-                del self._mem_exact[oldest]
-
-        # 2. 写入 Tier 2 VSS
-        embedder = self._get_embedder()
-        vector = None
-        if embedder:
-            try:
-                vector = embedder.embed_one(query)
-            except Exception:
-                pass
-
-        if self._is_invalidated_since(role_clean, set_start):
+        if not self._begin_write(role_clean, set_start):
             return False
 
-        if vector and self._resolve_dim(vector) is not None:
-            norm = math.sqrt(sum(v * v for v in vector))
-            if norm:
-                norm_vec = [v / norm for v in vector]
-                vec_bytes = struct.pack(f"<{len(norm_vec)}f", *norm_vec)
+        try:
+            exact_h = self._exact_hash(role_clean, query, model_clean, use_kb_eff)
+            exact_key = f"{EXACT_KEY_PREFIX}{exact_h}"
+            write_id = uuid.uuid4().hex
+            doc_id = uuid.uuid4().hex[:16]
+            doc_key = f"{DOC_KEY_PREFIX}{doc_id}"
+            expires_at = time.time() + effective_ttl
 
-                if client is not None:
-                    try:
-                        self._ensure_index(client)
-                        mapping = {
-                            "role": role_clean,
-                            "model": _tag_token(model_clean),
-                            "use_kb": "1" if use_kb_eff else "0",
-                            "query": query,
-                            "content": content,
-                            "reasoning_content": reasoning_content,
-                            "generator": generator,
-                            "scene": scene,
-                            "docs": json.dumps(docs or [], ensure_ascii=False),
-                            "qvec": vec_bytes,
-                            "created_at": payload["created_at"],
-                        }
-                        client.hset(doc_key, mapping=mapping)
-                        client.expire(doc_key, effective_ttl)
-                    except Exception as exc:
-                        logger.debug("写入 Redis Tier 2 VSS 失败: %s", exc)
+            payload = {
+                "query": query,
+                "content": content,
+                "reasoning_content": reasoning_content,
+                "role": role_clean,
+                "model": model_clean,
+                "use_kb": use_kb_eff,
+                "generator": generator,
+                "scene": scene,
+                "docs": docs or [],
+                "created_at": int(time.time()),
+                "expires_at": expires_at,
+                "write_id": write_id,
+            }
 
-                with self._lock:
-                    mem_v = dict(payload)
-                    mem_v["id"] = doc_id
-                    mem_v["vec"] = norm_vec
-                    self._mem_vectors.append(mem_v)
-                    if len(self._mem_vectors) > self._max_mem_entries:
-                        self._mem_vectors.pop(0)
+            client = self._get_redis()
+            embedder = self._get_embedder()
+            vector = None
+            if embedder:
+                try:
+                    vector = embedder.embed_one(query)
+                except Exception:
+                    pass
 
-        return True
+            if self._is_invalidated_since(role_clean, set_start):
+                return False
+
+            if client is not None:
+                try:
+                    client.set(exact_key, json.dumps(payload, ensure_ascii=False), ex=effective_ttl)
+                except Exception as exc:
+                    logger.debug("写入 Redis Tier 1 失败: %s", exc)
+
+            if self._is_invalidated_since(role_clean, set_start):
+                self._discard_invalidated_write(
+                    client, exact_h, exact_key, doc_id, doc_key, write_id)
+                return False
+
+            with self._lock:
+                stale = self._is_invalidated_since_unlocked(role_clean, set_start)
+                if not stale:
+                    self._mem_exact[exact_h] = payload
+                    if len(self._mem_exact) > self._max_mem_entries:
+                        oldest = next(iter(self._mem_exact))
+                        del self._mem_exact[oldest]
+            if stale:
+                self._discard_invalidated_write(
+                    client, exact_h, exact_key, doc_id, doc_key, write_id)
+                return False
+
+            if vector and self._resolve_dim(vector) is not None:
+                norm = math.sqrt(sum(v * v for v in vector))
+                if norm:
+                    norm_vec = [v / norm for v in vector]
+                    vec_bytes = struct.pack(f"<{len(norm_vec)}f", *norm_vec)
+
+                    if client is not None:
+                        try:
+                            self._ensure_index(client)
+                            mapping = {
+                                "role": role_clean,
+                                "model": _tag_token(model_clean),
+                                "use_kb": "1" if use_kb_eff else "0",
+                                "query": query,
+                                "content": content,
+                                "reasoning_content": reasoning_content,
+                                "generator": generator,
+                                "scene": scene,
+                                "docs": json.dumps(docs or [], ensure_ascii=False),
+                                "qvec": vec_bytes,
+                                "created_at": payload["created_at"],
+                                "expires_at": payload["expires_at"],
+                                "write_id": write_id,
+                            }
+                            client.hset(doc_key, mapping=mapping)
+                            client.expire(doc_key, effective_ttl)
+                        except Exception as exc:
+                            logger.debug("写入 Redis Tier 2 VSS 失败: %s", exc)
+
+                    if self._is_invalidated_since(role_clean, set_start):
+                        self._discard_invalidated_write(
+                            client, exact_h, exact_key, doc_id, doc_key, write_id)
+                        return False
+
+                    with self._lock:
+                        stale = self._is_invalidated_since_unlocked(role_clean, set_start)
+                        if not stale:
+                            mem_v = dict(payload)
+                            mem_v["id"] = doc_id
+                            mem_v["vec"] = norm_vec
+                            self._mem_vectors.append(mem_v)
+                            if len(self._mem_vectors) > self._max_mem_entries:
+                                self._mem_vectors.pop(0)
+                    if stale:
+                        self._discard_invalidated_write(
+                            client, exact_h, exact_key, doc_id, doc_key, write_id)
+                        return False
+
+            return True
+        finally:
+            self._end_write(role_clean)
 
     def set_async(self, query: str, content: str, reasoning_content: str = "",
                   role: str = "buyer", model: str = "", scene: str = "",
                   docs: Optional[List[Dict[str, Any]]] = None, ttl: Optional[int] = None,
-                  use_kb: bool = True, generator: str = "") -> None:
+                  use_kb: bool = True, generator: str = "", *, wait: bool = False,
+                  started_at: Optional[float] = None) -> None:
         """异步非阻塞写回缓存，绝不阻塞用户端首包交互"""
-        t = threading.Thread(
-            target=self.set,
-            kwargs={
-                "query": query,
-                "content": content,
-                "reasoning_content": reasoning_content,
-                "role": role,
-                "model": model,
-                "scene": scene,
-                "docs": docs,
-                "ttl": ttl,
-                "use_kb": use_kb,
-                "generator": generator,
-            },
-            daemon=True,
-            name="semantic-cache-writer",
-        )
-        t.start()
+        queued_at = time.time() if started_at is None else started_at
+        kwargs = {
+            "query": query,
+            "content": content,
+            "reasoning_content": reasoning_content,
+            "role": role,
+            "model": model,
+            "scene": scene,
+            "docs": docs,
+            "ttl": ttl,
+            "use_kb": use_kb,
+            "generator": generator,
+            "started_at": queued_at,
+        }
+
+        def write() -> None:
+            try:
+                self.set(**kwargs)
+            finally:
+                with self._write_condition:
+                    self._async_writers.pop(threading.current_thread(), None)
+                    self._write_condition.notify_all()
+
+        writer = threading.Thread(target=write, daemon=True, name="semantic-cache-writer")
+        role_clean = (role or "buyer").strip().lower()
+        with self._write_condition:
+            self._async_writers[writer] = role_clean
+            try:
+                writer.start()
+            except Exception:
+                self._async_writers.pop(writer, None)
+                self._write_condition.notify_all()
+                raise
+        if wait:
+            writer.join()
 
     # ----------------- 缓存主动失效 -----------------
 
-    def invalidate(self, role: Optional[str] = None, pattern: Optional[str] = None) -> int:
+    def invalidate(self, role: Optional[str] = None, pattern: Optional[str] = None,
+                   timeout: float = 5.0) -> int:
         """主动失效指定的语义缓存项。
 
         role 非空时必须只删该角色的键：exact 键名是 `前缀 + sha256(role:query)`，
@@ -894,37 +1057,47 @@ class SemanticCache:
         否则角色级失效（含 Pub/Sub 广播）会连其它角色的缓存一起清空，破坏角色隔离。
         """
         deleted = 0
-        client = self._get_redis()
         role_clean = (role or "").strip().lower()
-        # MVCC 时间戳必须在**删除之前**落位。
-        #
-        # 历史缺陷：时间戳在 Redis 扫描删除之后才写入，而 `set()` 是「写 exact → 算
-        # embedding（网络往返，数百毫秒）→ 再写 doc」。并发写回线程在时间戳落位前通过
-        # `_is_invalidated_since` 检查，随后 hset 的 doc 键落在删除之后 → 失效后仍能
-        # 语义命中旧答案（实测约 2/3 概率复现）。先置时间戳再删，过期写回即被拦下。
         now = time.time()
-        with self._lock:
+        with self._write_condition:
             self._last_invalidate_time[role_clean] = now
+            deadline = time.monotonic() + max(0.0, timeout)
+            finished = self._write_condition.wait_for(
+                lambda: not any(
+                    count for active_role, count in self._active_writers.items()
+                    if not role_clean or active_role == role_clean
+                ) and not any(
+                    not role_clean or writer_role == role_clean
+                    for writer_role in self._async_writers.values()
+                ),
+                timeout=max(0.0, deadline - time.monotonic()),
+            )
+            if not finished:
+                raise TimeoutError("cache writers did not finish before invalidation")
 
-        if client is not None:
-            try:
-                exact_pat = f"{EXACT_KEY_PREFIX}*"
-                doc_pat = f"{DOC_KEY_PREFIX}*"
-                for pat in (exact_pat, doc_pat):
-                    for k in client.scan_iter(match=pat, count=200):
-                        if role_clean and not self._redis_key_belongs_to_role(client, k, role_clean):
-                            continue
-                        client.delete(k)
-                        deleted += 1
-            except Exception as exc:
-                logger.warning("Redis 清理缓存键异常: %s", exc)
+            client = self._get_redis()
+            if client is not None:
+                try:
+                    exact_pat = f"{EXACT_KEY_PREFIX}*"
+                    doc_pat = f"{DOC_KEY_PREFIX}*"
+                    for pat in (exact_pat, doc_pat):
+                        for k in client.scan_iter(match=pat, count=200):
+                            if role_clean and not self._redis_key_belongs_to_role(client, k, role_clean):
+                                continue
+                            client.delete(k)
+                            deleted += 1
+                except Exception as exc:
+                    logger.warning("Redis 清理缓存键异常: %s", exc)
 
-        with self._lock:
+            self._purge_expired_memory_unlocked(now)
             if role_clean:
-                r = role_clean
-                deleted += len(self._mem_exact)
-                self._mem_exact = {k: v for k, v in self._mem_exact.items() if v.get("role") != r}
-                self._mem_vectors = [v for v in self._mem_vectors if v.get("role") != r]
+                kept_exact = {k: v for k, v in self._mem_exact.items()
+                              if v.get("role") != role_clean}
+                kept_vectors = [v for v in self._mem_vectors if v.get("role") != role_clean]
+                deleted += len(self._mem_exact) - len(kept_exact)
+                deleted += len(self._mem_vectors) - len(kept_vectors)
+                self._mem_exact = kept_exact
+                self._mem_vectors = kept_vectors
             else:
                 deleted += len(self._mem_exact) + len(self._mem_vectors)
                 self._mem_exact.clear()
@@ -981,6 +1154,8 @@ class SemanticCache:
                     "generator": _decode(fields.get("generator")),
                     "scene": _decode(fields.get("scene")),
                     "docs": docs_list,
+                    "expires_at": fields.get("expires_at"),
+                    "write_id": _decode(fields.get("write_id")),
                 }
             # RESP3 or dict
             if isinstance(raw, dict):
@@ -1010,6 +1185,8 @@ class SemanticCache:
                         "generator": _decode(fields.get("generator")),
                         "scene": _decode(fields.get("scene")),
                         "docs": docs_list,
+                        "expires_at": fields.get("expires_at"),
+                        "write_id": _decode(fields.get("write_id")),
                     }
         except Exception as exc:
             logger.debug("解析 RediSearch hit 异常: %s", exc)
@@ -1083,5 +1260,10 @@ class SemanticCache:
                 "answer_generator": hit.answer_generator,
             },
         }
+        if hit.is_fallback:
+            tail["lanlink"].update({
+                "fallback": "heuristic",
+                "fallback_reason": "cached_heuristic",
+            })
         yield f"data: {json.dumps(tail, ensure_ascii=False)}\n\n"
         yield "data: [DONE]\n\n"

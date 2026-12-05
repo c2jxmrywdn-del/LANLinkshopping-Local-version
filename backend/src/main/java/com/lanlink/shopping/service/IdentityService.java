@@ -33,6 +33,10 @@ public class IdentityService {
     private static final long ROLE_BUYER = 1L;
     private static final long ROLE_MERCHANT = 2L;
     private static final long ROLE_ADMIN = 3L;
+    /** 平台业务类型账号：方案评估 / 需求撮合 / 客户跟进 */
+    private static final long ROLE_PLATFORM_EXPERT = 4L;
+    private static final long ROLE_TECH_BROKER = 5L;
+    private static final long ROLE_BUSINESS_STAFF = 6L;
 
     private final OrderMapper orderMapper;
     private final UserMapper userMapper;
@@ -76,6 +80,9 @@ public class IdentityService {
      */
     public UserIdentity identify(Long userId, Long roleId) {
         if (roleId != null && roleId == ROLE_ADMIN) return UserIdentity.ADMIN;
+        if (roleId != null && roleId == ROLE_PLATFORM_EXPERT) return UserIdentity.PLATFORM_EXPERT;
+        if (roleId != null && roleId == ROLE_TECH_BROKER) return UserIdentity.TECH_BROKER;
+        if (roleId != null && roleId == ROLE_BUSINESS_STAFF) return UserIdentity.BUSINESS_STAFF;
         if (roleId != null && roleId == ROLE_MERCHANT) return UserIdentity.MERCHANT;
         // 采购方（普通用户）判定 VIP：累计已支付金额达到阈值
         if (isVip(userId)) return UserIdentity.VIP;

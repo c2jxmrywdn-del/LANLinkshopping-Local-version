@@ -1,6 +1,6 @@
 /**
  * 滚动进场动效（21st.dev 式：轻微上浮淡入 + 错落延迟）
- * 零依赖：IntersectionObserver + data-reveal 属性，自动批量生效。
+ * 零依赖：IntersectionObserver + data-reveal 属性，自动批量生效
  *
  * 用法（任意页面模板）：
  *   <section data-reveal>                 进入视口时上浮淡入
@@ -60,8 +60,8 @@ export function scanReveal(root = document) {
 
 /**
  * 后插入补扫：v-if / 异步数据渲染的 [data-reveal] 元素（如首页活动入口条、商品网格）
- * 在启动扫描与 ll:page-entered 扫描的时点还不存在。监听 body 子树的新增节点，
- * rAF 合帧后批量补登记；只挂 childList（不监听属性/文本），本模块加 class 不会自触发。
+ * 在启动扫描与 ll:page-entered 扫描的时点还不存在监听 body 子树的新增节点，
+ * rAF 合帧后批量补登记；只挂 childList（不监听属性/文本），本模块加 class 不会自触发
  */
 let mutationObserver = null
 function installMutationScan() {

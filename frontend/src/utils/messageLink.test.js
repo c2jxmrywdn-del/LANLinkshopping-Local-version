@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
-  MSG_KIND, messageKind, isOrderNo, primaryLink, secondaryLink, cleanContent
+  MSG_KIND, messageKind, isOrderNo, isWorkOrderNo, primaryLink, secondaryLink, cleanContent
 } from './messageLink'
 
 const ORDER_NO = '20261107072056914277'
 
 function msg(over = {}) {
-  return { type: 'order', title: '订单已完成', content: `订单 ${ORDER_NO} 已确认收货，交易完成。`, relatedNo: ORDER_NO, ...over }
+  return { type: 'order', title: '订单已完成', content: `订单 ${ORDER_NO} 已确认收货，交易完成`, relatedNo: ORDER_NO, ...over }
 }
 
 describe('messageKind 业务归类', () => {
@@ -94,7 +94,7 @@ describe('secondaryLink 三级页面', () => {
 
 describe('cleanContent 正文去噪', () => {
   it('去掉与关联单号重复的订单号，避免正文与 meta 重复', () => {
-    expect(cleanContent(msg())).toBe('订单 已确认收货，交易完成。')
+    expect(cleanContent(msg())).toBe('订单 已确认收货，交易完成')
   })
 
   it('没有 relatedNo 时原样返回', () => {
@@ -111,7 +111,7 @@ describe('非订单通知的二三级落地页', () => {
   const welcome = {
     type: 'system',
     title: '欢迎使用 LANLinkshopping',
-    content: '平台已为你开通采购账号，可前往个人中心完善资料。',
+    content: '平台已为你开通采购账号，可前往个人中心完善资料',
     relatedNo: ''
   }
 
@@ -121,30 +121,63 @@ describe('非订单通知的二三级落地页', () => {
   })
 
   it('系统安全类通知引导到登录记录', () => {
-    const security = { type: 'system', title: '账号安全提醒', content: '检测到异地登录，请检查密码。' }
+    const security = { type: 'system', title: '账号安全提醒', content: '检测到异地登录，请检查密码' }
     expect(primaryLink(security).path).toBe('/me/settings')
     expect(secondaryLink(security)).toEqual({ path: '/me/login-log', label: '查看登录记录' })
   })
 
   it('普通系统通知回个人中心，无三级入口', () => {
-    const plain = { type: 'system', title: '系统维护通知', content: '平台将于今晚维护。' }
+    const plain = { type: 'system', title: '系统维护通知', content: '平台将于今晚维护' }
     expect(primaryLink(plain)).toEqual({ path: '/me', label: '进入个人中心' })
     expect(secondaryLink(plain)).toBeNull()
   })
 
   it('促销通知：活动中心（二级）→ 领券中心（三级）', () => {
-    const promo = { type: 'promotion', title: '双十一大促开启', content: '全场满减，先领券再下单。' }
+    const promo = { type: 'promotion', title: '双十一大促开启', content: '全场满减，先领券再下单' }
     expect(primaryLink(promo)).toEqual({ path: '/activity', label: '查看活动中心' })
     expect(secondaryLink(promo)).toEqual({ path: '/coupons', label: '去领券中心' })
   })
 
   it('价格通知：价格情报（二级）→ 积分明细（三级）', () => {
-    const price = { type: 'price', title: '螺纹钢价格预警', content: '你关注的商品降价 3%。' }
+    const price = { type: 'price', title: '螺纹钢价格预警', content: '你关注的商品降价 3%' }
     expect(primaryLink(price)).toEqual({ path: '/price-monitor', label: '查看价格情报' })
     expect(secondaryLink(price)).toEqual({ path: '/membership/points', label: '查看积分明细' })
   })
 
   it('非订单通知不需要 relatedNo 也能给出入口', () => {
     expect(primaryLink({ type: 'system', title: 'x', content: 'y', relatedNo: '' })).not.toBeNull()
+  })
+})
+
+describe('技术解决方案工单消息', () => {
+  const orderNo = 'WO20261130104900123'
+  const notice = {
+    type: 'TECH',
+    title: '工单已提交',
+    content: `您的服务工单 ${orderNo} 已提交，平台审核发布后将有专人对接`,
+    relatedNo: orderNo
+  }
+
+  it('工单号与 TECH 类型单独识别，不进采购订单详情', () => {
+    expect(isWorkOrderNo(orderNo)).toBe(true)
+    expect(isWorkOrderNo('20261107072056914277')).toBe(false)
+    expect(messageKind(notice)).toBe(MSG_KIND.WORK_ORDER)
+  })
+
+  it('主入口打开工单详情，次入口展开沟通', () => {
+    expect(primaryLink(notice)).toEqual({
+      path: `/tech/work-orders/${orderNo}`,
+      label: '查看工单详情'
+    })
+    expect(secondaryLink(notice)).toEqual({
+      path: `/tech/work-orders/${orderNo}?talk=1`,
+      label: '展开沟通'
+    })
+  })
+
+  it('没有工单号时仍能进入我的工单，但不给沟通入口', () => {
+    const plain = { type: 'TECH', title: '工单通知', content: '请查看工单', relatedNo: '' }
+    expect(primaryLink(plain)).toEqual({ path: '/tech/work-orders', label: '查看我的工单' })
+    expect(secondaryLink(plain)).toBeNull()
   })
 })

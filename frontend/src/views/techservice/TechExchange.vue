@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">TECH EXCHANGE · 技术交流</span>
-        <h1>{{ isEn ? 'Where technology language gets translated.' : '把技术语言，翻译成生意语言。' }}</h1>
+        <h1>{{ isEn ? 'Where technology language gets translated.' : '把技术语言，翻译成生意语言' }}</h1>
         <p>
           {{ isEn
             ? 'Practitioner notes, real questions and open discussions from universities, manufacturers and technology brokers. Business data stays in its original language.'
-            : '来自高校、制造企业与技术经纪人的实战笔记、真实提问与开放讨论；业务数据保持原文，不做机器改写。' }}
+            : '来自高校、制造企业与技术经纪人的实战笔记、真实提问与开放讨论；业务数据保持原文，不做机器改写' }}
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="openPublish">
@@ -27,7 +27,7 @@
         :title="isEn ? 'Notes, questions and discussions' : '笔记、问答与讨论'"
         :desc="isEn
           ? 'Exchange is for practical experience sharing. It is not a channel for official endorsement or transaction guarantees.'
-          : '技术交流用于经验分享，不作为官方背书或成交担保的渠道。'"
+          : '技术交流用于经验分享，不作为官方背书或成交担保的渠道'"
       >
         <template #action>
           <SegmentedControl v-model="activeType" :options="typeOptions" :aria-label="isEn ? 'Content type' : '内容类型'" />
@@ -75,7 +75,7 @@
         <div v-else-if="!loading" class="tech-empty">
           <MessageSquare :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No notes yet' : '还没有内容' }}</b>
-          <span>{{ isEn ? 'Publish the first practitioner note.' : '发布第一篇实战笔记，或换个关键词试试。' }}</span>
+          <span>{{ isEn ? 'Publish the first practitioner note.' : '发布第一篇实战笔记，或换个关键词试试' }}</span>
         </div>
       </a-spin>
 
@@ -124,7 +124,7 @@
             <strong>{{ isEn ? 'Content boundary' : '内容边界' }}</strong>
             <span>{{ isEn
               ? 'Do not use government endorsement, guaranteed deal or guaranteed grant language. Violating content will be rejected.'
-              : '请勿使用「政府指定」「官方背书」「保证成交」「包授权」等表述，命中会被系统拒绝发布。' }}</span>
+              : '请勿使用「政府指定」「官方背书」「保证成交」「包授权」等表述，命中会被系统拒绝发布' }}</span>
           </div>
         </div>
       </a-form>

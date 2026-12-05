@@ -12,10 +12,10 @@
 
 <script setup>
 /**
- * SegmentedControl — 移植自 21st.dev「Finance Bento」(romanvasnev) 的 .seg 周期/币种切换控件。
+ * SegmentedControl — 移植自 21st.dev「Finance Bento」(romanvasnev) 的 .seg 周期/币种切换控件
  * 上游结构：外层胶囊 rgba 底 + 1px 内描边，按钮 28px 高、圆角 11px，
  * 选中态为白色实心胶囊（aria-pressed=true），未选中透明 + 次级文字；
- * 附 focus-visible 外描边与 250ms 颜色过渡。此处按站内暖象牙主题换为品牌令牌。
+ * 附 focus-visible 外描边与 250ms 颜色过渡此处按站内暖象牙主题换为品牌令牌
  */
 defineProps({
   modelValue: { type: [String, Number], default: '' },

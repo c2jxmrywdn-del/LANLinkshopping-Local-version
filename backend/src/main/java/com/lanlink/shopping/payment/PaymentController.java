@@ -142,7 +142,7 @@ public class PaymentController {
         String orderNo = params.getOrDefault("out_trade_no", "");
         return "<!doctype html><meta charset='utf-8'><div style='font-family:sans-serif;padding:40px'>"
                 + "<h3>支付已完成</h3><p>订单号：" + escape(orderNo)
-                + "。请返回“我的订单”查看状态。</p></div>";
+                + "请返回“我的订单”查看状态</p></div>";
     }
 
     private static String escape(String s) {

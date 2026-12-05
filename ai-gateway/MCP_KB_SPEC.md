@@ -187,7 +187,7 @@ cd backend && LANLINK_MCP_LIVE_URL=... LANLINK_MCP_LIVE_KEY=... \
 | --- | --- |
 | `initialize` | `protocolVersion=2024-11-05`，`capabilities.tools.listChanged=false` |
 | 无 API Key | HTTP 401（不是 JSON-RPC 错误体） |
-| `tools/list` | 15 个工具，含 `lanlink_kb_search`；`source` 枚举 18 个公开来源，不含 `intent` |
+| `tools/list` | 10 个工具，含 `lanlink_kb_search`；`source` 枚举 18 个公开来源，不含 `intent` |
 | `tools/call` 账期问题 | `backend=redis-vector`、`index=aikb-idx`、`status=ANSWERED`、3 条命中（`refId=policy-credit-terms` 等），`score` 0.56~0.75 |
 | 冷启动首调（嵌入未就绪） | `backend=tfidf`、`index=null`，与"兜底不谎报索引"一致 |
 | `source=intent` | `isError=true`，`来源 intent 为内部数据，不对外提供检索` |

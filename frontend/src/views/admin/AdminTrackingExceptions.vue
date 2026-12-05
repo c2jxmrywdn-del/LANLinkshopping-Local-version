@@ -5,7 +5,7 @@
         <div>
           <div class="eyebrow">LOGISTICS · EXCEPTION BOARD</div>
           <h2>物流异常件看板</h2>
-          <p class="lead">聚合同步链路中的异常运单，一键转交客服工单跟进处理。</p>
+          <p class="lead">聚合同步链路中的异常运单，一键转交客服工单跟进处理</p>
         </div>
         <a-button :loading="loading" @click="load">
           <RefreshCw :size="13" class="btn-ico" />
@@ -17,7 +17,7 @@
       <a-alert v-if="endpointPending" class="pending" type="warning" show-icon>
         <template #message>看板接口尚未接入</template>
         <template #description>
-          GET /api/admin/logistics/exception 后端并行实现中，就绪后刷新即可见数据。
+          GET /api/admin/logistics/exception 后端并行实现中，就绪后刷新即可见数据
         </template>
       </a-alert>
 

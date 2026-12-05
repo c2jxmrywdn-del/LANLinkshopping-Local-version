@@ -65,7 +65,7 @@ public class AgentLoadoutMcpClient {
     void warnIfLoopbackEndpoint() {
         if (isConfigured() && endpoint.getHost() != null && isLoopback(endpoint.getHost())) {
             log.warn("[agent-loadout] 已配置发信凭据但 MCP 端点仍为本地回环({})；"
-                    + "生产环境请显式设置 AGENT_LOADOUT_MCP_URL 指向真实服务，否则发信将失败。", endpoint);
+                    + "生产环境请显式设置 AGENT_LOADOUT_MCP_URL 指向真实服务，否则发信将失败", endpoint);
         }
     }
 

@@ -14,10 +14,10 @@ import { Crown, X } from 'lucide-vue-next'
 import { tryExposePrompt, dismissPrompt } from '../../utils/vipPrompt'
 
 /**
- * 通用转化引导位（入口 2/3/6 复用）：行 / 条两形态 + 关闭/负频控内建。
+ * 通用转化引导位（入口 2/3/6 复用）：行 / 条两形态 + 关闭/负频控内建
  * 频控：关闭 7 天冷却 + 会话曝光 ≤2（优先级见 utils/vipPrompt）；
- * dedupeKey（如订单号）防同对象重访重复曝光。
- * 父级用 v-if 控制「数据条件」（如未订阅/应付达门槛），本组件只管「打扰频控」。
+ * dedupeKey（如订单号）防同对象重访重复曝光
+ * 父级用 v-if 控制「数据条件」（如未订阅/应付达门槛），本组件只管「打扰频控」
  */
 const props = defineProps({
   slotKey: { type: String, required: true },          // 频控槽位：pdp / checkout / order

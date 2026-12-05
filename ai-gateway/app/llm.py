@@ -25,15 +25,21 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextvars import ContextVar
 
 import jieba
 
-from .model_manager import KIND_TEXT, KIND_VL, ModelManager, model_kind
+from .model_manager import KIND_TEXT, KIND_VL, ModelManager, is_model_allowed, model_kind
 from .hardware_scheduler import HardwareScheduler
 from .rate_limiter import CircuitBreaker
 from .fallback_engine import FALLBACK_ENGINE
 
 logger = logging.getLogger(__name__)
+
+
+def _require_allowed_model(model: str | None) -> None:
+    if not is_model_allowed(model):
+        raise ValueError("该模型在本项目永久禁用")
 
 
 class ContextOverflowError(RuntimeError):
@@ -174,6 +180,7 @@ class OllamaBackend:
     """Ollama 本地推理后端（OpenAI 兼容层内部调用 /api/chat）。"""
 
     def __init__(self, base_url: str, model: str):
+        _require_allowed_model(model)
         self.base_url = base_url.rstrip("/")
         self.model = model
 
@@ -257,16 +264,32 @@ class LlamaCppBackend:
     """llama.cpp llama-server（router 模式）后端，OpenAI 兼容 /v1/chat/completions。"""
 
     def __init__(self, base_url: str, model: str | None = None):
+        _require_allowed_model(model or "qwen2.5-7b")
         self.base_url = base_url.rstrip("/")
         self.model = model or "qwen2.5-7b"
         # 快速失败与超时保护：大模型常规推理超时默认 3.0s（避免故障时拖垮网关），可通过 LLAMA_FAST_TIMEOUT 调控
         self.timeout = _float_env("LLAMA_FAST_TIMEOUT", 3.0)
+        # 长文预填需要更长的单次超时：本机 40K token 实测约 23s，固定快速失败阈值
+        # 会在 llama.cpp 仍在 prefill 时断开连接（服务端随后 cancel），再被误报成 GPU 故障。
+        # 短请求仍走 self.timeout；长文按 prompt 体积线性放宽，最多到该上限。
+        self.long_timeout = _float_env("LLAMA_LONG_TIMEOUT",
+                                       _float_env("LLAMA_TIMEOUT", 240.0))
         self.vision_timeout = _float_env("LLAMA_VISION_TIMEOUT", 300.0)
         # 采样收紧（"提高注意力"）：top_p 0.9 收窄尾部分布降低跑偏，repeat_penalty 1.05 事前防复读
         self.top_p = _float_env("LLAMA_TOP_P", 0.9)
         self.repeat_penalty = _float_env("LLAMA_REPEAT_PENALTY", 1.05)
         # 熔断器：连续 3 次失败触发熔断 OPEN，15 秒恢复期内试探探测，避免每请求死等超时
         self.circuit_breaker = CircuitBreaker(failure_threshold=3, recovery_timeout=15.0)
+
+    def _timeout_for(self, messages) -> float:
+        """按 prompt 体积放大单次推理超时，短请求保留快速失败。"""
+        chars = sum(len(str(m.get("content") or "")) for m in (messages or []))
+        if chars <= 4000:
+            return self.timeout
+        # 40K 中文约 30K token，本机预填约 23s；从 4K 字符起每千字加 1s，
+        # 44K 字符约 40s，40K token 仍有充足余量，同时避免短请求被拖到 20s 才失败。
+        estimate = self.timeout + (chars - 4000) / 1000.0
+        return max(self.timeout, min(self.long_timeout, estimate))
 
     def available(self) -> bool:
         try:
@@ -276,6 +299,7 @@ class LlamaCppBackend:
             return False
 
     def _post(self, messages, temperature, max_tokens, model=None, timeout=None) -> str:
+        _require_allowed_model(model or self.model)
         if not self.circuit_breaker.allow_request():
             raise urllib.error.URLError("llama-server 处于熔断保护状态 (OPEN)，快速失败切流")
         payload = {
@@ -292,7 +316,7 @@ class LlamaCppBackend:
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout or self._timeout_for(messages)) as r:
                 data = json.loads(r.read().decode("utf-8", "replace"))
             self.circuit_breaker.record_success()
         except Exception:
@@ -339,6 +363,7 @@ class LlamaCppBackend:
 
     def _post_raw(self, messages, temperature, max_tokens, model=None, timeout=None,
                   tools=None, tool_choice=None):
+        _require_allowed_model(model or self.model)
         if not self.circuit_breaker.allow_request():
             raise urllib.error.URLError("llama-server 处于熔断保护状态 (OPEN)，快速失败切流")
         payload = {
@@ -359,7 +384,7 @@ class LlamaCppBackend:
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout or self._timeout_for(messages)) as r:
                 data = json.loads(r.read().decode("utf-8", "replace"))
             self.circuit_breaker.record_success()
         except Exception:
@@ -390,6 +415,7 @@ class LlamaCppBackend:
             （此时已经向客户端发出过 delta，重试会造成重复内容）。
         `sink` 用于回传 `finish_reason`（流结束时由调用方读取）。
         """
+        _require_allowed_model(model or self.model)
         if not self.circuit_breaker.allow_request():
             raise urllib.error.URLError("llama-server 处于熔断保护状态 (OPEN)，快速失败切流")
         payload = {
@@ -409,7 +435,7 @@ class LlamaCppBackend:
             headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
         resp = None
         try:
-            resp = urllib.request.urlopen(req, timeout=timeout or self.timeout)
+            resp = urllib.request.urlopen(req, timeout=timeout or self._timeout_for(messages))
         except urllib.error.HTTPError as exc:
             self.circuit_breaker.record_failure()
             raise
@@ -545,8 +571,20 @@ class LLMClient:
         self.scheduler = HardwareScheduler(self.manager)
         # 兼容旧接口：默认文本模型
         self.model = self.text_model
+        self._route_context = ContextVar("llm_route", default=None)
+        self._last_route_global = {}
         self.last_route = {}
         self._last_backend = None
+
+    @property
+    def last_route(self) -> dict:
+        return self._route_context.get() or {}
+
+    @last_route.setter
+    def last_route(self, route: dict | None) -> None:
+        snapshot = dict(route or {})
+        self._route_context.set(snapshot)
+        self._last_route_global = snapshot
 
     # ------------------------------ 辅助 ------------------------------
 
@@ -568,15 +606,17 @@ class LLMClient:
         return self.manager.models()
 
     def _resolve_model(self, kind: str, requested: str | None = None) -> str:
+        _require_allowed_model(requested)
         models = self._llama_models()
         if requested:
             for item in models:
                 if item["id"] == requested:
                     return requested
         target, matched = self.manager.resolve_model(kind)
+        _require_allowed_model(target)
         if matched is not None:
             return target
-        return requested or target
+        return target
 
     def backend_name(self) -> str:
         """当前应使用的后端名（兼容旧接口）。"""
@@ -609,12 +649,17 @@ class LLMClient:
 
     def schedule_vision(self) -> dict:
         """视觉请求的硬件感知调度：显存足够才加载 VL。"""
+        if self.backend_pref == "mock":
+            return {"mode": "mock", "model": self.vl_model, "reason": "explicit_mock_backend",
+                    "long_text": False, "allow": True, "vram": {}}
         try:
             return self.scheduler.decide_vision()
         except Exception as exc:
-            logger.warning("视觉硬件调度失败，按默认尝试: %s", exc)
-            return {"mode": "gpu", "model": self.vl_model, "reason": "scheduler_error",
-                    "long_text": False, "allow": True, "vram": {}}
+            logger.warning("视觉硬件调度失败: %s", exc)
+            offline = self.backend_pref == "mock" or self.scheduler.manager is None
+            return {"mode": "gpu" if offline else "fallback", "model": self.vl_model,
+                    "reason": "scheduler_error", "long_text": False,
+                    "allow": offline, "vram": {}}
 
     def hardware_status(self) -> dict:
         data = self.scheduler.summary()
@@ -644,7 +689,7 @@ class LLMClient:
             "available": status.get("available"),
             "lock_timeout_sec": self.lock_timeout,
             "gate": self.gate.status(),
-            "last_route": dict(self.last_route or {}),
+            "last_route": dict(self._last_route_global),
             "hardware": hardware,
         }
 
@@ -675,6 +720,7 @@ class LLMClient:
         """
         start = time.time()
         kind = model_kind(model) if model else KIND_TEXT
+        self.last_route = {}
         if self.backend_pref == "mock":
             user_q = next((m.get("content") for m in reversed(messages) if m.get("role") == "user"), "")
             res = FALLBACK_ENGINE.handle(str(user_q or ""), messages=messages, role=role)
@@ -753,7 +799,8 @@ class LLMClient:
                         except Exception as exc:
                             logger.warning("llamacpp 推理失败: %s", exc)
             finally:
-                self.gate.release()
+                if acquired:
+                    self.gate.release()
 
         # GPU 强约束：主推理任务（如 AI 信息分析）不允许落到 CPU(Ollama) 或启发式 mock。
         if self.require_gpu:
@@ -770,6 +817,8 @@ class LLMClient:
         if self.backend_pref in ("ollama", "auto") and self.ollama.available():
             try:
                 text = self.ollama.chat(messages, temperature, max_tokens)
+                self._record_route(kind, model, self.ollama.model,
+                                   {"reason": "ollama_backend"})
                 self._last_backend = "ollama"
                 return text, "ollama:" + self.ollama.model, time.time() - start
             except Exception as exc:
@@ -836,6 +885,7 @@ class LLMClient:
         """
         start = time.time()
         kind = model_kind(model) if model else KIND_TEXT
+        self.last_route = {}
 
         def _buffered(text: str, backend: str, meta: dict | None = None) -> ChatStream:
             def _gen():
@@ -959,6 +1009,8 @@ class LLMClient:
         if self.backend_pref in ("ollama", "auto") and self.ollama.available():
             try:
                 text = self.ollama.chat(messages, temperature, max_tokens)
+                self._record_route(kind, model, self.ollama.model,
+                                   {"reason": "ollama_backend"})
                 return _buffered(text, "ollama:" + self.ollama.model)
             except Exception as exc:
                 logger.warning("ollama 流式降级失败: %s", exc)
@@ -992,6 +1044,7 @@ class LLMClient:
         """
         start = time.time()
         kind = model_kind(model) if model else KIND_TEXT
+        self.last_route = {}
         if self.backend_pref == "mock":
             user_q = next((m.get("content") for m in reversed(messages) if m.get("role") == "user"), "")
             res = FALLBACK_ENGINE.handle(str(user_q or ""), messages=messages, role=role)
@@ -1033,7 +1086,8 @@ class LLMClient:
                         except Exception as exc:
                             logger.warning("llamacpp chat_raw 失败: %s", exc)
             finally:
-                self.gate.release()
+                if acquired:
+                    self.gate.release()
 
         if self.require_gpu:
             self._record_route(kind, model, None, {"reason": "gpu_unavailable"}, {
@@ -1048,6 +1102,8 @@ class LLMClient:
             try:
                 msg, finish = self.ollama.chat_raw(messages, temperature, max_tokens,
                                                    tools=tools, tool_choice=tool_choice)
+                self._record_route(kind, model, self.ollama.model,
+                                   {"reason": "ollama_backend"})
                 self._last_backend = "ollama"
                 return msg, finish, "ollama:" + self.ollama.model, time.time() - start
             except Exception as exc:
@@ -1086,6 +1142,15 @@ class LLMClient:
         - 模型锁等待超时/后端不可用都返回明确错误文本（HTTP 仍 200，不抛异常）。
         """
         start = time.time()
+        self.last_route = {}
+        if self.backend_pref == "mock":
+            res = FALLBACK_ENGINE.handle(prompt)
+            self._record_route(KIND_VL, self.vl_model, None, {"reason": "mock_backend"}, {
+                "fallback": "heuristic", "fallback_reason": "mock_preference",
+                "fallback_intent": res["intent"], "fallback_trace": res["tool_trace"],
+            })
+            self._last_backend = "mock:heuristic"
+            return res["text"], "mock:heuristic", time.time() - start
         models = self._llama_models()
         if not models:
             self._record_route(KIND_VL, self.vl_model, None,
@@ -1137,5 +1202,6 @@ class LLMClient:
                 logger.warning("llamacpp 视觉推理失败: %s", exc)
                 return (f"（视觉模型调用失败：{exc}）"), "none", time.time() - start
         finally:
-            self.gate.release()
+            if acquired:
+                self.gate.release()
 

@@ -1,5 +1,5 @@
 /**
- * 退款凭证证据（image/video/file）的前端校验、kind 判定与序列化工具。
+ * 退款凭证证据（image/video/file）的前端校验、kind 判定与序列化工具
  *
  * 白名单与体积口径对齐后端 ChatMediaService（前端预检只为给出即时中文提示，
  * 最终以后端魔数嗅探与 RefundEvidenceValidator 权威校验为准；规则常量读自
@@ -7,7 +7,7 @@
  *  - image：JPG/JPEG/PNG/WEBP/GIF，≤8MB；
  *  - video：MP4/MOV，≤20MB（受 multipart 全局 25MB 约束）；
  *  - file ：PDF/DOC/DOCX/XLS/XLSX/PPT/PPTX/ZIP，≤20MB（TXT/CSV 收紧至 ≤2MB；
- *           Word/压缩包等 zip 容器后端落盘为 .bin，审核端可下载查看）。
+ *           Word/压缩包等 zip 容器后端落盘为 .bin，审核端可下载查看）
  */
 import {
   REFUND_EVIDENCE_MAX_COUNT,
@@ -28,7 +28,7 @@ const TEXT_LIMIT = 2 * 1024 * 1024
 
 /**
  * 各 kind 的扩展名与 MIME 双重判断规则（供上传前预检）：
- * mimes 中以 "/" 结尾的按前缀匹配，其余精确匹配。
+ * mimes 中以 "/" 结尾的按前缀匹配，其余精确匹配
  */
 const EVIDENCE_KIND_RULES = {
   image: {
@@ -76,8 +76,8 @@ function mimeAllowed(kind, rawType) {
 }
 
 /**
- * 按扩展名/MIME 判定证据 kind：image → video → file 依次匹配。
- * 不在白名单返回 null（调用方提示并拒绝入列）。
+ * 按扩展名/MIME 判定证据 kind：image → video → file 依次匹配
+ * 不在白名单返回 null（调用方提示并拒绝入列）
  */
 export function pickEvidenceKind(file) {
   if (!file) return null
@@ -93,8 +93,8 @@ export function pickEvidenceKind(file) {
 }
 
 /**
- * 上传前校验证据文件：kind 白名单 + 扩展名/MIME + 体积上限（txt/csv 收紧到 2MB）。
- * 返回中文错误文案；合法返回 null。
+ * 上传前校验证据文件：kind 白名单 + 扩展名/MIME + 体积上限（txt/csv 收紧到 2MB）
+ * 返回中文错误文案；合法返回 null
  */
 export function validateEvidenceFile(file) {
   if (!file || typeof file.size !== 'number' || file.size <= 0) return '文件内容为空，请重新选择'
@@ -129,7 +129,7 @@ export function serializeEvidences(list) {
 
 /**
  * 容错解析证据 JSON 字符串（审核端展示用）：坏数据/非法 type/缺 URL 一律降级剔除，
- * 保证渲染端拿到纯数组而不抛错。数量超过上限时截断到 REFUND_EVIDENCE_MAX_COUNT。
+ * 保证渲染端拿到纯数组而不抛错数量超过上限时截断到 REFUND_EVIDENCE_MAX_COUNT
  */
 export function parseEvidences(raw) {
   let arr

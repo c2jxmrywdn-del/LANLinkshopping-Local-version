@@ -29,13 +29,13 @@ class SupportAnswerServiceTest {
 
     @Test
     void supportedQuestionReturnsExactKnowledgeBaseAnswer() {
-        assertEquals("您好！请打开登录页面并切换到“注册”标签，选择“采购方”或“商户/供应商”身份，填写手机号、密码及页面要求的信息后提交。注册成功后，使用注册的手机号和密码登录。",
+        assertEquals("您好！请打开登录页面并切换到“注册”标签，选择“采购方”或“商户/供应商”身份，填写手机号、密码及页面要求的信息后提交注册成功后，使用注册的手机号和密码登录",
                 answers.answer("请问如何注册账号？"));
     }
 
     @Test
     void cartCheckoutQuestionReturnsExactKnowledgeBaseAnswer() {
-        assertEquals("您好！购物车和结算功能需要先登录。登录后可在商城或商品详情中使用购物车，再从“购物车”进入结算页面。",
+        assertEquals("您好！购物车和结算功能需要先登录登录后可在商城或商品详情中使用购物车，再从“购物车”进入结算页面",
                 answers.answer("购物车怎么结算？"));
     }
 
@@ -150,15 +150,15 @@ class SupportAnswerServiceTest {
         when(jdbc.queryForList(contains("status = 'published'"))).thenReturn(List.of(Map.of(
                 "entryId", "supplier-filtering",
                 "keywordsJson", "[\"如何筛选供应商\"]",
-                "answerText", "请进入商城的行业分类区域，再选择对应供应商分类。"
+                "answerText", "请进入商城的行业分类区域，再选择对应供应商分类"
         )));
         SupportAnswerService dynamic = new SupportAnswerService(new ObjectMapper(),
                 new ClassPathResource("knowledge-base/customer-service-zh-CN.json"), jdbc);
         dynamic.loadKnowledgeBase();
 
-        assertEquals("您好！请进入商城的行业分类区域，再选择对应供应商分类。",
+        assertEquals("您好！请进入商城的行业分类区域，再选择对应供应商分类",
                 dynamic.answer("如何筛选供应商？"));
-        assertNotEquals("您好！请进入商城的行业分类区域，再选择对应供应商分类。",
+        assertNotEquals("您好！请进入商城的行业分类区域，再选择对应供应商分类",
                 answers.answer("如何筛选供应商？"));
     }
 

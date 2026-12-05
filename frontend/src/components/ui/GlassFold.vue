@@ -10,12 +10,12 @@ import { onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
  * 来源：https://gradflow.meerbahadin.dev （"Glass Fold" 着色器）
  *
  * 三色构成：pane 体色 / 背景色 / 受光边缘色；多层折叠面之间按 screen 混合，
- * 交叠处更亮而非更暗，故形成"液态玻璃折痕"的受光走向。
+ * 交叠处更亮而非更暗，故形成"液态玻璃折痕"的受光走向
  *
  * 与原始实现的差异（均为工程加固，不改观感）：
  *  1) 保留 prefers-reduced-motion 下只画静态帧 + ResizeObserver 重绘的行为；
  *  2) 新增「标签页隐藏即停帧」——登录页为常驻背景，避免后台空转耗电；
- *  3) WebGL 上下文获取失败时静默跳过（由父容器 CSS 底色兜底，不报错、不白屏）。
+ *  3) WebGL 上下文获取失败时静默跳过（由父容器 CSS 底色兜底，不报错、不白屏）
  */
 const props = defineProps({
   /** 玻璃体色 */
@@ -31,9 +31,9 @@ const props = defineProps({
   /** 胶片噪点，0 ~ 0.5 */
   noise: { type: Number, default: 0.1 },
   /**
-   * 绘制帧率上限。着色器按真实时间累积动画进度（elapsed += dt × speed），
+   * 绘制帧率上限着色器按真实时间累积动画进度（elapsed += dt × speed），
    * 因此限制"每秒绘制次数"不改变观感，只减少 GPU 开销：
-   * 实测 240Hz 屏上每帧全屏片元着色 = 240 次/秒，对缓慢漂移的环境背景属多余。
+   * 实测 240Hz 屏上每帧全屏片元着色 = 240 次/秒，对缓慢漂移的环境背景属多余
    */
   maxFps: { type: Number, default: 60 }
 })
@@ -223,8 +223,8 @@ onMounted(() => {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let lastDraw = 0
   const loop = (now) => {
-    // 帧率上限：rAF 照常回调度（开销极小），仅在到达间隔时真正绘制。
-    // 动画进度按真实时间累积，故绘制次数减少不会让图案变慢或跳变。
+    // 帧率上限：rAF 照常回调度（开销极小），仅在到达间隔时真正绘制
+    // 动画进度按真实时间累积，故绘制次数减少不会让图案变慢或跳变
     const interval = 1000 / Math.max(1, live.maxFps)
     if (now - lastDraw >= interval) {
       lastDraw = now

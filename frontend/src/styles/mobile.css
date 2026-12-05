@@ -2,8 +2,8 @@
    全站移动端样式（由 mobileAdapter 打标控制）
    仅在 <html data-viewport="mobile"> 时生效：
    - PC Web 完全不加覆盖，保持原版；
-   - 手机端统一使用小号字体、紧凑间距，并兜底防止横向溢出。
-   目标宽度：375–430px 主流手机竖屏。
+   - 手机端统一使用小号字体、紧凑间距，并兜底防止横向溢出
+   目标宽度：375–430px 主流手机竖屏
    ============================================================ */
 
 html[data-viewport='mobile'] {
@@ -138,7 +138,7 @@ html[data-viewport='mobile'] .ant-alert .ant-alert-action {
 }
 html[data-viewport='mobile'] .ant-alert .ant-alert-action .ant-btn { width: 100%; }
 
-/* AI 标题润色（out/ai-polish-design.md §2.5）：候选卡单列、操作行全宽换行、触达高度 ≥44px。
+/* AI 标题润色（out/ai-polish-design.md §2.5）：候选卡单列、操作行全宽换行、触达高度 ≥44px
    规则集中在本文件（组件 scoped 内不写 data-viewport 规则，项目既有惯例） */
 html[data-viewport='mobile'] .ai-polish-bar { width: 100%; }
 html[data-viewport='mobile'] .ai-polish-bar .ant-btn { min-height: 44px; }

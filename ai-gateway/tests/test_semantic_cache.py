@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """网关前置两级语义缓存（Semantic Cache）单元测试与端到端回归套件。"""
 import json
+import threading
 import time
 import pytest
 from fastapi.testclient import TestClient
@@ -35,6 +36,7 @@ def clean_cache():
     """每次测试前后清空内存与 Redis 缓存"""
     CACHE.invalidate()
     yield CACHE
+    assert CACHE.wait_for_writers(), "测试结束后仍有异步缓存写线程"
     CACHE.invalidate()
 
 
@@ -124,6 +126,7 @@ def test_stream_cached_response_generator():
         reasoning_content="分析上下文",
         cache_id="test-cache-id",
         latency_ms=3.5,
+        generator="mock:heuristic",
     )
     generator = SemanticCache.stream_cached_response(hit, model="qwen2.5-7b", chunk_interval=0.001)
     chunks = list(generator)
@@ -139,6 +142,79 @@ def test_stream_cached_response_generator():
     tail_chunk = json.loads(chunks[-2].replace("data: ", "").strip())
     assert tail_chunk["lanlink"]["cached"] is True
     assert tail_chunk["lanlink"]["cache_similarity"] == 0.9782
+    assert tail_chunk["lanlink"]["fallback"] == "heuristic"
+    assert tail_chunk["lanlink"]["fallback_reason"] == "cached_heuristic"
+
+
+def test_gateway_stream_fallback_cache_preserves_provenance(clean_cache):
+    from app.main import LLM
+
+    orig_pref = LLM.backend_pref
+    LLM.backend_pref = "mock"
+    try:
+        client = TestClient(app)
+        headers = {
+            "Authorization": f"Bearer {PRIMARY_GATEWAY_KEY}",
+            "X-Agent-Role": "buyer",
+        }
+        question = "商城的售后质保政策是什么？"
+        payload = {
+            "model": "qwen2.5-7b",
+            "messages": [{"role": "user", "content": question}],
+            "use_kb": False,
+            "stream": True,
+        }
+        first = client.post("/v1/chat/completions", json=payload, headers=headers)
+        assert first.status_code == 200
+        assert first.headers["X-Lanlink-Fallback"] == "heuristic"
+
+        hit = None
+        for _ in range(30):
+            hit = CACHE.get(question, role="buyer", model="qwen2.5-7b", use_kb=False)
+            if hit is not None and hit.generator:
+                break
+            time.sleep(0.1)
+        assert hit is not None
+        assert hit.generator == "mock:heuristic"
+        assert CACHE.get(question, role="buyer", model="qwen2.5-7b", use_kb=True) is None
+
+        replay = client.post("/v1/chat/completions", json=payload, headers=headers)
+        assert replay.headers["X-Lanlink-Cache"].startswith("HIT-")
+        assert replay.headers["X-Lanlink-Fallback"] == "heuristic"
+        assert replay.headers["X-Lanlink-Fallback-Reason"] == "cached_heuristic"
+        tail = json.loads([line for line in replay.text.splitlines() if line.startswith("data: {")][-1][6:])
+        assert tail["lanlink"]["fallback"] == "heuristic"
+        assert tail["lanlink"]["fallback_reason"] == "cached_heuristic"
+        assert tail["lanlink"]["answer_generator"] == "local:semantic_cache"
+    finally:
+        LLM.backend_pref = orig_pref
+
+
+@pytest.mark.parametrize(
+    ("generator", "answer_generator"),
+    [("llamacpp:qwen2.5-7b", "local:semantic_cache"), ("external:mimo", "external:semantic_cache")],
+)
+def test_gateway_stream_normal_cache_has_no_fallback(clean_cache, generator, answer_generator):
+    question = "正常的本地与外部模型缓存是否保持来源？"
+    CACHE.set(question, "正常模型回答。", role="buyer", model="qwen2.5-7b", use_kb=False, generator=generator)
+    payload = {
+        "model": "qwen2.5-7b",
+        "messages": [{"role": "user", "content": question}],
+        "use_kb": False,
+        "stream": True,
+    }
+    response = TestClient(app).post(
+        "/v1/chat/completions",
+        json=payload,
+        headers={"Authorization": f"Bearer {PRIMARY_GATEWAY_KEY}", "X-Agent-Role": "buyer"},
+    )
+    assert response.headers["X-Lanlink-Cache"].startswith("HIT-")
+    assert response.headers["X-Lanlink-Fallback"] == "normal"
+    assert "X-Lanlink-Fallback-Reason" not in response.headers
+    tail = json.loads([line for line in response.text.splitlines() if line.startswith("data: {")][-1][6:])
+    assert tail["lanlink"]["answer_generator"] == answer_generator
+    assert "fallback" not in tail["lanlink"]
+    assert "fallback_reason" not in tail["lanlink"]
 
 
 def test_gateway_chat_completions_cache_e2e(clean_cache):
@@ -162,6 +238,7 @@ def test_gateway_chat_completions_cache_e2e(clean_cache):
         resp1 = client.post("/v1/chat/completions", json=payload, headers=headers)
         assert resp1.status_code == 200
         assert resp1.headers.get("X-Lanlink-Cache") == "MISS"
+        assert resp1.headers.get("X-Lanlink-Fallback") == "heuristic"
         
         # 等待异步写回线程就绪（最多等待 2.0s 防抖）
         q_text = payload["messages"][0]["content"]
@@ -175,11 +252,23 @@ def test_gateway_chat_completions_cache_e2e(clean_cache):
         assert cached is True, "异步写回缓存未在预期时间内生效"
 
         # 2. 第二次请求相同问题：HIT-EXACT，毫秒级响应
+        metric_name = 'ai_gateway_fallback_total{reason="cached_heuristic",role="buyer",strategy="heuristic"}'
+        before_metrics = client.get("/metrics").text
+        before_fallback = next((float(line.rsplit(" ", 1)[1]) for line in before_metrics.splitlines()
+                                if line.startswith(metric_name + " ")), 0.0)
         resp2 = client.post("/v1/chat/completions", json=payload, headers=headers)
+        after_metrics = client.get("/metrics").text
+        after_fallback = next((float(line.rsplit(" ", 1)[1]) for line in after_metrics.splitlines()
+                               if line.startswith(metric_name + " ")), 0.0)
+        assert after_fallback == before_fallback + 1
         assert resp2.status_code == 200
         assert resp2.headers.get("X-Lanlink-Cache") in ("HIT-EXACT", "HIT-SEMANTIC")
+        assert resp2.headers.get("X-Lanlink-Fallback") == "heuristic"
+        assert resp2.headers.get("X-Lanlink-Fallback-Reason") == "cached_heuristic"
         data2 = resp2.json()
         assert data2["lanlink"]["cached"] is True
+        assert data2["lanlink"]["fallback"] == "heuristic"
+        assert data2["lanlink"]["fallback_reason"] == "cached_heuristic"
         # mock 后端属于本地来源，命中回填仍应是 local: 前缀
         assert data2["lanlink"]["answer_generator"] == "local:semantic_cache"
 
@@ -194,6 +283,87 @@ def test_gateway_chat_completions_cache_e2e(clean_cache):
         assert resp3.headers.get("X-Lanlink-Cache") == "MISS"
     finally:
         LLM.backend_pref = orig_pref
+
+
+@pytest.mark.parametrize("context_kind", ["system", "history"])
+def test_gateway_context_sensitive_prompts_do_not_cross_hit(clean_cache, context_kind):
+    from app.main import LLM
+
+    original_pref = LLM.backend_pref
+    LLM.backend_pref = "mock"
+    try:
+        client = TestClient(app)
+        headers = {
+            "Authorization": f"Bearer {PRIMARY_GATEWAY_KEY}",
+            "X-Agent-Role": "buyer",
+        }
+        question = "根据给定资料，账期最长是多少天？"
+        if context_kind == "system":
+            first_messages = [
+                {"role": "system", "content": "只依据资料 A：账期最长 30 天。"},
+                {"role": "user", "content": question},
+            ]
+            second_messages = [
+                {"role": "system", "content": "只依据资料 B：账期最长 90 天。"},
+                {"role": "user", "content": question},
+            ]
+        else:
+            first_messages = [
+                {"role": "user", "content": "资料 A：账期最长 30 天。"},
+                {"role": "assistant", "content": "已记录资料 A。"},
+                {"role": "user", "content": question},
+            ]
+            second_messages = [
+                {"role": "user", "content": "资料 B：账期最长 90 天。"},
+                {"role": "assistant", "content": "已记录资料 B。"},
+                {"role": "user", "content": question},
+            ]
+
+        first = client.post("/v1/chat/completions", json={
+            "model": "qwen2.5-7b", "messages": first_messages, "use_kb": False,
+        }, headers=headers)
+        assert first.status_code == 200
+        assert first.headers.get("X-Lanlink-Cache") == "MISS"
+        assert CACHE.wait_for_writers(timeout=3)
+
+        second = client.post("/v1/chat/completions", json={
+            "model": "qwen2.5-7b", "messages": second_messages, "use_kb": False,
+        }, headers=headers)
+        assert second.status_code == 200
+        assert second.headers.get("X-Lanlink-Cache") == "MISS"
+        assert second.json()["lanlink"].get("cached") is not True
+    finally:
+        LLM.backend_pref = original_pref
+
+
+def test_gateway_explicit_scene_does_not_cross_hit(clean_cache):
+    from app.main import LLM
+
+    original_pref = LLM.backend_pref
+    LLM.backend_pref = "mock"
+    try:
+        client = TestClient(app)
+        headers = {
+            "Authorization": f"Bearer {PRIMARY_GATEWAY_KEY}",
+            "X-Agent-Role": "buyer",
+        }
+        payload = {
+            "model": "qwen2.5-7b",
+            "messages": [{"role": "user", "content": "这个规则具体怎么处理？"}],
+            "use_kb": True,
+        }
+        first = client.post("/v1/chat/completions", json=dict(payload, scene="aftersales"),
+                            headers=headers)
+        assert first.status_code == 200
+        assert first.headers.get("X-Lanlink-Cache") == "MISS"
+        assert CACHE.wait_for_writers(timeout=3)
+
+        second = client.post("/v1/chat/completions", json=dict(payload, scene="product"),
+                             headers=headers)
+        assert second.status_code == 200
+        assert second.headers.get("X-Lanlink-Cache") == "MISS"
+    finally:
+        LLM.backend_pref = original_pref
 
 
 def test_gateway_use_kb_toggle_does_not_cross_hit(clean_cache):
@@ -804,3 +974,335 @@ def test_invalidate_blocks_concurrent_async_writeback(no_pubsub):
 
     stamp = observations.get("stamp_at_delete", {})
     assert "buyer" in stamp, "失效时间戳必须在删除键之前写入，否则并发写回会漏过检查"
+
+
+def test_invalidate_waits_for_inflight_exact_write(no_pubsub):
+    exact_entered = threading.Event()
+    release_exact = threading.Event()
+    invalidate_started = threading.Event()
+
+    class _BlockingRedis(_RecordingRedis):
+        def __init__(self):
+            super().__init__(index_dim=8)
+            self.values = {}
+            self.hashes = {}
+
+        def set(self, key, value, ex=None):
+            exact_entered.set()
+            assert release_exact.wait(3), "测试未释放 Redis exact 写入"
+            self.values[key] = value
+            return True
+
+        def scan_iter(self, match=None, count=None):
+            keys = list(self.values) + list(self.hashes)
+            return iter(k for k in keys if k.startswith(match.rstrip("*")))
+
+        def get(self, key):
+            return self.values.get(key)
+
+        def hget(self, key, field):
+            return self.hashes.get(key, {}).get(field)
+
+        def hset(self, key, mapping=None):
+            self.hashes[key] = dict(mapping)
+            return len(mapping)
+
+        def expire(self, key, ttl):
+            return True
+
+        def delete(self, key):
+            self.values.pop(key, None)
+            self.hashes.pop(key, None)
+            return 1
+
+    redis = _BlockingRedis()
+    cache = SemanticCache(redis_client=redis, embedder=_FixedDimEmbedder(8), dim=8)
+
+    def get_redis_after_writer_started():
+        invalidate_started.set()
+        return redis
+
+    cache._get_redis = get_redis_after_writer_started
+    results = {}
+
+    def write():
+        results["write"] = cache.set("并发失效问题", "旧答案", role="buyer")
+
+    def invalidate():
+        results["deleted"] = cache.invalidate(role="buyer")
+
+    writer = threading.Thread(target=write)
+    invalidator = threading.Thread(target=invalidate)
+    writer.start()
+    assert exact_entered.wait(3), "写回未进入 Redis exact 提交"
+    invalidator.start()
+    assert invalidate_started.wait(3), "失效未开始"
+    release_exact.set()
+    writer.join(3)
+    invalidator.join(3)
+
+    assert not writer.is_alive() and not invalidator.is_alive()
+    assert cache.get("并发失效问题", role="buyer") is None, "失效完成旧 exact 仍可命中"
+    assert redis.values == {} and redis.hashes == {}, "失效完成后 Redis 中仍留有旧 exact/doc"
+
+
+def test_invalidate_waits_for_queued_async_write(no_pubsub):
+    cache = SemanticCache(embedder=_FixedDimEmbedder(8), dim=8)
+    writer_entered = threading.Event()
+    release_writer = threading.Event()
+    invalidate_finished = threading.Event()
+    original_set = cache.set
+
+    def delayed_set(*args, **kwargs):
+        writer_entered.set()
+        assert release_writer.wait(3), "测试未释放排队异步写"
+        return original_set(*args, **kwargs)
+
+    cache.set = delayed_set
+
+    def invalidate():
+        cache.invalidate(role="buyer")
+        invalidate_finished.set()
+
+    cache.set_async("排队异步问题", "旧答案", role="buyer")
+    assert writer_entered.wait(3), "异步写线程未启动"
+    invalidator = threading.Thread(target=invalidate)
+    invalidator.start()
+    assert not invalidate_finished.wait(0.2), "失效不能漏掉已排队但尚未提交的异步写"
+    release_writer.set()
+    invalidator.join(3)
+    assert not invalidator.is_alive()
+    assert cache.get("排队异步问题", role="buyer") is None
+
+
+def test_invalidate_times_out_instead_of_hiding_blocked_writer(no_pubsub):
+    cache = SemanticCache(embedder=_FixedDimEmbedder(8), dim=8)
+    entered = threading.Event()
+    release = threading.Event()
+
+    def blocked_set(*args, **kwargs):
+        entered.set()
+        assert release.wait(3)
+        return False
+
+    cache.set = blocked_set
+    cache.set_async("阻塞写", "答案")
+    assert entered.wait(3)
+    try:
+        with pytest.raises(TimeoutError):
+            cache.invalidate(role="buyer", timeout=0.01)
+    finally:
+        release.set()
+        assert cache.wait_for_writers(timeout=3)
+
+
+def test_invalidate_timeout_still_blocks_late_exact_commit(no_pubsub):
+    entered = threading.Event()
+    release = threading.Event()
+
+    class BlockingRedis:
+        def __init__(self):
+            self.values = {}
+
+        def set(self, key, value, ex=None):
+            entered.set()
+            assert release.wait(3)
+            self.values[key] = value
+            return True
+
+        def delete(self, key):
+            self.values.pop(key, None)
+            return 1
+
+    redis = BlockingRedis()
+    cache = SemanticCache(redis_client=redis, embedder=_FixedDimEmbedder(8), dim=8)
+    writer = threading.Thread(target=cache.set, args=("超时后恢复的问题", "旧答案"))
+    writer.start()
+    assert entered.wait(3)
+    try:
+        with pytest.raises(TimeoutError):
+            cache.invalidate(role="buyer", timeout=0.01)
+    finally:
+        release.set()
+        writer.join(3)
+    assert not writer.is_alive()
+    assert cache.get("超时后恢复的问题", role="buyer") is None
+    assert redis.values == {}
+
+
+def test_async_writer_start_failure_leaves_no_tracking_entry(no_pubsub, monkeypatch):
+    cache = SemanticCache(embedder=_FixedDimEmbedder(8), dim=8)
+    monkeypatch.setattr(threading.Thread, "start", lambda self: (_ for _ in ()).throw(RuntimeError("start")))
+    with pytest.raises(RuntimeError, match="start"):
+        cache.set_async("启动失败", "答案")
+    assert cache.wait_for_writers(timeout=0)
+
+
+def test_write_after_completed_invalidation_is_accepted(no_pubsub):
+    cache = SemanticCache(embedder=_FixedDimEmbedder(8), dim=8)
+    cache.invalidate(role="buyer")
+
+    assert cache.set("失效后的新问题", "新答案", role="buyer") is True
+    assert cache.get("失效后的新问题", role="buyer").content == "新答案"
+
+
+def test_set_async_can_wait_for_writer_completion(no_pubsub, monkeypatch):
+    cache = SemanticCache(embedder=_FixedDimEmbedder(8), dim=8)
+    completed = threading.Event()
+    original_set = cache.set
+
+    def tracked_set(*args, **kwargs):
+        try:
+            return original_set(*args, **kwargs)
+        finally:
+            completed.set()
+
+    monkeypatch.setattr(cache, "set", tracked_set)
+    cache.set_async("等待异步写回", "答案", role="buyer", wait=True)
+
+    assert completed.is_set(), "set_async(wait=True) 返回时写回线程必须已完成"
+    assert cache.get("等待异步写回", role="buyer") is not None
+
+
+def test_invalidate_timeout_blocks_async_write_started_later(no_pubsub):
+    cache = SemanticCache(redis_client=_FakeRedis(), embedder=_FixedDimEmbedder(8), dim=8)
+    writer_entered = threading.Event()
+    release_writer = threading.Event()
+    original_set = cache.set
+
+    def delayed_set(*args, **kwargs):
+        writer_entered.set()
+        assert release_writer.wait(3), "测试未释放排队异步写"
+        return original_set(*args, **kwargs)
+
+    cache.set = delayed_set
+    cache.set_async("失效超时后的异步答案", "旧答案", role="buyer")
+    assert writer_entered.wait(3)
+    try:
+        with pytest.raises(TimeoutError):
+            cache.invalidate(role="buyer", timeout=0.01)
+    finally:
+        release_writer.set()
+        assert cache.wait_for_writers(timeout=3)
+
+    assert cache.get("失效超时后的异步答案", role="buyer") is None
+    assert cache._mem_exact == {}
+    assert cache._mem_vectors == []
+
+
+def test_invalidate_timeout_cleans_late_redis_doc_and_memory_vector(no_pubsub):
+    doc_entered = threading.Event()
+    release_doc = threading.Event()
+
+    class BlockingDocRedis(_RecordingRedis):
+        def __init__(self):
+            super().__init__(index_dim=8)
+            self.values = {}
+            self.hashes = {}
+
+        def set(self, key, value, ex=None):
+            self.values[key] = value
+            return True
+
+        def get(self, key):
+            return self.values.get(key)
+
+        def hset(self, key, mapping=None):
+            doc_entered.set()
+            assert release_doc.wait(3), "测试未释放 Redis doc 写入"
+            self.hashes[key] = dict(mapping)
+            return len(mapping)
+
+        def expire(self, key, ttl):
+            return True
+
+        def delete(self, key):
+            self.values.pop(key, None)
+            self.hashes.pop(key, None)
+            return 1
+
+    redis = BlockingDocRedis()
+    cache = SemanticCache(redis_client=redis, embedder=_FixedDimEmbedder(8), dim=8)
+    writer = threading.Thread(
+        target=cache.set,
+        args=("失效超时后的文档问题", "旧答案"),
+    )
+    writer.start()
+    assert doc_entered.wait(3), "写回未进入 Redis doc 提交"
+    try:
+        with pytest.raises(TimeoutError):
+            cache.invalidate(role="buyer", timeout=0.01)
+    finally:
+        release_doc.set()
+        writer.join(3)
+    assert not writer.is_alive()
+
+    assert cache.get("失效超时后的文档问题", role="buyer") is None
+    assert cache.get("失效超时后的文档近义问题", role="buyer") is None
+    assert redis.values == {}
+    assert redis.hashes == {}
+    assert cache._mem_exact == {}
+    assert cache._mem_vectors == []
+
+
+def test_memory_exact_commit_rechecks_invalidation_atomically(no_pubsub, monkeypatch):
+    class ExactRedis:
+        def __init__(self):
+            self.values = {}
+
+        def set(self, key, value, ex=None):
+            self.values[key] = value
+            return True
+
+        def get(self, key):
+            return self.values.get(key)
+
+        def delete(self, key):
+            self.values.pop(key, None)
+            return 1
+
+    redis = ExactRedis()
+    cache = SemanticCache(redis_client=redis, embedder=_FixedDimEmbedder(8), dim=8)
+    original_check = cache._is_invalidated_since
+    checks = 0
+
+    def invalidate_between_check_and_commit(role, started_at):
+        nonlocal checks
+        checks += 1
+        result = original_check(role, started_at)
+        if checks == 2:
+            with pytest.raises(TimeoutError):
+                cache.invalidate(role=role, timeout=0.01)
+        return result
+
+    monkeypatch.setattr(cache, "_is_invalidated_since", invalidate_between_check_and_commit)
+    assert cache.set("检查与提交之间的失效", "旧答案", role="buyer") is False
+    assert cache.get("检查与提交之间的失效", role="buyer") is None
+    assert redis.values == {}
+    assert cache._mem_exact == {}
+    assert cache._mem_vectors == []
+
+
+def test_memory_exact_entry_expires_with_ttl(no_pubsub, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("app.semantic_cache.time.time", lambda: now[0])
+    cache = SemanticCache(redis_client=_FakeRedis(), embedder=_FixedDimEmbedder(8), dim=8)
+    assert cache.set("内存精确过期问题", "答案", role="buyer", ttl=10)
+    assert cache.get("内存精确过期问题", role="buyer") is not None
+
+    now[0] += 11
+    assert cache.get("内存精确过期问题", role="buyer") is None
+    assert cache._mem_exact == {}
+
+
+def test_memory_vector_entry_expires_with_ttl(no_pubsub, monkeypatch):
+    now = [1000.0]
+    monkeypatch.setattr("app.semantic_cache.time.time", lambda: now[0])
+    cache = SemanticCache(redis_client=_FakeRedis(), embedder=_FixedDimEmbedder(8), dim=8)
+    assert cache.set("内存向量过期问题", "答案", role="buyer", ttl=10)
+    assert cache.get("内存向量过期近义问题", role="buyer") is not None
+
+    now[0] += 11
+    assert cache.get("内存向量过期近义问题", role="buyer") is None
+    assert cache._mem_exact == {}
+    assert cache._mem_vectors == []

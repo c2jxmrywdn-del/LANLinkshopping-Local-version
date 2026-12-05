@@ -4,10 +4,10 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">CONTRACTS & SETTLEMENT · 合同与结算</span>
-        <h1>把对接结果，落成可验收的合同。</h1>
+        <h1>把对接结果，落成可验收的合同</h1>
         <p>
-          六类技术合同模板、本地演示签署、服务费台账与项目验收。平台只登记服务费，不归集交易本金；
-          正式签署与登记须由持牌电子签服务与技术合同登记机构办理。
+          六类技术合同模板、本地演示签署、服务费台账与项目验收平台只登记服务费，不归集交易本金；
+          正式签署与登记须由持牌电子签服务与技术合同登记机构办理
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="scrollToForm">生成合同</button>
@@ -20,7 +20,7 @@
       <TechSectionHead
         eyebrow="TEMPLATES"
         title="六类技术合同模板"
-        desc="技术开发 / 转让 / 许可 / 咨询 / 服务 / 中介。模板只提供条款框架，正式签署前须经法务审核。"
+        desc="技术开发 / 转让 / 许可 / 咨询 / 服务 / 中介模板只提供条款框架，正式签署前须经法务审核"
       />
       <div class="tech-grid">
         <article v-for="t in templates" :key="t.code" class="tech-card">
@@ -42,10 +42,10 @@
     </section>
 
     <section id="tech-contract-form" class="tech-section">
-      <TechSectionHead eyebrow="CREATE" title="生成合同" desc="选择陪跑项目与合同类型，生成草稿后可在线签署。" />
+      <TechSectionHead eyebrow="CREATE" title="生成合同" desc="选择陪跑项目与合同类型，生成草稿后可在线签署" />
       <div v-if="!user.logged" class="tech-empty">
         <b>登录后生成与签署合同</b>
-        <span>合同、服务费与验收记录均与账号绑定。</span>
+        <span>合同、服务费与验收记录均与账号绑定</span>
         <button type="button" class="tech-btn tech-btn-primary tech-mt" @click="go('/login')">去登录</button>
       </div>
       <div v-else class="tech-form-card">
@@ -69,7 +69,7 @@
             <div>
               <strong>签署与登记边界</strong>
               <span>当前为本地演示签署（内容哈希 + 签署编号），不构成法律意义上的电子签名；
-                技术合同认定登记由登记机构办理，平台只做材料辅导，不收取登记费用、不出具登记证明。</span>
+                技术合同认定登记由登记机构办理，平台只做材料辅导，不收取登记费用、不出具登记证明</span>
             </div>
           </div>
           <div class="tech-form-actions">
@@ -82,7 +82,7 @@
     </section>
 
     <section class="tech-section">
-      <TechSectionHead eyebrow="MY CONTRACTS" title="我的合同" desc="草稿可签署；已签署合同可登记服务费并提交验收。">
+      <TechSectionHead eyebrow="MY CONTRACTS" title="我的合同" desc="草稿可签署；已签署合同可登记服务费并提交验收">
         <template #action>
           <button v-if="user.logged" type="button" class="tech-link" @click="reload">刷新 →</button>
         </template>
@@ -117,7 +117,7 @@
         </div>
         <div v-else-if="!loading" class="tech-empty">
           <b>{{ user.logged ? '还没有合同' : '登录后查看合同' }}</b>
-          <span>先选择陪跑项目并生成合同草稿。</span>
+          <span>先选择陪跑项目并生成合同草稿</span>
         </div>
       </a-spin>
     </section>
@@ -126,7 +126,7 @@
       <TechSectionHead
         eyebrow="SERVICE REVIEW"
         title="履约评价"
-        desc="项目验收完成后，对责任专家或技术经纪人做五维评分；评分只用于平台派单权重与分级，不对外排名。"
+        desc="项目验收完成后，对责任专家或技术经纪人做五维评分；评分只用于平台派单权重与分级，不对外排名"
       >
         <template #action>
           <button v-if="user.logged" type="button" class="tech-link" @click="loadProjects">刷新 →</button>
@@ -152,13 +152,13 @@
         </div>
         <div v-else-if="!reviewLoading" class="tech-empty">
           <b>{{ user.logged ? '暂无可评价项目' : '登录后查看待评价项目' }}</b>
-          <span>项目验收通过并归档后，可在这里提交履约评价。</span>
+          <span>项目验收通过并归档后，可在这里提交履约评价</span>
         </div>
       </a-spin>
     </section>
 
     <section class="tech-section">
-      <TechSectionHead eyebrow="SERVICE FEES" title="服务费台账" desc="只登记平台服务费；交易本金走银行存管/持牌分账/交易所结算。" />
+      <TechSectionHead eyebrow="SERVICE FEES" title="服务费台账" desc="只登记平台服务费；交易本金走银行存管/持牌分账/交易所结算" />
       <a-spin :spinning="feeLoading">
         <div v-if="fees.length" class="tech-grid">
           <article v-for="f in fees" :key="f.feeNo" class="tech-card">
@@ -180,7 +180,7 @@
         </div>
         <div v-else-if="!feeLoading" class="tech-empty">
           <b>暂无服务费记录</b>
-          <span>合同签署后可登记服务费，由运营确认到账。</span>
+          <span>合同签署后可登记服务费，由运营确认到账</span>
         </div>
       </a-spin>
     </section>
@@ -193,7 +193,7 @@
         <a-form-item label="金额（元）" required>
           <a-input-number v-model:value="feeForm.amount" :min="1" :step="100" style="width: 100%" />
         </a-form-item>
-        <a-alert type="info" show-icon message="平台只收取服务费，不代收交易本金；到账由运营后台确认。" />
+        <a-alert type="info" show-icon message="平台只收取服务费，不代收交易本金；到账由运营后台确认" />
       </a-form>
     </a-modal>
 
@@ -208,7 +208,7 @@
         <a-form-item label="验收说明">
           <a-textarea v-model:value="acceptForm.note" :rows="3" :maxlength="500" show-count />
         </a-form-item>
-        <a-alert type="warning" show-icon message="验收通过后项目将归档为已完成；验收前须存在已签署合同。" />
+        <a-alert type="warning" show-icon message="验收通过后项目将归档为已完成；验收前须存在已签署合同" />
       </a-form>
     </a-modal>
 
@@ -227,7 +227,7 @@
         <a-form-item label="评价内容">
           <a-textarea v-model:value="reviewForm.comment" :rows="3" :maxlength="500" show-count placeholder="可填写亮点、改进建议与复购意愿" />
         </a-form-item>
-        <a-alert type="info" show-icon message="同一项目、同一对象只能评价一次；评分用于派单权重，不对外发布排名。" />
+        <a-alert type="info" show-icon message="同一项目、同一对象只能评价一次；评分用于派单权重，不对外发布排名" />
       </a-form>
     </a-modal>
   </TechPageShell>

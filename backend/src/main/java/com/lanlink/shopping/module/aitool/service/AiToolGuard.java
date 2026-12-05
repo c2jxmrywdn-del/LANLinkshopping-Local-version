@@ -172,7 +172,7 @@ public class AiToolGuard {
         // 这里只告警不阻断，避免打挂现有部署；生产应配 AI_INTERNAL_WRITE_SECRET。
         if (!StringUtils.hasText(internalWriteSecret)) {
             log.warn("[ai-tool-guard] 未配置 AI_INTERNAL_WRITE_SECRET：内部通道仍是**单一密钥全权限**"
-                    + "（可建草稿/过审/签发审批）。生产建议拆分读写 secret，"
+                    + "（可建草稿/过审/签发审批）生产建议拆分读写 secret，"
                     + "使只读代理（如客服）无法触达写工具");
         } else if (internalWriteSecret.equals(internalSecret)) {
             log.error("[ai-tool-guard] AI_INTERNAL_WRITE_SECRET 与 AI_INTERNAL_SECRET 相同，"

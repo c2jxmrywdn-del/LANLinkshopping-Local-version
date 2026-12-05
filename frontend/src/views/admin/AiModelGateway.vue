@@ -16,14 +16,14 @@
       type="info"
       show-icon
       message="密钥安全与调用说明"
-      description="API Key 使用 AES-256-GCM 加密存储，管理端只回显脱敏前缀，任何接口都不会返回明文；留空表示保留已保存的密钥。开启「外部模型意图增强」后，客服长尾问题会优先走外部模型，异常时自动回退本地规则。">
+      description="API Key 使用 AES-256-GCM 加密存储，管理端只回显脱敏前缀，任何接口都不会返回明文；留空表示保留已保存的密钥开启「外部模型意图增强」后，客服长尾问题会优先走外部模型，异常时自动回退本地规则">
     </a-alert>
 
     <a-card :bordered="false" class="switch-card">
       <div class="switch-row">
         <div class="switch-copy">
           <strong>外部模型意图增强</strong>
-          <p>客服遇到未知或长尾问题时请求已启用的外部大模型做意图判定；关闭或调用异常时自动回退本地启发式规则。</p>
+          <p>客服遇到未知或长尾问题时请求已启用的外部大模型做意图判定；关闭或调用异常时自动回退本地启发式规则</p>
         </div>
         <a-switch
           :checked="intentExternalEnabled"
@@ -94,7 +94,7 @@
     </a-row>
 
     <a-card :bordered="false" class="preset-card" title="可接入的渠道">
-      <p class="muted small">选择渠道后会自动填入官方端点与推荐模型，也可以使用自定义兼容服务。</p>
+      <p class="muted small">选择渠道后会自动填入官方端点与推荐模型，也可以使用自定义兼容服务</p>
       <a-row :gutter="[12, 12]">
         <a-col v-for="item in availablePresets" :key="item.key" :xs="24" :sm="12" :lg="8" :xl="6">
           <div class="preset-item">
@@ -106,7 +106,7 @@
           </div>
         </a-col>
         <a-col v-if="!availablePresets.length" :span="24">
-          <span class="muted small">全部渠道均已接入，可在上方卡片中编辑或调用测试。</span>
+          <span class="muted small">全部渠道均已接入，可在上方卡片中编辑或调用测试</span>
         </a-col>
       </a-row>
     </a-card>
@@ -254,7 +254,7 @@ const form = reactive({ channel: 'deepseek', baseUrl: '', modelName: '', apiKey:
 
 const invokeVisible = ref(false)
 const invokeTarget = ref(null)
-const invokePrompt = ref('请用一句话介绍 LANLinkshopping 聚合型 B2B 电商平台。')
+const invokePrompt = ref('请用一句话介绍 LANLinkshopping 聚合型 B2B 电商平台')
 const invokeTemperature = ref(0.3)
 const invokeMaxTokens = ref(600)
 const invoking = ref(false)

@@ -4,11 +4,11 @@
       <template #extra><a-button @click="back">返回会话</a-button></template>
     </a-page-header>
     <a-spin :spinning="loading">
-      <a-result v-if="!loading && !messageRecord" status="404" title="消息不存在" sub-title="当前会话中找不到这条消息，或你没有访问权限。">
+      <a-result v-if="!loading && !messageRecord" status="404" title="消息不存在" sub-title="当前会话中找不到这条消息，或你没有访问权限">
         <template #extra><a-button type="primary" @click="back">返回会话</a-button></template>
       </a-result>
       <template v-else-if="messageRecord">
-        <a-alert class="privacy" type="info" show-icon message="隐私与审计说明" description="此页仅显示服务端已保存的脱敏文本和消息元数据，不显示访客标识、IP、登录账号或订单/钱包数据。消息正文只读。" />
+        <a-alert class="privacy" type="info" show-icon message="隐私与审计说明" description="此页仅显示服务端已保存的脱敏文本和消息元数据，不显示访客标识、IP、登录账号或订单/钱包数据消息正文只读" />
         <a-row :gutter="[16,16]">
           <a-col :xs="24" :lg="15">
             <a-card :bordered="false" class="main-card">

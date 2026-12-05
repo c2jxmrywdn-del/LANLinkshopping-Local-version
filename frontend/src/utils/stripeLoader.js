@@ -1,14 +1,14 @@
 /**
- * Stripe.js 单例加载器（前端唯一入口，禁止各页面直接 import { loadStripe }）。
+ * Stripe.js 单例加载器（前端唯一入口，禁止各页面直接 import { loadStripe }）
  *
  * 为什么要单例：Stripe.js 官方要求整页只注入一次 https://js.stripe.com/v3；
  * 每次 loadStripe(key) 都会新建一个 <script> 并重复下载/执行，同页多个支付入口
- * （结算页、我的订单、订单详情、订阅中心）并发调用会重复加载并互相覆盖 window.Stripe。
+ * （结算页、我的订单、订单详情、订阅中心）并发调用会重复加载并互相覆盖 window.Stripe
  *
  * publishable key 的权威来源是后端：`POST /payment/create` 在 channel=stripe 时返回
  * `payInfo.publishableKey`（后端从 VITE_STRIPE_PUBLISHABLE_KEY / STRIPE_PUBLISHABLE_KEY 读取，
- * 见 application-payment.yml）。前端构建期 env 只作为可选兜底（frontend/.env），
- * 缺失时必须在调用处给出可行动错误，绝不能静默降级成"假支付"。
+ * 见 application-payment.yml）前端构建期 env 只作为可选兜底（frontend/.env），
+ * 缺失时必须在调用处给出可行动错误，绝不能静默降级成"假支付"
  */
 import { loadStripe } from '@stripe/stripe-js'
 
@@ -30,7 +30,7 @@ let cachedElementsKey = ''
 let cachedElements = null
 
 /**
- * 解析 publishable key：显式入参（后端返回）优先，其次构建期 env。
+ * 解析 publishable key：显式入参（后端返回）优先，其次构建期 env
  * @param {string} [explicitKey]
  * @returns {string}
  * @throws {StripeConfigError} 两处都没有时
@@ -51,8 +51,8 @@ export function resolvePublishableKey(explicitKey) {
 
 /**
  * 按 key 缓存加载结果：同一 key 复用同一个 Promise（并发调用只加载一次），
- * key 变化时重新加载（测试/沙箱切换场景）。
- * 失败不缓存：loadStripe 拒绝（网络被拦截/公钥非法）后清空缓存，允许用户重试。
+ * key 变化时重新加载（测试/沙箱切换场景）
+ * 失败不缓存：loadStripe 拒绝（网络被拦截/公钥非法）后清空缓存，允许用户重试
  * @param {string} [explicitKey]
  * @returns {Promise<import('@stripe/stripe-js').Stripe | null>}
  */
@@ -71,9 +71,9 @@ export function loadStripeOnce(explicitKey) {
 }
 
 /**
- * 取「Stripe 实例 + Elements 分组」，两者都按 key 单例缓存。
+ * 取「Stripe 实例 + Elements 分组」，两者都按 key 单例缓存
  * Stripe 的建议是整页只创建一次 Elements 分组（弹窗反复开关时不要每次重建分组）；
- * 卡元素本身仍由调用方在卸载时 unmount，可安全重建。
+ * 卡元素本身仍由调用方在卸载时 unmount，可安全重建
  * @param {string} [explicitKey]
  * @returns {Promise<{stripe: import('@stripe/stripe-js').Stripe, elements: object}>}
  */

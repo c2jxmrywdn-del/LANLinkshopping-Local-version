@@ -70,21 +70,21 @@
           <button type="button" class="act-btn" :disabled="!c.canClaim || acting" @click="claim">
             {{ acting ? '领取中…' : (c.limitReached ? '已达限领上限' : (c.remainQuota === 0 ? '已抢完' : '立即领取')) }}
           </button>
-          <p class="act-hint">领取后进入"我的券包"，结算下单时选用核销。</p>
+          <p class="act-hint">领取后进入"我的券包"，结算下单时选用核销</p>
           <button type="button" class="act-btn ghost" @click="$router.push('/activity/my')">查看我的券包</button>
         </template>
         <template v-else-if="c.type === 'register'">
           <button type="button" class="act-btn" :disabled="c.joined || acting" @click="join">{{ acting ? '提交中…' : (c.joined ? '已参与' : '立即参与') }}</button>
-          <p class="act-hint">参与成功后积分即时到账，可在会员中心查看流水。</p>
+          <p class="act-hint">参与成功后积分即时到账，可在会员中心查看流水</p>
           <button type="button" class="act-btn ghost" @click="$router.push('/membership/points')">查看积分</button>
         </template>
         <template v-else-if="c.type === 'purchase'">
           <button type="button" class="act-btn" @click="$router.push('/mall')">去下单</button>
-          <p class="act-hint">活动期间完成任意订单支付，自动参与并发放积分。</p>
+          <p class="act-hint">活动期间完成任意订单支付，自动参与并发放积分</p>
         </template>
         <template v-else>
           <button type="button" class="act-btn" @click="$router.push('/mall')">去下单享优惠</button>
-          <p class="act-hint">满足门槛后结算时自动享受，与会员折扣互斥取最优。</p>
+          <p class="act-hint">满足门槛后结算时自动享受，与会员折扣互斥取最优</p>
         </template>
       </aside>
     </div>

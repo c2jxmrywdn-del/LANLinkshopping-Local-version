@@ -3,7 +3,7 @@
     <div class="cl-head">
       <div>
         <h2>直播带货</h2>
-        <p>开播即卖货：挂载商品、实时讲解、复盘转化一站完成。</p>
+        <p>开播即卖货：挂载商品、实时讲解、复盘转化一站完成</p>
       </div>
       <a-button v-if="mode === 'console' && room" @click="enterRoom">
         <Video :size="14" :stroke-width="2" style="vertical-align:-2px;margin-right:4px" />进入直播间
@@ -33,7 +33,7 @@
           </label>
           <div class="cl-field">
             <span>平台审核</span>
-            <a-alert type="info" show-icon message="直播间创建后进入平台审核，审核通过后即可开播。" />
+            <a-alert type="info" show-icon message="直播间创建后进入平台审核，审核通过后即可开播" />
           </div>
 
           <div class="cl-field">
@@ -125,7 +125,7 @@
               :disabled="pinning"
               @change="pinProduct"
             />
-            <p class="cl-hint">切换后，观众端「讲解中」卡片与商品详情页直播徽章将同步更新。</p>
+            <p class="cl-hint">切换后，观众端「讲解中」卡片与商品详情页直播徽章将同步更新</p>
           </div>
 
           <div class="cl-card cl-chat-card">
@@ -199,7 +199,7 @@
  * - 无活跃直播间 → 创建表单（标题必填 + 挂载商品直播价/库存）
  * - 有活跃直播间（0 预告 / 1 直播中）→ 控制台：5s 轮询 stats、讲解商品切换 pin、开关播、弹幕监控
  * - 已结束 → 复盘：GMV/单数/峰值/弹幕 KPI + 商品漏斗（曝光=挂载、点击、成交、转化率）
- * 风格对齐 CenterPricing（--mc-* 变量）；轮询定时器 onUnmounted 清理。
+ * 风格对齐 CenterPricing（--mc-* 变量）；轮询定时器 onUnmounted 清理
  */
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -389,7 +389,7 @@ async function startLive() {
 function endLive() {
   Modal.confirm({
     title: '确认结束直播？',
-    content: '结束后观众将无法继续观看，系统将生成本场复盘数据。',
+    content: '结束后观众将无法继续观看，系统将生成本场复盘数据',
     okText: '确认关播',
     okType: 'danger',
     cancelText: '继续直播',

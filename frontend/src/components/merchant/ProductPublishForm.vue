@@ -2,7 +2,7 @@
   <a-modal :open="open" title="发布商品" :footer="null" width="640px"
            @cancel="$emit('update:open', false)" destroy-on-close>
     <a-alert type="info" show-icon class="tip"
-             message="发布后系统将自动审核商品内容与主图；通过后自动上架，需人工复核时进入平台审核队列。" />
+             message="发布后系统将自动审核商品内容与主图；通过后自动上架，需人工复核时进入平台审核队列" />
     <a-form ref="formRef" :model="form" :rules="rules" layout="vertical" @finish="submit">
       <!-- ===== 基础信息 ===== -->
       <a-form-item label="商品名称" name="title">
@@ -99,13 +99,13 @@ import AiTitlePolish from './AiTitlePolish.vue'
 import TierPriceEditor from './TierPriceEditor.vue'
 
 /**
- * 商户商品发布组件（Modal 形态，父组件 v-model:open 控制）。
- * 发布 → 待审核（后端自动置 status=0/review_status=0）。
- * 草稿：localStorage 暂存，支持保存/恢复/继续编辑。
+ * 商户商品发布组件（Modal 形态，父组件 v-model:open 控制）
+ * 发布 → 待审核（后端自动置 status=0/review_status=0）
+ * 草稿：localStorage 暂存，支持保存/恢复/继续编辑
  * AI 润色（out/ai-polish-design.md §2.4）：候选「应用」只回填 form.title，
- * 走既有 @finish → rules → 后端复检链路，无校验绕过；润色 pending 期间临时禁用提交。
- * 阶梯批发价（P1-17）：动态档位行 → tierPrices 契约数组，随 publish 落 tierPriceJson。
- * 可扩展性：新增商品属性只需在 form + rules + 模板对应区块各加一项。
+ * 走既有 @finish → rules → 后端复检链路，无校验绕过；润色 pending 期间临时禁用提交
+ * 阶梯批发价（P1-17）：动态档位行 → tierPrices 契约数组，随 publish 落 tierPriceJson
+ * 可扩展性：新增商品属性只需在 form + rules + 模板对应区块各加一项
  */
 const props = defineProps({ open: Boolean })
 const emit = defineEmits(['update:open', 'published'])

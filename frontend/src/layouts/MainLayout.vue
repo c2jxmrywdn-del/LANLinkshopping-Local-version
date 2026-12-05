@@ -72,6 +72,8 @@
                 <span v-if="user.isVip" class="id-badge id-vip" title="VIP 用户">VIP</span>
                 <span v-else-if="user.isAdmin" class="id-badge id-admin" title="平台管理员">ADMIN</span>
                 <span v-else-if="user.isMerchant" class="id-badge id-merchant" title="入驻商户">商户</span>
+                <!-- 平台业务账号：登录后显示身份标签，登录页不展示标签 -->
+                <span v-if="platformRole" class="id-badge" :class="'id-' + platformRole.key" :title="platformRole.label">{{ platformRole.label }}</span>
                 <span class="header-user-name">{{ user.user.nickname }} <AppleIcon name="chevrondown" :size="11" /></span>
               </a>
               <template #overlay>
@@ -108,7 +110,7 @@
       <div class="footer-inner">
         <div class="footer-brand">
           <div class="footer-wordmark ll-wordmark"><span class="ll-lan">LAN</span><span class="ll-link">Link</span><span class="ll-shopping">shopping</span></div>
-          <p>让每一次连接，都产生价值。</p>
+          <p>让每一次连接，都产生价值</p>
           <small>CONNECTED COMMERCE · B2B DEMO PLATFORM</small>
         </div>
         <div class="footer-links">
@@ -127,8 +129,8 @@
         <AuthorCard variant="compact" />
       </div>
       <!-- 平台合规公示区（P0-1，《电子商务法》第 15 条营业执照公示 + ICP 备案号展示）：
-           三个展示位结构先行，真实证照号待用户提供/拍板后填入（当前渲染占位文案）。
-           语言切换由全局 DOM 翻译词典（i18n/zh-en-extra.js）覆盖。 -->
+           三个展示位结构先行，真实证照号待用户提供/拍板后填入（当前渲染占位文案）
+           语言切换由全局 DOM 翻译词典（i18n/zh-en-extra.js）覆盖 -->
       <div class="footer-compliance" aria-label="平台主体信息与资质公示">
         <span class="footer-compliance-item" data-compliance="business-license">
           <span class="footer-compliance-label">营业执照公示</span>
@@ -174,6 +176,18 @@ const route = useRoute()
 // 用户习惯收集（分析类 Cookie 授权门控在 tracker 内部）：30 分钟窗口内的路由切换只记 1 次访问
 watch(() => route.path, () => { try { recordVisit() } catch (e) { /* 收集永不影响浏览 */ } }, { immediate: true })
 const user = useUserStore()
+
+/**
+ * 平台业务账号标签：登录后才在页头显示，用于标明账号类型的人员
+ * 平台专家 / 技术经纪人 / 业务专员三类；其他身份返回 null 不渲染
+ */
+const platformRole = computed(() => {
+  const code = user.identity
+  if (code === 'platform_expert') return { key: 'expert', label: '平台专家' }
+  if (code === 'tech_broker') return { key: 'broker', label: '技术经纪人' }
+  if (code === 'business_staff') return { key: 'staff', label: '业务专员' }
+  return null
+})
 const cart = useCartStore()
 const settings = useSettingsStore()
 
@@ -199,7 +213,7 @@ const homePanelOpen = ref(false)
 let mallCloseTimer = null
 
 // 站内消息未读数轻量轮询：登录态下每 60s 刷新一次角标（路由切换已有 afterEach 即时刷新）；
-// refreshUnread 内部静默失败，轮询仅是兜底，不影响页面功能。卸载时清理定时器。
+// refreshUnread 内部静默失败，轮询仅是兜底，不影响页面功能卸载时清理定时器
 let unreadPollTimer = null
 function startUnreadPolling() {
   if (unreadPollTimer || !user.logged) return
@@ -304,9 +318,9 @@ function onDocumentKeydown(e) {
 watch(() => route.fullPath, () => closeMallMenu())
 
 onMounted(async () => {
-  // 顺序很关键：/auth/me 是异步的，先 await 再判断登录态。
+  // 顺序很关键：/auth/me 是异步的，先 await 再判断登录态
   // 原来写成「if(!user.user) user.fetchMe(); if(user.logged){cart.load()…}」——
-  // 首次加载时 user 还是 null，cart.load() 永远不执行，头部数量角标与购物车页一起空着。
+  // 首次加载时 user 还是 null，cart.load() 永远不执行，头部数量角标与购物车页一起空着
   if (!user.user) {
     await user.fetchMe()
   }
@@ -383,8 +397,8 @@ async function doLogout() {
   router.push('/login')
 }
 
-// 隐形管理入口：连续点击页脚 10 次（2.5 秒内）且当前为平台运营才进入后台。
-// 对普通用户完全无提示——非管理员点了没有任何反应。
+// 隐形管理入口：连续点击页脚 10 次（2.5 秒内）且当前为平台运营才进入后台
+// 对普通用户完全无提示——非管理员点了没有任何反应
 let taps = 0
 let lastTap = 0
 function secretTap() {
@@ -449,6 +463,10 @@ function secretTap() {
 .id-vip { background: #b45309; color: #fff; }       /* 琥珀：VIP */
 .id-admin { background: #1e6eb8; color: #fff; }     /* 天蓝：管理员 */
 .id-merchant { background: #0f766e; color: #fff; }  /* 青绿：商户 */
+/* 平台业务账号：三类各一色，与登录页演示账号的语义一致（登录后才显示） */
+.id-expert { background: rgba(200, 164, 92, .22); color: #F6D38A; border: 1px solid rgba(200, 164, 92, .45); }
+.id-broker { background: rgba(34, 211, 238, .18); color: #A5F3FC; border: 1px solid rgba(34, 211, 238, .40); }
+.id-staff { background: rgba(16, 185, 129, .18); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, .40); }
 .id-scope { font-size: 12px; color: var(--ll-gray, #4b5563); line-height: 1.6; white-space: normal; }
 .id-scope b { color: var(--ll-ink, #0f172a); }
 .content { max-width: 1200px; margin: 0 auto; width: 100%; padding: 24px 16px; }

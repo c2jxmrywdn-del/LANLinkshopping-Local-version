@@ -6,8 +6,8 @@
           <div class="cookie-eyebrow">PRIVACY · COOKIES</div>
           <h3>我们使用 Cookie 优化 LANLinkshopping</h3>
           <p>
-            必要 Cookie 用于登录、会话和安全功能；可选 Cookie 用于记住偏好、分析平台使用情况及改善营销体验。
-            你可以接受全部，也可以仅启用必要 Cookie。
+            必要 Cookie 用于登录、会话和安全功能；可选 Cookie 用于记住偏好、分析平台使用情况及改善营销体验
+            你可以接受全部，也可以仅启用必要 Cookie
           </p>
           <button class="text-link" type="button" @click="openPreferences">查看 Cookie 详情与偏好</button>
         </div>
@@ -26,7 +26,7 @@
       destroy-on-close
     >
       <div class="preferences-intro">
-        <p>你可以随时修改可选 Cookie。必要 Cookie 用于身份认证、会话保持、CSRF 防护和核心交易流程，无法关闭。</p>
+        <p>你可以随时修改可选 Cookie必要 Cookie 用于身份认证、会话保持、CSRF 防护和核心交易流程，无法关闭</p>
         <div class="privacy-meta">
           <span>策略版本 v1.0</span>
           <span v-if="consent">最近更新：{{ formatUpdatedAt(consent.updatedAt) }}</span>
@@ -76,10 +76,10 @@ const draft = reactive({
 })
 
 const categories = [
-  { key: 'necessary', title: '必要 Cookie', required: true, description: '保证登录、会话、安全验证、购物车及核心交易流程正常运行。', examples: '示例：会话 Cookie、CSRF 安全状态' },
-  { key: 'preferences', title: '偏好 Cookie', required: false, description: '记住主题、语言、字号及部分界面选择，减少重复设置。', examples: '示例：界面偏好、地区/语言选择' },
-  { key: 'analytics', title: '分析 Cookie', required: false, description: '帮助平台了解页面访问、商品浏览及采购流程表现，用于改善产品。', examples: '示例：匿名访问统计、页面行为指标' },
-  { key: 'marketing', title: '营销 Cookie', required: false, description: '用于营销活动、个性化推广和活动效果衡量。', examples: '当前平台默认不启用第三方广告追踪' }
+  { key: 'necessary', title: '必要 Cookie', required: true, description: '保证登录、会话、安全验证、购物车及核心交易流程正常运行', examples: '示例：会话 Cookie、CSRF 安全状态' },
+  { key: 'preferences', title: '偏好 Cookie', required: false, description: '记住主题、语言、字号及部分界面选择，减少重复设置', examples: '示例：界面偏好、地区/语言选择' },
+  { key: 'analytics', title: '分析 Cookie', required: false, description: '帮助平台了解页面访问、商品浏览及采购流程表现，用于改善产品', examples: '示例：匿名访问统计、页面行为指标' },
+  { key: 'marketing', title: '营销 Cookie', required: false, description: '用于营销活动、个性化推广和活动效果衡量', examples: '当前平台默认不启用第三方广告追踪' }
 ]
 
 const bannerVisible = computed(() => !consent.value)

@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">WORKSPACE · 全流程陪跑</span>
-        <h1>{{ isEn ? 'One project, one team, one next action.' : '一个项目，一支团队，一个明确的下一步。' }}</h1>
+        <h1>{{ isEn ? 'One project, one team, one next action.' : '一个项目，一支团队，一个明确的下一步' }}</h1>
         <p>
           {{ isEn
             ? 'Every application becomes a tracked project with milestones, an assigned broker and a next action. Progress is visible to both sides.'
-            : '每一次申请都会生成可跟踪的陪跑项目：里程碑、责任经纪人、下一步动作，双方进度透明。' }}
+            : '每一次申请都会生成可跟踪的陪跑项目：里程碑、责任经纪人、下一步动作，双方进度透明' }}
         </p>
       </div>
       <div v-if="user.logged" class="tech-hero-stats">
@@ -23,7 +23,7 @@
       <div class="tech-empty">
         <ArrowLeftRight :size="42" :stroke-width="1.4" aria-hidden="true" />
         <b>{{ isEn ? 'Sign in to open your workspace' : '登录后进入交易工作台' }}</b>
-        <span>{{ isEn ? 'Track projects, hosting records and deal progress in one place.' : '集中查看陪跑项目、托管记录与交易进展。' }}</span>
+        <span>{{ isEn ? 'Track projects, hosting records and deal progress in one place.' : '集中查看陪跑项目、托管记录与交易进展' }}</span>
         <button type="button" class="tech-btn tech-btn-primary tech-mt" @click="go('/login')">{{ isEn ? 'Sign in' : '去登录' }}</button>
       </div>
     </section>
@@ -35,7 +35,7 @@
           :title="isEn ? 'Delivery timeline' : '交付时间轴'"
           :desc="isEn
             ? 'Advance a milestone only when its deliverable is actually accepted. The timeline is the contract between both sides.'
-            : '只有交付物实际验收后才推进里程碑——时间轴是双方共同的契约。'"
+            : '只有交付物实际验收后才推进里程碑——时间轴是双方共同的契约'"
         >
           <template #action>
             <SegmentedControl v-model="projectFilter" :options="filterOptions" :aria-label="isEn ? 'Project status' : '项目状态'" />
@@ -94,7 +94,7 @@
           <div v-else-if="!loading" class="tech-empty">
             <ArrowLeftRight :size="42" :stroke-width="1.4" aria-hidden="true" />
             <b>{{ isEn ? 'No projects yet' : '还没有陪跑项目' }}</b>
-            <span>{{ isEn ? 'Publish a demand or apply for a service to create one.' : '发布技术需求或申请任一服务，系统会自动创建陪跑项目。' }}</span>
+            <span>{{ isEn ? 'Publish a demand or apply for a service to create one.' : '发布技术需求或申请任一服务，系统会自动创建陪跑项目' }}</span>
             <div class="tech-row tech-mt" style="justify-content:center">
               <button type="button" class="tech-btn tech-btn-primary tech-btn-sm" @click="go('/tech/demands', { publish: 1 })">{{ isEn ? 'Post a demand' : '发布需求' }}</button>
               <button type="button" class="tech-btn tech-btn-outline tech-btn-sm" @click="go('/tech/hosting')">{{ isEn ? 'Apply hosting' : '申请托管' }}</button>
@@ -107,7 +107,7 @@
         <TechSectionHead
           eyebrow="MY RECORDS"
           :title="isEn ? 'Applications & deals' : '我的申请与交易'"
-          :desc="isEn ? 'Demands, consultations, appraisals, hosting and deal intents in one ledger.' : '需求、咨询、评价、托管与交易意向的统一台账。'"
+          :desc="isEn ? 'Demands, consultations, appraisals, hosting and deal intents in one ledger.' : '需求、咨询、评价、托管与交易意向的统一台账'"
         />
         <a-tabs v-model:activeKey="activeTab" size="small">
           <a-tab-pane key="demands" :tab="isEn ? 'Demands' : '需求'">
@@ -201,7 +201,7 @@
                     <strong>{{ isEn ? 'Escrow & evidence' : '资金监管与存证' }}</strong>
                     <span>{{ isEn
                       ? 'Settlement is handled by licensed partners; the platform only charges a service fee.'
-                      : '资金监管与结算由持牌合作机构办理，平台只收取服务费，不归集交易本金。' }}</span>
+                      : '资金监管与结算由持牌合作机构办理，平台只收取服务费，不归集交易本金' }}</span>
                   </div>
                 </div>
               </article>

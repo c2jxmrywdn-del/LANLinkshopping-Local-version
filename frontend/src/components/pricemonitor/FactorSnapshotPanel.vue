@@ -11,7 +11,7 @@
         </header>
         <div class="fs-empty">
           <p class="fs-empty-title">待自动分析，预计整点 50 分后完成</p>
-          <p class="fs-empty-sub">自动分析链会为该商品生成五维因子与市场资讯摘要（经有害信息过滤）。</p>
+          <p class="fs-empty-sub">自动分析链会为该商品生成五维因子与市场资讯摘要（经有害信息过滤）</p>
         </div>
       </template>
 
@@ -107,8 +107,8 @@
 /**
  * 自主分析快照面板（factor-auto 自动分析链的展示端）：
  * 数据来自 GET /price-monitor/auto-profile/{prodId}（ProductFactorAutoService.profileOf），
- * 父组件负责取数与空白态；本组件只按 snapshot / loading 渲染。
- * 商户商品与检索数据保持后端原文（i18n 护栏不覆盖商品数据），仅界面文案走词典。
+ * 父组件负责取数与空白态；本组件只按 snapshot / loading 渲染
+ * 商户商品与检索数据保持后端原文（i18n 护栏不覆盖商品数据），仅界面文案走词典
  */
 import { computed } from 'vue'
 import { safeHttpUrl } from '../../utils/newsLink'

@@ -13,9 +13,9 @@
  *  - 已有用户显式选择（localStorage）→ 直接采用，**不做任何自动覆盖**；
  *  - 离线信号高置信（占比 ≥0.66 且主信号 ≥3）→ 直接定夺，**跳过 IP 请求**（零延迟、少隐私外发）；
  *  - 离线信号冲突/不足 → 用 IP 归属地兜底后再加权投票；
- *  - 全部无信号 → 回落站点默认 zh-CN。
+ *  - 全部无信号 → 回落站点默认 zh-CN
  *
- * 纯函数与副作用分离：localeFromX / scoreSignals 不触网不读全局，便于单测。
+ * 纯函数与副作用分离：localeFromX / scoreSignals 不触网不读全局，便于单测
  */
 
 export const SUPPORTED_LOCALES = ['zh-CN', 'en-US']
@@ -55,7 +55,7 @@ export function localeFromCountry(code) {
 }
 
 /**
- * 多信号加权投票。
+ * 多信号加权投票
  * @param {{timezone?:string, languages?:string[], intlLocale?:string, numberLocale?:string, ip?:string}} signals
  * @returns {{locale: string|null, confidence: number, scores: Record<string, number>, total: number}}
  */
@@ -122,7 +122,7 @@ async function fetchCountryHint(timeoutMs) {
 }
 
 /**
- * 执行自动识别。**无副作用**：不写入 localStorage、不修改 locale，由调用方决定何时生效。
+ * 执行自动识别**无副作用**：不写入 localStorage、不修改 locale，由调用方决定何时生效
  * @param {{saved?:string|null, timeoutMs?:number, fetchHint?:Function, signals?:object}} [opts]
  *        signals 可显式注入（便于单测；缺省时自行采集浏览器离线信号）
  * @returns {Promise<{locale:string, confidence:number, source:string, signals:object}>}

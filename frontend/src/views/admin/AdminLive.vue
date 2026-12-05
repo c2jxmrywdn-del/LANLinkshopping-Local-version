@@ -3,7 +3,7 @@
     <div class="al-head">
       <div>
         <h2>直播管理</h2>
-        <p>全平台直播间治理与复盘，异常直播间可强制关播。</p>
+        <p>全平台直播间治理与复盘，异常直播间可强制关播</p>
       </div>
       <a-radio-group v-model:value="status" size="small" @change="load">
         <a-radio-button value="">全部</a-radio-button>
@@ -97,7 +97,7 @@
  * 管理端直播治理（/admin/live）：
  * - 全部直播间表格（状态过滤），平台审核（批准/驳回 + 驳回原因），强制关播（下架，status != 2）
  * - 查看复盘：drawer 拉取 /admin/live/{roomId}/stats，KPI + 商品漏斗
- * 风格对齐 AdminPriceMonitor（--ll-* 变量 + 白卡 + 细表格）。
+ * 风格对齐 AdminPriceMonitor（--ll-* 变量 + 白卡 + 细表格）
  */
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import { Modal, message } from 'ant-design-vue'
@@ -165,7 +165,7 @@ async function openReview(record) {
 function forceClose(record) {
   Modal.confirm({
     title: '确认强制关播？',
-    content: `直播间「${record.title || record.roomId}」将被立即下架，观众端停止播放。`,
+    content: `直播间「${record.title || record.roomId}」将被立即下架，观众端停止播放`,
     okText: '强制关播',
     okType: 'danger',
     cancelText: '取消',

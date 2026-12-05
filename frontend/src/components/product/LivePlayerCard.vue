@@ -116,11 +116,11 @@ function onPlay() { playing.value = true; started.value = true }
 function onPaused() { playing.value = false }
 
 /**
- * 挂载直播流。
+ * 挂载直播流
  *
  * <p>hls.js（605 KB）改为**按需动态导入**：原来静态 import 会让每个进商品详情页的用户
- * 都下载并解析整个 hls.js，即使该商品根本没有直播（`v-if="liveRoom"` 为假、组件压根没渲染）。
- * 现在只有真正需要 MSE 播放且非 Safari 原生 HLS 时才加载它。
+ * 都下载并解析整个 hls.js，即使该商品根本没有直播（`v-if="liveRoom"` 为假、组件压根没渲染）
+ * 现在只有真正需要 MSE 播放且非 Safari 原生 HLS 时才加载它
  */
 async function attachStream() {
   const v = videoRef.value

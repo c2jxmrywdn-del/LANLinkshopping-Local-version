@@ -35,9 +35,9 @@ class SupportMediaGroundingServiceTest {
 
     @Test
     void audioEvidencePrefersFullTranscriptOverTruncatedSummary() {
-        String fullTranscript = "您好，我想咨询一下订单的问题。我昨天下午下了一单商品，订单号是 SM2026110988，"
-                + "到现在物流一直没有更新，麻烦帮我查一下，这单我付了一百二十八块五。";
-        String truncatedSummary = "您好，我想咨询一下订单的问题。我昨天下午下了一单商品，订单";
+        String fullTranscript = "您好，我想咨询一下订单的问题我昨天下午下了一单商品，订单号是 SM2026110988，"
+                + "到现在物流一直没有更新，麻烦帮我查一下，这单我付了一百二十八块五";
+        String truncatedSummary = "您好，我想咨询一下订单的问题我昨天下午下了一单商品，订单";
         when(repository.findByMediaNosAndVisitor(List.of("SM1"), VISITOR))
                 .thenReturn(List.of(audioRow("SM1", fullTranscript, truncatedSummary)));
 

@@ -1,8 +1,8 @@
-// 前后端同步校验规则常量（前端镜像）。
+// 前后端同步校验规则常量（前端镜像）
 //
 // 需求 3：本文件与后端 `backend/src/main/java/com/lanlink/shopping/common/ValidationRules.java`
-// 一一对应，是同一份契约的前端镜像。任何一侧修改规则必须同步修改另一侧与
-// `docs/数据校验规则契约.md`，并在篡改攻击测试中补充回归用例。
+// 一一对应，是同一份契约的前端镜像任何一侧修改规则必须同步修改另一侧与
+// `docs/数据校验规则契约.md`，并在篡改攻击测试中补充回归用例
 //
 // 敏感字段分级：
 //   L1 服务端权威重算（禁止信任前端）：价格、订单金额、运费、积分抵扣金额
@@ -54,7 +54,7 @@ export const INVOICE_CATEGORY_MAX = 60
 export const INVOICE_DETAIL_MAX = 255
 
 /**
- * 发票需求表单校验（P1-5，与后端 OrderService.applyInvoiceSnapshot 同规则双重校验）。
+ * 发票需求表单校验（P1-5，与后端 OrderService.applyInvoiceSnapshot 同规则双重校验）
  * @param {{needed:boolean, titleType:string, title:string, taxNo:string, contentType:string, category:string, detail:string}} inv
  * @returns {{ok:boolean, msg:string}}
  */
@@ -85,8 +85,8 @@ export function validateInvoiceRequest(inv) {
 }
 
 /**
- * 结算表单提交前校验（L3 形式校验，与后端 CheckoutDTO 注解同规则）。
- * 注意：金额/价格为 L1 字段，前端不校验、不传值，由服务端权威重算。
+ * 结算表单提交前校验（L3 形式校验，与后端 CheckoutDTO 注解同规则）
+ * 注意：金额/价格为 L1 字段，前端不校验、不传值，由服务端权威重算
  * @param {{receiver:string, phone:string, address:string, remark:string, payType:string}} form
  * @returns {{ok:boolean, msg:string}}
  */

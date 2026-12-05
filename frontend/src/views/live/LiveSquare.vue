@@ -3,7 +3,7 @@
     <header class="ls-head">
       <div class="ls-head-copy">
         <h1>直播广场</h1>
-        <p>商户直播实时开讲，边看边买一键直达。</p>
+        <p>商户直播实时开讲，边看边买一键直达</p>
       </div>
       <SegmentedControl v-model="status" :options="STATUS_OPTIONS" aria-label="直播状态筛选" @update:modelValue="reload" />
     </header>
@@ -45,8 +45,8 @@
 
 <script setup>
 /**
- * 直播广场（/live，公开）：状态分段筛选 + 直播间卡片网格。
- * 数据源 GET /live/rooms?status=，15s 轻轮询保持在线人数/状态新鲜（onUnmounted 清理）。
+ * 直播广场（/live，公开）：状态分段筛选 + 直播间卡片网格
+ * 数据源 GET /live/rooms?status=，15s 轻轮询保持在线人数/状态新鲜（onUnmounted 清理）
  */
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'

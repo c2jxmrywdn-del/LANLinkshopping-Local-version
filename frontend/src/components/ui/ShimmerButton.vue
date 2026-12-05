@@ -13,10 +13,10 @@
 <script setup>
 /**
  * ShimmerButton — Magic UI shimmer-button 的 Vue 移植（上游 magicuidesign/magicui，MIT；
- * 原始源码 docs/ui-reference/magicui/shimmer-button.tsx）。纯 CSS 驱动：
+ * 原始源码 docs/ui-reference/magicui/shimmer-button.tsx）纯 CSS 驱动：
  * 旋转 conic-gradient（--spread 90°）先平移后自旋，blur(2px) 后透过 --cut 边缘缝
- * 露出流光；backdrop 层（inset var(--cut)）盖住中部只留边缘光。容器查询
- * container-type: size 提供 cqw/cqh 单位。
+ * 露出流光；backdrop 层（inset var(--cut)）盖住中部只留边缘光容器查询
+ * container-type: size 提供 cqw/cqh 单位
  */
 import { computed, useAttrs } from 'vue'
 

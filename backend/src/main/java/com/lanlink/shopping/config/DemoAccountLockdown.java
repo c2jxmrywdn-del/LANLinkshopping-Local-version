@@ -34,7 +34,10 @@ public class DemoAccountLockdown implements CommandLineRunner {
     private static final Map<String, String> FIXTURE_ACCOUNTS = Map.of(
             "13800000000", "平台运营",
             "13900000001", "重庆建工采购",
-            "13700000002", "华晨建材"
+            "13700000002", "华晨建材",
+            "13900000003", "平台专家·陈工",
+            "13900000004", "技术经纪人·林工",
+            "13900000005", "业务专员·小王"
     );
 
     private final UserMapper userMapper;

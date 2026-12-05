@@ -1,7 +1,7 @@
 /**
  * perfGovernor 性能治理测试：
  * 覆盖 解码路径切换（30%/50% 阈值）、熔断降级（200ms/内存攀升）、
- * 恢复阶梯、帧率缩放、并发上限、离屏跳过。
+ * 恢复阶梯、帧率缩放、并发上限、离屏跳过
  */
 import { describe, it, expect, beforeEach } from 'vitest'
 import {

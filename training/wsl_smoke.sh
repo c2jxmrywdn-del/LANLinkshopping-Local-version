@@ -9,10 +9,10 @@ TRAIN=/root/llm/training
 echo "== 时间/内存基线 $(date -Is)"; free -m | head -2; nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader
 
 echo "== 复制 training 到 ext4"
-# 机器上存在 D:\Desktop 与 D:\桌面 两份仓库树（前者缺 training/*.py），glob 顺序不可信，
-# 因此按「同时具备 train_intent_sft.py 与 eval_v1.sha256」挑选真实工作树
+# 仓库以 D:\Desktop\LANLinkShopping\Shopping 为唯一源头（旧目录已废弃），
+# 仍按「同时具备 train_intent_sft.py 与 eval_v1.sha256」校验工作树完整性
 SRC=""
-for c in $(ls -d /mnt/d/*/LANLinkShopping/Shopping/training 2>/dev/null); do
+for c in /mnt/d/Desktop/LANLinkShopping/Shopping/training; do
   if [ -f "$c/train_intent_sft.py" ] && [ -f "$c/data/splits/eval_v1.sha256" ]; then SRC="$c"; break; fi
 done
 echo "SRC=$SRC"

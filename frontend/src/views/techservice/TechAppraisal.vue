@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">APPRAISAL · THIRD-PARTY CONCLUSION</span>
-        <h1>{{ isEn ? 'The platform prepares the evidence. The institution issues the conclusion.' : '平台准备证据链，机构出具结论。' }}</h1>
+        <h1>{{ isEn ? 'The platform prepares the evidence. The institution issues the conclusion.' : '平台准备证据链，机构出具结论' }}</h1>
         <p>
           {{ isEn
             ? 'We help structure technical reports, novelty search and IP materials, then coordinate with a qualified evaluation institution. The platform does not issue appraisal conclusions itself.'
-            : '平台协助梳理技术报告、查新与知识产权材料，并对接具备相应能力的评价机构；平台自身不出具评价结论，也不使用“国家认定”等表述。' }}
+            : '平台协助梳理技术报告、查新与知识产权材料，并对接具备相应能力的评价机构；平台自身不出具评价结论，也不使用“国家认定”等表述' }}
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="scrollToApply">
@@ -27,7 +27,7 @@
         :title="isEn ? 'Four checkpoints, one evidence chain' : '四个节点，一条证据链'"
         :desc="isEn
           ? 'Material readiness is usually the bottleneck. A broker helps avoid rework before the institution review starts.'
-          : '材料完备度通常是最耗时的环节；技术经纪人会在机构评审前帮助减少返工。'"
+          : '材料完备度通常是最耗时的环节；技术经纪人会在机构评审前帮助减少返工'"
       />
       <div class="tech-process">
         <div v-for="(step, i) in processSteps" :key="step.title" class="tech-process-step" data-reveal="fade-up" :data-delay="i * 60">
@@ -44,7 +44,7 @@
         :title="isEn ? 'Evaluation institutions in the network' : '评价机构网络（拟合作/参考）'"
         :desc="isEn
           ? 'Institution profiles are shown for reference. Qualification numbers, scope and fees are verified before a formal engagement.'
-          : '机构资料仅作参考；正式委托前将核验执业/备案信息、评价范围与费用，并以书面协议约定。'"
+          : '机构资料仅作参考；正式委托前将核验执业/备案信息、评价范围与费用，并以书面协议约定'"
       />
       <div class="tech-grid">
         <article v-for="org in institutions" :key="org.orgId" class="tech-card">
@@ -70,7 +70,7 @@
         :title="isEn ? 'Submit an appraisal request' : '提交成果鉴定/评价申请'"
         :desc="isEn
           ? 'The application creates a tracked project. The platform will confirm material scope and the institution quote before any formal review.'
-          : '提交后会生成可跟踪的陪跑项目；平台将在正式评审前确认材料范围与机构报价。'"
+          : '提交后会生成可跟踪的陪跑项目；平台将在正式评审前确认材料范围与机构报价'"
       />
       <div class="tech-form-card">
         <a-form layout="vertical">
@@ -97,7 +97,7 @@
                 issues the report; the platform only coordinates materials and process.
               </span>
               <span v-else>
-                平台不出具评价结论，也不承诺评价等级；报告由机构独立出具，平台仅提供材料组织与流程协调服务。
+                平台不出具评价结论，也不承诺评价等级；报告由机构独立出具，平台仅提供材料组织与流程协调服务
               </span>
             </div>
           </div>
@@ -114,7 +114,7 @@
       <TechSectionHead
         eyebrow="MY APPLICATIONS"
         :title="isEn ? 'My appraisal requests' : '我的鉴定申请'"
-        :desc="isEn ? 'Track material review, expert review and report issuance.' : '跟踪材料预审、专家评审与报告出具进度。'"
+        :desc="isEn ? 'Track material review, expert review and report issuance.' : '跟踪材料预审、专家评审与报告出具进度'"
       >
         <template #action>
           <button v-if="user.logged" type="button" class="tech-link" @click="loadMine">
@@ -125,7 +125,7 @@
       <div v-if="!user.logged" class="tech-empty">
         <FileCheck :size="42" :stroke-width="1.4" aria-hidden="true" />
         <b>{{ isEn ? 'Sign in to track applications' : '登录后查看鉴定进度' }}</b>
-        <span>{{ isEn ? 'Your applications and project timeline are stored in the workspace.' : '申请记录与项目时间线会进入交易工作台。' }}</span>
+        <span>{{ isEn ? 'Your applications and project timeline are stored in the workspace.' : '申请记录与项目时间线会进入交易工作台' }}</span>
         <button type="button" class="tech-btn tech-btn-primary tech-mt" @click="go('/login')">{{ isEn ? 'Sign in' : '去登录' }}</button>
       </div>
       <a-spin v-else :spinning="mineLoading">
@@ -158,7 +158,7 @@
         <div v-else-if="!mineLoading" class="tech-empty">
           <FileCheck :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No appraisal requests yet' : '还没有鉴定申请' }}</b>
-          <span>{{ isEn ? 'Submit the first request above.' : '在上方提交第一条申请。' }}</span>
+          <span>{{ isEn ? 'Submit the first request above.' : '在上方提交第一条申请' }}</span>
         </div>
       </a-spin>
     </section>
@@ -198,10 +198,10 @@ const useOptions = computed(() => [
   { label: isEn.value ? 'Other' : '其他', value: '其他' }
 ])
 const processSteps = computed(() => [
-  { title: isEn.value ? 'Material scoping' : '材料范围确认', desc: isEn.value ? 'Confirm the evaluation object, use case and evidence list.' : '确认评价对象、用途与证据清单。' },
-  { title: isEn.value ? 'Pre-review' : '材料预审', desc: isEn.value ? 'Broker checks completeness and consistency before submission.' : '技术经纪人检查材料完备性与一致性。' },
-  { title: isEn.value ? 'Expert review' : '专家评审', desc: isEn.value ? 'The institution organizes independent expert review.' : '由机构组织独立专家评审。' },
-  { title: isEn.value ? 'Report issued' : '报告出具', desc: isEn.value ? 'The institution issues the report and handles objections.' : '机构出具报告并处理异议。' }
+  { title: isEn.value ? 'Material scoping' : '材料范围确认', desc: isEn.value ? 'Confirm the evaluation object, use case and evidence list.' : '确认评价对象、用途与证据清单' },
+  { title: isEn.value ? 'Pre-review' : '材料预审', desc: isEn.value ? 'Broker checks completeness and consistency before submission.' : '技术经纪人检查材料完备性与一致性' },
+  { title: isEn.value ? 'Expert review' : '专家评审', desc: isEn.value ? 'The institution organizes independent expert review.' : '由机构组织独立专家评审' },
+  { title: isEn.value ? 'Report issued' : '报告出具', desc: isEn.value ? 'The institution issues the report and handles objections.' : '机构出具报告并处理异议' }
 ])
 
 function statusLabel(status) {

@@ -38,12 +38,12 @@ public class ExternalIntentClient {
 
     /** 固定分类提示词：输出唯一标签，不可被调用方覆盖（防反代/防提示注入） */
     private static final String FIXED_INTENT_SYSTEM_PROMPT =
-            "你是意图分类器。只输出一个英文标签，不要输出任何其他文字、解释或标点。"
+            "你是意图分类器只输出一个英文标签，不要输出任何其他文字、解释或标点"
                     + "可选标签：account_access（账号注册登录）、merchant_onboarding（商户入驻）、"
                     + "product_browse（商品浏览）、cart_order（购物车订单）、wallet_credit（钱包账期）、"
                     + "membership_activity（会员活动）、message_privacy（消息隐私）、"
                     + "logistics_tracking（物流追踪）、refund_aftersale（退款售后）、"
-                    + "payment_invoice（支付发票）、complaint_human（人工客服与投诉）、other（其他）。";
+                    + "payment_invoice（支付发票）、complaint_human（人工客服与投诉）、other（其他）";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()

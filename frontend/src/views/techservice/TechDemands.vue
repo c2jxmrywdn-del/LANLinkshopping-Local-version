@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">DEMAND HALL · ENTERPRISE NEEDS</span>
-        <h1>{{ isEn ? 'Describe the problem, not the product.' : '把问题说清楚，比先选技术更重要。' }}</h1>
+        <h1>{{ isEn ? 'Describe the problem, not the product.' : '把问题说清楚，比先选技术更重要' }}</h1>
         <p>
           {{ isEn
             ? 'Post a technical need in business language. A broker turns it into a technical brief, screens achievements and experts, and tracks the engagement as a project.'
-            : '用业务语言发布技术需求；技术经纪人将其翻译成技术任务书，筛选成果与专家，并把对接过程沉淀为可跟踪的项目。' }}
+            : '用业务语言发布技术需求；技术经纪人将其翻译成技术任务书，筛选成果与专家，并把对接过程沉淀为可跟踪的项目' }}
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="openPublish">
@@ -27,7 +27,7 @@
         :title="isEn ? 'Demands currently open for matching' : '正在开放对接的企业需求'"
         :desc="isEn
           ? 'Public view hides contact details. Use the platform to express interest; a broker will verify identity and coordinate the introduction.'
-          : '公开视图不展示联系方式；通过平台表达对接意向后，由技术经纪人核验身份并组织引荐。'"
+          : '公开视图不展示联系方式；通过平台表达对接意向后，由技术经纪人核验身份并组织引荐'"
       />
       <div class="tech-toolbar">
         <SegmentedControl v-model="status" :options="statusOptions" :aria-label="isEn ? 'Status filter' : '状态筛选'" />
@@ -48,6 +48,15 @@
         <button type="button" class="tech-btn tech-btn-primary tech-btn-sm" @click="reload(1)">
           {{ isEn ? 'Search' : '搜索' }}
         </button>
+        <!-- 技术经纪人专属：技术服务板块的抢单入口（产线工单由业务专员负责，不在此列） -->
+        <button
+          v-if="isTechBroker"
+          type="button"
+          class="tech-btn tech-btn-outline tech-btn-sm"
+          @click="openBrokerPanel"
+        >
+          {{ isEn ? 'Broker claim pool' : '经纪人抢单' }}
+        </button>
       </div>
 
       <a-spin :spinning="loading">
@@ -63,7 +72,7 @@
         <div v-else-if="!loading" class="tech-empty">
           <Search :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No matching demands' : '暂无匹配需求' }}</b>
-          <span>{{ isEn ? 'Try a broader filter, or post the first demand.' : '试试更宽泛的筛选，或发布第一条需求。' }}</span>
+          <span>{{ isEn ? 'Try a broader filter, or post the first demand.' : '试试更宽泛的筛选，或发布第一条需求' }}</span>
         </div>
       </a-spin>
 
@@ -106,7 +115,7 @@
               never transfer funds or sign contracts outside the platform.
             </span>
             <span v-else>
-              为保护双方隐私，平台不公开联系方式。技术经纪人将核验双方身份并组织引荐；请勿在平台外私下转账或签约。
+              为保护双方隐私，平台不公开联系方式技术经纪人将核验双方身份并组织引荐；请勿在平台外私下转账或签约
             </span>
           </div>
         </div>
@@ -120,6 +129,37 @@
         </div>
       </div>
     </a-drawer>
+
+    <!-- 经纪人抢单面板：只列「匹配中」的技术服务需求 -->
+    <a-modal
+      v-model:open="brokerOpen"
+      :title="isEn ? 'Broker claim pool' : '经纪人抢单池'"
+      :footer="null"
+      :width="620"
+      destroy-on-close
+    >
+      <a-spin :spinning="brokerLoading">
+        <div v-if="brokerList.length" class="broker-claim-list">
+          <div v-for="d in brokerList" :key="d.demandId" class="broker-claim-item">
+            <div class="broker-claim-main">
+              <b>{{ d.title }}</b>
+              <span class="broker-claim-meta">{{ d.industry }} · {{ d.techField }}</span>
+            </div>
+            <button
+              type="button"
+              class="tech-btn tech-btn-primary tech-btn-sm"
+              :disabled="brokerClaiming === d.demandId"
+              @click="claimBroker(d)"
+            >
+              {{ brokerClaiming === d.demandId ? (isEn ? 'Claiming…' : '抢单中…') : (isEn ? 'Claim' : '抢单') }}
+            </button>
+          </div>
+        </div>
+        <div v-else-if="!brokerLoading" class="broker-claim-empty">
+          {{ isEn ? 'No demands available for claim right now.' : '当前没有可抢单的需求，稍后再来看看' }}
+        </div>
+      </a-spin>
+    </a-modal>
 
     <a-modal
       v-model:open="publishOpen"
@@ -142,7 +182,7 @@
             <a-input v-model:value="form.techField" :placeholder="isEn ? 'e.g. Machine vision' : '例如：机器视觉'" />
           </a-form-item>
           <a-form-item class="full" :label="isEn ? 'Description' : '需求描述'" required>
-            <a-textarea v-model:value="form.description" :rows="4" :placeholder="isEn ? 'Current process, constraints and what you have tried.' : '现有工艺、约束条件、已经尝试过的方案。'" />
+            <a-textarea v-model:value="form.description" :rows="4" :placeholder="isEn ? 'Current process, constraints and what you have tried.' : '现有工艺、约束条件、已经尝试过的方案'" />
           </a-form-item>
           <a-form-item :label="isEn ? 'Pain point' : '核心痛点'">
             <a-input v-model:value="form.painPoints" :placeholder="isEn ? 'What is blocked?' : '目前卡在哪里？'" />
@@ -173,7 +213,7 @@
             contacts you within one business day. Do not include trade secrets in the public description.
           </span>
           <span v-else>
-            发布后会生成需求记录与陪跑项目；技术经纪人将在 1 个工作日内完成需求诊断并联系您。公开描述请勿包含商业秘密。
+            发布后会生成需求记录与陪跑项目；技术经纪人将在 1 个工作日内完成需求诊断并联系您公开描述请勿包含商业秘密
           </span>
         </div>
       </div>
@@ -218,6 +258,42 @@ const keyword = ref('')
 
 const detailOpen = ref(false)
 const detail = ref(null)
+// 经纪人抢单：仅技术服务板块，平台专家与业务专员不参与
+const isTechBroker = computed(() => user.identity === 'tech_broker' || user.isAdmin)
+const brokerOpen = ref(false)
+const brokerLoading = ref(false)
+const brokerList = ref([])
+const brokerClaiming = ref(null)
+
+async function openBrokerPanel() {
+  brokerOpen.value = true
+  await loadBrokerPool()
+}
+
+async function loadBrokerPool() {
+  brokerLoading.value = true
+  try {
+    brokerList.value = await techApi.brokerClaimable()
+  } catch (e) {
+    brokerList.value = []
+  } finally {
+    brokerLoading.value = false
+  }
+}
+
+async function claimBroker(demand) {
+  brokerClaiming.value = demand.demandId
+  try {
+    await techApi.brokerClaim(demand.demandId)
+    message.success(isEn.value ? 'Claimed. Please contact the client.' : '抢单成功，请尽快与客户对接')
+    await loadBrokerPool()
+    await reload(1)
+  } catch (e) {
+    // 错误提示由 request.js 统一处理（409 表示已被他人抢走）
+  } finally {
+    brokerClaiming.value = null
+  }
+}
 
 const publishOpen = ref(false)
 const submitting = ref(false)
@@ -350,4 +426,23 @@ onMounted(async () => {
 
 <style scoped>
 .tech-pagination { display: flex; justify-content: center; margin-top: 22px; }
+
+/* 经纪人抢单面板：列表行保持紧凑，标题优先可读 */
+.broker-claim-list { display: flex; flex-direction: column; gap: 10px; }
+.broker-claim-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(19, 35, 58, .08);
+  background: rgba(255, 255, 255, .8);
+}
+.broker-claim-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.broker-claim-main b {
+  font-size: 13px; color: var(--ll-ink, #13233A);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.broker-claim-meta { font-size: 11.5px; color: var(--ll-muted, #64748B); }
+.broker-claim-empty { padding: 28px 0; text-align: center; font-size: 13px; color: var(--ll-muted, #64748B); }
 </style>

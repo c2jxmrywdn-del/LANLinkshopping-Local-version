@@ -128,7 +128,7 @@ public class TechKnowledgeIngestor {
             // 典型成因：嵌入模型不可用，落到 384 维哈希降级，被向量库按维度全部拒绝
             throw new IllegalStateException("技术服务知识 " + source + " 的 " + chunks.size()
                     + " 个知识块全部写入失败：嵌入模型不可用或维度与索引不一致（当前 "
-                    + embeddingService.embedModel() + "）。请勿据此认为已灌库成功。");
+                    + embeddingService.embedModel() + "）请勿据此认为已灌库成功");
         }
         if (stored < chunks.size()) {
             log.warn("[aikb] tech source {} partially stored ({}/{})，保留旧快照", source, stored, chunks.size());

@@ -1,6 +1,6 @@
 // Keep this policy aligned with backend WebConfig.CsrfInterceptor mappings.
 // A11 + P0-2 长尾补齐：后端已把 CSRF 扩到全部登录态写端点——此处同步镜像，
-// 保证 axios 非 GET 请求自动携带 X-CSRF-TOKEN（缺失时 request.js 会拉取令牌并重放）。
+// 保证 axios 非 GET 请求自动携带 X-CSRF-TOKEN（缺失时 request.js 会拉取令牌并重放）
 // 豁免面（与后端 WebConfig 注释同步）：
 //  - /ab/expose、/ab/convert、/ad/track：匿名公开上报（无登录会话，取不到令牌）
 //  - /payment/notify/**、/payment/alipay/return、/logistics/callback/**：渠道服务器回调
@@ -14,7 +14,7 @@ const CSRF_PROTECTED_PATHS = [
   // 运营后台整体
   /^\/admin(?:\/|$)/,
   // 商户结算管理端写端点（generate/approve/pay/commission/sync）：与后端 WebConfig CsrfInterceptor
-  // 的 /admin/settlement/** 登记同步。注：已被上一条 /admin/ 覆盖，此处显式登记以便门禁 grep 与后端逐条对齐
+  // 的 /admin/settlement/** 登记同步注：已被上一条 /admin/ 覆盖，此处显式登记以便门禁 grep 与后端逐条对齐
   /^\/admin\/settlement\//,
   /^\/tech(?:\/|$)/,
   // RFQ 询价发布/报价/接受（P1-9）：与后端 WebConfig CsrfInterceptor 的 /rfq/** 登记同步
@@ -39,11 +39,11 @@ const CSRF_PROTECTED_PATHS = [
   // 不在 /admin/ 前缀下，与后端 /product/admin/** 同步
   new RegExp('^/product/admin/'),
   /^\/product\/(?:publish|my(?:\/|$))/,
-  // 商户 SKU 多规格树读写：与后端 WebConfig /product/my/sku/** 同步（写路径 /{prodId}/save）。
+  // 商户 SKU 多规格树读写：与后端 WebConfig /product/my/sku/** 同步（写路径 /{prodId}/save）
   // 注：已被上一条 /product/my/ 覆盖，此处显式登记以便门禁 grep 与后端逐条对齐
   /^\/product\/my\/sku\//,
-  // 资金与交易写路径：订单/钱包/支付建单与退款。渠道回调（/payment/notify/**）不在列，
-  // 那些由支付宝/微信服务器发起，没有用户会话。
+  // 资金与交易写路径：订单/钱包/支付建单与退款渠道回调（/payment/notify/**）不在列，
+  // 那些由支付宝/微信服务器发起，没有用户会话
   /^\/order(?:\/|$)/,
   /^\/wallet(?:\/|$)/,
   /^\/payment\/(?:create|mock-confirm|refund)$/,
@@ -59,8 +59,8 @@ const CSRF_PROTECTED_PATHS = [
   // 任务领取与加盟申请（P0-2）
   /^\/task\/claim$/,
   /^\/join(?:\/|$)/,
-  // 邀请链接重新生成（登录态写端点）：与后端 WebConfig /invite/** 同步。
-  // GET /invite/link、/invite/stats 是读端点，拦截器只对非 GET 校验，不受影响。
+  // 邀请链接重新生成（登录态写端点）：与后端 WebConfig /invite/** 同步
+  // GET /invite/link、/invite/stats 是读端点，拦截器只对非 GET 校验，不受影响
   /^\/invite(?:\/|$)/,
   // 广告推广商户端（P0-2）：创建/支付/暂停/恢复/终止；/ad/track 匿名上报豁免
   /^\/ad\/campaigns(?:\/|$)/,

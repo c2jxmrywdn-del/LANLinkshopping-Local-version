@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心</div>
         <h1>流量推广</h1>
-        <p>购买广告流量让商品出现在商城推广位：按点击计费（¥{{ cpc }}/次），预算随时可停，剩余金额自动结算退回钱包。</p>
+        <p>购买广告流量让商品出现在商城推广位：按点击计费（¥{{ cpc }}/次），预算随时可停，剩余金额自动结算退回钱包</p>
       </div>
       <div class="hero-actions">
         <a-button size="large" type="primary" class="pill" @click="openCreate">＋ 新建推广</a-button>
@@ -59,7 +59,7 @@
           <div class="guide-ico"><Rocket :size="28" class="text-sky-500" /></div>
           <div>
             <b>让买家第一眼看到你的商品</b>
-            <p>推广商品将出现在商城列表的显眼广告位（带「推广」标识），按点击计费、花不完自动退。</p>
+            <p>推广商品将出现在商城列表的显眼广告位（带「推广」标识），按点击计费、花不完自动退</p>
           </div>
         </div>
         <a-button type="primary" block class="guide-btn" @click="openCreate">立即新建推广</a-button>
@@ -309,7 +309,7 @@ async function submitCreate() {
 async function pay(r) {
   Modal.confirm({
     title: `支付推广预算 ¥${money(r.campaign.totalBudget)}`,
-    content: `从钱包余额冻结（当前余额 ¥${money(stats.value.walletBalance)}），投放期间按点击扣减，结束退回剩余部分。`,
+    content: `从钱包余额冻结（当前余额 ¥${money(stats.value.walletBalance)}），投放期间按点击扣减，结束退回剩余部分`,
     okText: '确认支付', cancelText: '取消',
     onOk: async () => {
       try {
@@ -329,7 +329,7 @@ async function resume(r) {
 function terminate(r) {
   Modal.confirm({
     title: '结束该推广计划？',
-    content: `剩余预算 ¥${money(r.remainBudget)} 将立即结算退回钱包。`,
+    content: `剩余预算 ¥${money(r.remainBudget)} 将立即结算退回钱包`,
     okText: '结束并结算', cancelText: '取消',
     onOk: async () => {
       try {

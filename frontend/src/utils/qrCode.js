@@ -2,15 +2,15 @@
  * 二维码随机生成与渲染工具
  *
  * 基于项目既有依赖 qrcode@1.5.4（见 components/account/TotpSetup.vue 的用法），
- * 不引入任何新依赖、不访问外部服务。
+ * 不引入任何新依赖、不访问外部服务
  *
  * 提供两块能力：
  *  1) 随机生成器：每次调用产出全新的一次性令牌（优先 crypto.getRandomValues），
- *     二维码内容随刷新而变化，避免"重放固定码"。
- *  2) 渲染封装：统一品牌配色 / 纠错等级 / 静默区，输出到 canvas 或 dataURL。
+ *     二维码内容随刷新而变化，避免"重放固定码"
+ *  2) 渲染封装：统一品牌配色 / 纠错等级 / 静默区，输出到 canvas 或 dataURL
  *
  * 纯逻辑函数与渲染分离：randomToken / buildLoginQrPayload / buildPayQrPayload
- * 不触碰 DOM，可在 jsdom 之外直接单测。
+ * 不触碰 DOM，可在 jsdom 之外直接单测
  */
 import QRCode from 'qrcode'
 
@@ -25,7 +25,7 @@ export const QR_RENDER_DEFAULTS = {
 const TOKEN_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
 /**
- * 生成随机一次性令牌。
+ * 生成随机一次性令牌
  * @param {number} len 令牌长度
  * @returns {string}
  */
@@ -44,7 +44,7 @@ export function randomToken(len = 24) {
 }
 
 /**
- * 扫码登录 payload：本站地址 + 一次性令牌 + 时间戳，手机扫码后会打开本站并带上本次令牌。
+ * 扫码登录 payload：本站地址 + 一次性令牌 + 时间戳，手机扫码后会打开本站并带上本次令牌
  * @param {string} appName 应用名（写入查询参数便于识别来源）
  * @param {string} [origin] 站点 origin，缺省取 location.origin
  * @param {() => number} [now] 时间源，便于单测注入
@@ -57,7 +57,7 @@ export function buildLoginQrPayload(appName = 'LANLinkshopping', origin, now = (
 
 /**
  * 扫码支付 payload：优先使用渠道返回的 codeUrl（微信 Native），
- * 渠道未配置时退化为可扫的订单演示码，便于本地演示完整交互。
+ * 渠道未配置时退化为可扫的订单演示码，便于本地演示完整交互
  */
 export function buildPayQrPayload({ codeUrl, orderNo, amount } = {}) {
   if (codeUrl) return String(codeUrl)
@@ -67,7 +67,7 @@ export function buildPayQrPayload({ codeUrl, orderNo, amount } = {}) {
 }
 
 /**
- * 把文本渲染到指定 canvas（浏览器环境）。
+ * 把文本渲染到指定 canvas（浏览器环境）
  * @param {HTMLCanvasElement} canvas
  * @param {string} text
  * @param {object} [opts] 覆盖 QR_RENDER_DEFAULTS 的参数
@@ -78,7 +78,7 @@ export async function renderQrToCanvas(canvas, text, opts = {}) {
 }
 
 /**
- * 把文本渲染为 dataURL（可用于 <img> 或下载）。
+ * 把文本渲染为 dataURL（可用于 <img> 或下载）
  * @param {string} text
  * @param {object} [opts]
  */

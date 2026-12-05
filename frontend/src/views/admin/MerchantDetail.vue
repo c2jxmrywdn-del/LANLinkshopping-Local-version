@@ -99,7 +99,7 @@
 
             <div class="crypto-note">
               <SafetyCertificateOutlined style="color: #0284c7; margin-right: 6px" />
-              法人身份证号、银行卡号等核心敏感信息受底层密文防护。运营查阅明文须经二次验权，全程写入审计日志。
+              法人身份证号、银行卡号等核心敏感信息受底层密文防护运营查阅明文须经二次验权，全程写入审计日志
             </div>
 
             <a-descriptions :column="1" size="small" bordered class="custom-descriptions">
@@ -329,7 +329,7 @@
           <SafetyCertificateOutlined style="color: #0284c7; font-size: 20px; margin-right: 10px; flex-shrink: 0" />
           <div class="awb-text">
             <strong>已完成安全验权与加密解密调阅</strong>
-            <p>本次调阅已依据《数据安全法》永久记入系统审计日志（操作: <code>MERCHANT_SENSITIVE_VIEW</code>，审计流水: <code>{{ sensitiveData.auditLogId || 'LOG_SENSITIVE' }}</code>，耗时: <code>{{ sensitiveData.decryptedIn || '1.1ms' }}</code>）。</p>
+            <p>本次调阅已依据《数据安全法》永久记入系统审计日志（操作: <code>MERCHANT_SENSITIVE_VIEW</code>，审计流水: <code>{{ sensitiveData.auditLogId || 'LOG_SENSITIVE' }}</code>，耗时: <code>{{ sensitiveData.decryptedIn || '1.1ms' }}</code>）</p>
           </div>
         </div>
 
@@ -501,7 +501,7 @@
         </div>
 
         <div class="tax-conclusion">
-          <span><AppleIcon name="confirm" :size="14" /> 该商户纳税记录按月连续足额申报，无欠税与虚假抵扣记录，具备优良的企业财务履约能力。</span>
+          <span><AppleIcon name="confirm" :size="14" /> 该商户纳税记录按月连续足额申报，无欠税与虚假抵扣记录，具备优良的企业财务履约能力</span>
         </div>
       </div>
     </a-modal>
@@ -542,7 +542,7 @@
         </a-timeline>
       </div>
       <div v-else class="text-muted empty-tip">
-        该商户入驻流程正常，暂无额外流转审计记录。
+        该商户入驻流程正常，暂无额外流转审计记录
       </div>
     </a-modal>
   </div>
@@ -660,7 +660,7 @@ const sensitiveData = ref(null)
 function triggerSensitiveModal() {
   Modal.confirm({
     title: '调阅敏感加密信息安全验权',
-    content: `您正在调阅商户「${detail.value?.enterprise?.name || detail.value?.merchant?.merId}」的核心法定代表人身份证及对公银行账户明文。此操作受《数据安全法》监管，将永久留存在审计日志 (MERCHANT_SENSITIVE_VIEW) 中。是否确认验权调阅？`,
+    content: `您正在调阅商户「${detail.value?.enterprise?.name || detail.value?.merchant?.merId}」的核心法定代表人身份证及对公银行账户明文此操作受《数据安全法》监管，将永久留存在审计日志 (MERCHANT_SENSITIVE_VIEW) 中是否确认验权调阅？`,
     okText: '确认验权调阅',
     cancelText: '取消',
     async onOk() {

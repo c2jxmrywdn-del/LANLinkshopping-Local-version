@@ -7,8 +7,8 @@
       <h1>{{ status === 'ACTIVE' ? '企业账期' : '申请企业账期' }}</h1>
       <p class="sub">
         {{ status === 'ACTIVE'
-          ? '查看当前授信；如需调整额度或账期，请提交调额申请。'
-          : '根据采购规模填写申请额度与账期，审核通过后即可在结算页使用。' }}
+          ? '查看当前授信；如需调整额度或账期，请提交调额申请'
+          : '根据采购规模填写申请额度与账期，审核通过后即可在结算页使用' }}
       </p>
 
       <a-alert
@@ -16,7 +16,7 @@
         type="error"
         show-icon
         message="申请信息加载失败"
-        description="请检查网络后重试。"
+        description="请检查网络后重试"
         class="alert"
       >
         <template #action><a-button size="small" @click="load">重试</a-button></template>
@@ -29,7 +29,7 @@
           type="success"
           show-icon
           message="当前授信已生效"
-          description="已有生效中的授信额度，如需调整额度或账期，请提交调额申请。"
+          description="已有生效中的授信额度，如需调整额度或账期，请提交调额申请"
           class="alert"
         />
         <a-alert
@@ -37,7 +37,7 @@
           type="warning"
           show-icon
           message="授信审核中"
-          description="平台正在核验企业信息与采购需求。如需修改，可重新提交申请覆盖当前待审内容。"
+          description="平台正在核验企业信息与采购需求如需修改，可重新提交申请覆盖当前待审内容"
           class="alert"
         />
         <a-alert
@@ -45,7 +45,7 @@
           type="error"
           show-icon
           message="本次申请未通过"
-          :description="account?.reviewRemark || '可根据审核备注调整后重新提交。'"
+          :description="account?.reviewRemark || '可根据审核备注调整后重新提交'"
           class="alert"
         />
 
@@ -91,7 +91,7 @@
             type="info"
             show-icon
             message="申请口径"
-            description="平台会综合企业资料、采购记录与履约情况评估授信；页面额度为申请上限，并非承诺授信额度。"
+            description="平台会综合企业资料、采购记录与履约情况评估授信；页面额度为申请上限，并非承诺授信额度"
             class="alert"
           />
 
@@ -105,7 +105,7 @@
                 style="width:100%"
                 addon-before="¥"
               />
-              <p class="hint">额度范围 1,000 – 500,000 元；审核通过后以此为基础核定授信。</p>
+              <p class="hint">额度范围 1,000 – 500,000 元；审核通过后以此为基础核定授信</p>
             </a-form-item>
 
             <a-form-item label="账期期限（7 ~ 15 天磁吸滑块）" name="termDays">
@@ -205,7 +205,7 @@ function onFinish() {
   if (status.value === 'PENDING') {
     Modal.confirm({
       title: '重新提交申请？',
-      content: '当前申请仍在审核中，重新提交将覆盖原申请内容。',
+      content: '当前申请仍在审核中，重新提交将覆盖原申请内容',
       okText: '重新提交',
       cancelText: '取消',
       onOk: submit

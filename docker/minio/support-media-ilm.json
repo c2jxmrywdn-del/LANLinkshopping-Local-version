@@ -1,0 +1,11 @@
+{
+  "Rules": [
+    {
+      "ID": "support-media-35d",
+      "Status": "Enabled",
+      "Expiration": {
+        "Days": 35
+      }
+    }
+  ]
+}

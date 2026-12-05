@@ -1,7 +1,7 @@
 <template>
   <div class="addr-panel">
     <div class="toolbar">
-      <span class="tip">管理你的收货地址，最多可保存多条，并可将任意一条设为默认。</span>
+      <span class="tip">管理你的收货地址，最多可保存多条，并可将任意一条设为默认</span>
       <a-button type="primary" @click="openAdd">＋ 新增地址</a-button>
     </div>
 

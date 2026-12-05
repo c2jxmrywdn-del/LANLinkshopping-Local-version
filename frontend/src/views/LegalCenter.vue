@@ -43,7 +43,7 @@
           </ul>
         </section>
         <div class="legal-footnote">
-          <span>本页面内容与《用户服务协议》《隐私政策》等其他文档相互补充；如单一文档表述不一致，以更符合法律法规要求者为准。</span>
+          <span>本页面内容与《用户服务协议》《隐私政策》等其他文档相互补充；如单一文档表述不一致，以更符合法律法规要求者为准</span>
           <button type="button" class="foot-link" @click="$router.push({ name: 'about' })">了解平台与联系我们</button>
         </div>
       </article>
@@ -70,14 +70,14 @@ const langKey = computed(() => (locale.value === 'en-US' ? 'en' : 'zh'))
 
 const heroSub = computed(() => {
   const map = {
-    terms: { zh: '您与平台之间的服务约定，注册与使用前请仔细阅读。', en: 'The agreement between you and the Platform. Please read carefully before registration and use.' },
-    privacy: { zh: '我们收集哪些信息、如何使用与保护，以及您对自己的数据拥有的权利。', en: 'What we collect, how we use and protect it, and your rights over your data.' },
-    cookies: { zh: '平台 Cookie 的分类、用途与管理方式。', en: 'Categories, purposes and management of cookies on the Platform.' },
-    platform: { zh: '平台定位、身份协同、演示环境与 AI 能力说明。', en: 'Positioning, role collaboration, demo environment and AI capabilities.' },
-    disclaimer: { zh: '行情数据、交易主体、AI 内容与外部链接的责任边界。', en: 'Responsibility boundaries for market data, transactions, AI content and external links.' },
-    'merchant-agreement': { zh: '商户入驻准入资质、实缴资本十万元门槛、品质保真与违规处罚实施细则。', en: 'Merchant eligibility, RMB 100,000 paid-in capital threshold, quality warranty and penalty rules.' },
-    'buyer-rules': { zh: '买家交易诚信、企业账期履约规范、违规行为分级认定与阶梯处罚标准。', en: 'Buyer conduct standards, credit term compliance, violation grading and penalty rules.' },
-    'tech-service': { zh: '技术服务的平台角色、鉴定与托管边界、资金与存证规则。', en: 'Platform role, appraisal and hosting boundaries, funds and evidence rules for technical services.' }
+    terms: { zh: '您与平台之间的服务约定，注册与使用前请仔细阅读', en: 'The agreement between you and the Platform. Please read carefully before registration and use.' },
+    privacy: { zh: '我们收集哪些信息、如何使用与保护，以及您对自己的数据拥有的权利', en: 'What we collect, how we use and protect it, and your rights over your data.' },
+    cookies: { zh: '平台 Cookie 的分类、用途与管理方式', en: 'Categories, purposes and management of cookies on the Platform.' },
+    platform: { zh: '平台定位、身份协同、演示环境与 AI 能力说明', en: 'Positioning, role collaboration, demo environment and AI capabilities.' },
+    disclaimer: { zh: '行情数据、交易主体、AI 内容与外部链接的责任边界', en: 'Responsibility boundaries for market data, transactions, AI content and external links.' },
+    'merchant-agreement': { zh: '商户入驻准入资质、实缴资本十万元门槛、品质保真与违规处罚实施细则', en: 'Merchant eligibility, RMB 100,000 paid-in capital threshold, quality warranty and penalty rules.' },
+    'buyer-rules': { zh: '买家交易诚信、企业账期履约规范、违规行为分级认定与阶梯处罚标准', en: 'Buyer conduct standards, credit term compliance, violation grading and penalty rules.' },
+    'tech-service': { zh: '技术服务的平台角色、鉴定与托管边界、资金与存证规则', en: 'Platform role, appraisal and hosting boundaries, funds and evidence rules for technical services.' }
   }
   const m = map[docKey.value] || map.terms
   return locale.value === 'en-US' ? m.en : m.zh

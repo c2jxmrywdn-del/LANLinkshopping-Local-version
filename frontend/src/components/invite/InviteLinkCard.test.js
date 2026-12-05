@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { h, defineComponent, createApp, nextTick } from 'vue'
 
-// 组件依赖全部 mock：二维码渲染与邀请接口都不触网/不碰真实 canvas。
+// 组件依赖全部 mock：二维码渲染与邀请接口都不触网/不碰真实 canvas
 vi.mock('qrcode', () => ({ default: { toCanvas: vi.fn() } }))
 vi.mock('../../api/invite', () => ({
   getInviteLink: vi.fn(),
@@ -20,7 +20,7 @@ import InviteLinkCard from './InviteLinkCard.vue'
 import cardSource from './InviteLinkCard.vue?raw'
 
 // 仓库未安装 @vue/test-utils（package.json 约束不可改），沿用现有 *.test.js 的
-// createApp + render 函数手挂载方式，断言真实编译后的组件 DOM。
+// createApp + render 函数手挂载方式，断言真实编译后的组件 DOM
 const AButtonStub = defineComponent({
   emits: ['click'],
   setup(_, { slots, attrs, emit }) {
@@ -51,7 +51,7 @@ const AInputNumberStub = defineComponent({
 const DAY = 86400000
 
 // jsdom 对 canvas.toBlob / URL.createObjectURL / a.click 的支持不完整，
-// 用例内按需打桩，结束后还原原始描述符，避免污染同文件其他用例。
+// 用例内按需打桩，结束后还原原始描述符，避免污染同文件其他用例
 const ORIGINALS = {
   toBlob: Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'toBlob'),
   anchorClick: Object.getOwnPropertyDescriptor(HTMLAnchorElement.prototype, 'click'),
@@ -67,7 +67,7 @@ function restoreDescriptor(target, key, descriptor) {
 }
 
 // 后端 LocalDateTime 不带时区（"2026-12-14T10:00:00"），JS 按本地时间解析；
-// 夹具也按本地时间格式化，避免 toISOString 的 UTC 偏移把"已过期"变成"未来"。
+// 夹具也按本地时间格式化，避免 toISOString 的 UTC 偏移把"已过期"变成"未来"
 function localIso(ms) {
   const d = new Date(ms)
   const pad = (n) => String(n).padStart(2, '0')
@@ -142,11 +142,11 @@ function mountCard(props = {}) {
 describe('InviteLinkCard', () => {
 
   /**
-   * 视觉材质契约：邀请卡必须是「平面浅底」。
+   * 视觉材质契约：邀请卡必须是「平面浅底」
    *
    * <p>回归缺陷：卡片曾用 `ll-glass--day`，该材质用 140deg 四段渐变模拟玻璃斜面，
    * 在大面积浅底上会呈现明显的斜向明暗分界（看起来像一道光栅），
-   * 且 ::before 还有 6s 循环扫光，导致「一直在动」。
+   * 且 ::before 还有 6s 循环扫光，导致「一直在动」
    */
   it('不使用玻璃/光栅材质：根节点无 ll-glass 类，样式无斜向渐变与扫光动画', () => {
     const src = cardSource.replace(/\r\n/g, '\n')
@@ -168,11 +168,11 @@ describe('InviteLinkCard', () => {
   })
 
   /**
-   * 邀请码明文的可见性边界。
+   * 邀请码明文的可见性边界
    *
    * <p>需求：普通用户与商户在前台「不能出现邀请码」，运营在**前台**也不能出现，
-   * 只有运营**后台**才展示。默认 showCode=false 保证任何前台调用点（个人中心、
-   * 活动中心弹窗）都拿不到明文。
+   * 只有运营**后台**才展示默认 showCode=false 保证任何前台调用点（个人中心、
+   * 活动中心弹窗）都拿不到明文
    */
   it('默认不展示邀请码明文（前台隐藏）', async () => {
     const t = mountCard()
@@ -447,9 +447,9 @@ describe('InviteLinkCard', () => {
   })
 
   /**
-   * 商家入驻邀约（merchant_apply）：文案必须写清「审核通过后」才成为商户。
+   * 商家入驻邀约（merchant_apply）：文案必须写清「审核通过后」才成为商户
    *
-   * <p>与注册邀请区分：注册邀请一律给买家；入驻邀约不能直接注册成商户。
+   * <p>与注册邀请区分：注册邀请一律给买家；入驻邀约不能直接注册成商户
    */
   it('merchant_apply 入驻邀约：徽标注明需审核通过，且不承诺注册即商户', async () => {
     getInviteLink.mockResolvedValue(linkPayload({

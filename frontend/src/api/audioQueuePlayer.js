@@ -1,11 +1,11 @@
 /**
- * Web Audio API 保序音频分片流式播放队列。
+ * Web Audio API 保序音频分片流式播放队列
  *
  * <p>特性：
  * <ul>
  *   <li>微秒级保序无缝拼接：基于 AudioContext.currentTime 与 buffer.duration 计算下个分片 start 时间，杜绝杂音与间隙；</li>
  *   <li>零延迟即时打断 (Barge-in)：立即 stop 当前 source 节点，清空所有待播分片并复位时间轴；</li>
- *   <li>无任何 Emoji 字符，严格遵循纯前端代码规范。</li>
+ *   <li>无任何 Emoji 字符，严格遵循纯前端代码规范</li>
  * </ul>
  */
 export class AudioQueuePlayer {
@@ -22,11 +22,11 @@ export class AudioQueuePlayer {
     this.expectedSeq = 1
     this.isDestroyed = false
     /**
-     * 缺片等待计时器与宽限期。
+     * 缺片等待计时器与宽限期
      *
      * <p>严格保序的代价是：若某个 sequenceId 的分片永久丢失（合成失败 / 发送失败），
-     * 队列会一直等它，后续分片全部卡住不播。宽限期到期后跳过缺口，
-     * 宁可少一句也要把后面的内容播完。
+     * 队列会一直等它，后续分片全部卡住不播宽限期到期后跳过缺口，
+     * 宁可少一句也要把后面的内容播完
      */
     this.gapTimer = null
     this.gapGraceMs = 3000
@@ -41,7 +41,7 @@ export class AudioQueuePlayer {
   }
 
   /**
-   * 队首不是期望序号时启动宽限计时；到期仍未补齐则跳过缺口继续播。
+   * 队首不是期望序号时启动宽限计时；到期仍未补齐则跳过缺口继续播
    *
    * @param {{onGapSkip?: (skippedTo:number) => void}} [opts]
    */
@@ -70,7 +70,7 @@ export class AudioQueuePlayer {
   }
 
   /**
-   * 压入待播放的 TTS 分片。
+   * 压入待播放的 TTS 分片
    *
    * @param {{sequenceId: number, sentence: string, audioBase64: string, format: string}} chunk
    */
@@ -96,12 +96,12 @@ export class AudioQueuePlayer {
       // 按 sequenceId 升序重排，防御网络乱序
       this.queue.sort((a, b) => a.sequenceId - b.sequenceId)
 
-      // 关键：只有队首正是期望序号时才能开播。
+      // 关键：只有队首正是期望序号时才能开播
       //
       // 后端用 16 线程并发合成 TTS，分片完成顺序与 sequenceId 无关
-      // （实测到达顺序 [3,4,1,5,2]）。原实现是「push → sort → 只要空闲就取队首」，
-      // 于是第一个到达的 seq=3 立刻开播，用户听到的是前后颠倒的答复。
-      // 现在改为等待 expectedSeq 就位再播；缺片时保持等待（不播放错序内容）。
+      // （实测到达顺序 [3,4,1,5,2]）原实现是「push → sort → 只要空闲就取队首」，
+      // 于是第一个到达的 seq=3 立刻开播，用户听到的是前后颠倒的答复
+      // 现在改为等待 expectedSeq 就位再播；缺片时保持等待（不播放错序内容）
       if (!this.isPlaying && this.queue.length > 0 && this.queue[0].sequenceId === this.expectedSeq) {
         this.clearGapTimer()
         this.playNext()
@@ -123,8 +123,8 @@ export class AudioQueuePlayer {
       return
     }
 
-    // 队首不是期望序号：说明前面的分片还没到，等待后续 enqueue 触发。
-    // 这比「先播能播的」重要得多——错序播报会让用户听到语义颠倒的客服答复。
+    // 队首不是期望序号：说明前面的分片还没到，等待后续 enqueue 触发
+    // 这比「先播能播的」重要得多——错序播报会让用户听到语义颠倒的客服答复
     if (this.queue[0].sequenceId !== this.expectedSeq) {
       this.isPlaying = false
       // 若后续分片永远不来（合成/发送失败），宽限到期后跳过缺口，避免整轮卡死
@@ -164,7 +164,7 @@ export class AudioQueuePlayer {
   }
 
   /**
-   * 立即打断当前正在播放的音频，并彻底清空待播放队列。
+   * 立即打断当前正在播放的音频，并彻底清空待播放队列
    */
   clear() {
     this.clearGapTimer()

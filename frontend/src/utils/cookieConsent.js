@@ -1,6 +1,6 @@
 /**
  * LANLinkshopping Cookie Consent
- * 必要 Cookie 永远启用；其余类别由用户选择。
+ * 必要 Cookie 永远启用；其余类别由用户选择
  */
 const STORAGE_KEY = 'll_cookie_consent_v1'
 const COOKIE_KEY = 'll_cookie_consent'
@@ -49,7 +49,7 @@ export function saveCookieConsent(categories) {
 
   if (typeof window !== 'undefined') {
     safeStorageSet(STORAGE_KEY, JSON.stringify(consent))
-    // 分析授权撤回后立即废弃本地分析会话，防止后续页面继续沿用旧 session。
+    // 分析授权撤回后立即废弃本地分析会话，防止后续页面继续沿用旧 session
     if (!consent.categories.analytics) {
       try { sessionStorage.removeItem('ll_traffic_session') } catch (e) {}
     }
@@ -89,7 +89,7 @@ export function openCookiePreferences() {
 
 export function clearOptionalCookies(categories = OPTIONAL_CATEGORIES) {
   if (typeof document === 'undefined') return
-  // 仅清理明确命名的可选客户端 Cookie；绝不触碰服务端会话 Cookie。
+  // 仅清理明确命名的可选客户端 Cookie；绝不触碰服务端会话 Cookie
   for (const category of categories) {
     document.cookie = 'll_' + category + '=; Max-Age=0; Path=/; SameSite=Lax'
   }

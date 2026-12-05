@@ -207,7 +207,7 @@
       <div class="compliance-footer">
         <Scale :size="16" class="text-emerald-600 flex-shrink-0" aria-hidden="true" />
         <p class="compliance-text">
-          <strong>国家金融监管合规声明</strong>：本平台严格遵守国家金融监管红线，不自建征信库，严禁留存用户与企业原始征信底稿；所有授信与风控核验均由持牌第三方权威机构通过机密计算接口核定。利率严格以单利年化 APR 真实列示，拒绝套路收费与隐形开支。
+          <strong>国家金融监管合规声明</strong>：本平台严格遵守国家金融监管红线，不自建征信库，严禁留存用户与企业原始征信底稿；所有授信与风控核验均由持牌第三方权威机构通过机密计算接口核定利率严格以单利年化 APR 真实列示，拒绝套路收费与隐形开支
         </p>
       </div>
     </GlowBorderCard>

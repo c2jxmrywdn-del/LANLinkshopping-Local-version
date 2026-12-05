@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// vi.mock 工厂被提升到 import 之前，用 vi.hoisted 承载 mock 引用，避免 TDZ。
+// vi.mock 工厂被提升到 import 之前，用 vi.hoisted 承载 mock 引用，避免 TDZ
 const { loadStripeMock } = vi.hoisted(() => ({ loadStripeMock: vi.fn() }))
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: loadStripeMock }))
 
 /**
- * 每个用例重新 import 模块：loader 有模块级单例缓存，不复位会串用例。
+ * 每个用例重新 import 模块：loader 有模块级单例缓存，不复位会串用例
  */
 async function freshLoader() {
   vi.resetModules()

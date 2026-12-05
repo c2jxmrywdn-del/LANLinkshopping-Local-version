@@ -5,5 +5,4 @@
 **/*.pyc
 data/
 metrics/
-app;E/
 *.md

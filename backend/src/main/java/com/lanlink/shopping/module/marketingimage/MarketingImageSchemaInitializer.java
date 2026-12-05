@@ -54,6 +54,6 @@ public class MarketingImageSchemaInitializer implements ApplicationRunner {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
               COMMENT='营销图生成任务';
             """);
-        log.info("[marketing-image-schema] 营销图任务表初始化完成。");
+        log.info("[marketing-image-schema] 营销图任务表初始化完成");
     }
 }

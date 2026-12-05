@@ -47,7 +47,7 @@
           </div>
           <div v-if="!messages.length" class="chat-empty">
             <span class="empty-ico"><MessageCircle :size="30" :stroke-width="1.6" /></span>
-            <p>开始与商家对话：可咨询商品规格、库存、批发价与交付方式。</p>
+            <p>开始与商家对话：可咨询商品规格、库存、批发价与交付方式</p>
           </div>
         </template>
       </div>
@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
 /* 媒体气泡：替代文本 p，保持两侧气泡底色；内边距收紧让图片/卡片贴近边缘 */
 .msg-bubble.mm-bubble { padding: 4px; line-height: 1.4; }
 
-/* 手机：全屏聊天（贴合移动 IM 习惯）。导航头部高度随内容变化（两行折叠），
+/* 手机：全屏聊天（贴合移动 IM 习惯）导航头部高度随内容变化（两行折叠），
    不用固定 offset：输入区 sticky 贴视口底，消息随页面滚动，任意头部高度都成立 */
 @media (max-width: 600px) {
   .chat-page { padding: 0; min-height: calc(100vh - 96px); }

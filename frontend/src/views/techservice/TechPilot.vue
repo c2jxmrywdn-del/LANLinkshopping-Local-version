@@ -4,10 +4,10 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">PILOT & VERIFICATION · 概念验证 / 中试</span>
-        <h1>先验证，再放大。</h1>
+        <h1>先验证，再放大</h1>
         <p>
-          汇聚概念验证、中试线与共享实验室资源，支持按工艺、设备与区域筛选并在线预约。
-          验证与中试由机构线下实施并出具结果，平台只做资源展示与预约撮合，不承诺验证结论。
+          汇聚概念验证、中试线与共享实验室资源，支持按工艺、设备与区域筛选并在线预约
+          验证与中试由机构线下实施并出具结果，平台只做资源展示与预约撮合，不承诺验证结论
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="scrollToList">浏览资源</button>
@@ -20,7 +20,7 @@
       <TechSectionHead
         eyebrow="RESOURCE LIBRARY"
         title="中试与验证资源库"
-        desc="资源由合作机构提交并经运营核验后上架；设备清单、能力范围与计价方式公开可查。"
+        desc="资源由合作机构提交并经运营核验后上架；设备清单、能力范围与计价方式公开可查"
       >
         <template #action>
           <div class="filters">
@@ -37,7 +37,7 @@
               <span class="tech-chip">{{ r.region || '长三角' }}</span>
             </div>
             <h3>{{ r.name }}</h3>
-            <p>{{ r.capabilities || '能力范围待机构补充。' }}</p>
+            <p>{{ r.capabilities || '能力范围待机构补充' }}</p>
             <div class="tech-card-meta">
               <span>{{ r.orgName }}</span>
               <span v-if="r.equipment">设备：{{ r.equipment }}</span>
@@ -50,7 +50,7 @@
         </div>
         <div v-else-if="!loading" class="tech-empty">
           <b>暂无匹配的中试资源</b>
-          <span>调整筛选条件，或通过需求大厅提交验证需求由平台匹配。</span>
+          <span>调整筛选条件，或通过需求大厅提交验证需求由平台匹配</span>
           <button type="button" class="tech-btn tech-btn-outline tech-mt" @click="go('/tech/demands')">提交需求</button>
         </div>
       </a-spin>
@@ -60,7 +60,7 @@
       <TechSectionHead
         eyebrow="MY BOOKINGS"
         title="我的预约"
-        desc="预约提交后由运营与合作机构确认排期；如涉及陪跑项目，可关联项目统一跟踪。"
+        desc="预约提交后由运营与合作机构确认排期；如涉及陪跑项目，可关联项目统一跟踪"
       >
         <template #action>
           <button v-if="user.logged" type="button" class="tech-link" @click="loadBookings">刷新 →</button>
@@ -86,7 +86,7 @@
         </div>
         <div v-else-if="!bookingLoading" class="tech-empty">
           <b>{{ user.logged ? '还没有预约记录' : '登录后查看预约' }}</b>
-          <span>选择资源并提交验证需求，即可跟踪排期与机构反馈。</span>
+          <span>选择资源并提交验证需求，即可跟踪排期与机构反馈</span>
         </div>
       </a-spin>
     </section>
@@ -116,7 +116,7 @@
         <a-alert
           type="warning"
           show-icon
-          message="预约仅为意向登记，费用、周期与结果由机构评估后另行确认；平台不承诺验证通过或中试成功。"
+          message="预约仅为意向登记，费用、周期与结果由机构评估后另行确认；平台不承诺验证通过或中试成功"
         />
       </a-form>
     </a-modal>

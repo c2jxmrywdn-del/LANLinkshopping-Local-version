@@ -69,9 +69,9 @@ const props = defineProps({
 const router = useRouter()
 
 /**
- * 来源到页面的映射。此前任何带 refId 的来源都被无差别跳到 `/product/{refId}`，
- * 商品 ID 与技术服务主键空间重叠，点一条专家引用会跳进一个不相干的商品详情页。
- * 未知来源宁可不跳转，也不猜一个可能错误的页面。
+ * 来源到页面的映射此前任何带 refId 的来源都被无差别跳到 `/product/{refId}`，
+ * 商品 ID 与技术服务主键空间重叠，点一条专家引用会跳进一个不相干的商品详情页
+ * 未知来源宁可不跳转，也不猜一个可能错误的页面
  */
 const SOURCE_ROUTES = {
   product: (id) => `/product/${id}`,

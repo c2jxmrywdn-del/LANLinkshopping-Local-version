@@ -206,7 +206,7 @@ public class SubscriptionService implements SubscriptionPayHandler {
         }
         messageService.send(so.getUserId(), "order",
                 renewal ? "订阅续费成功" : "订阅开通成功",
-                "订阅「" + so.getPlanName() + "」已生效，有效期至 " + sub.getEndTime() + "。", orderNo);
+                "订阅「" + so.getPlanName() + "」已生效，有效期至 " + sub.getEndTime() + "", orderNo);
         auditService.record(so.getUserId(), "SUBSCRIPTION_PAID",
                 "订阅单 " + orderNo + " 支付成功，" + (renewal ? "续费顺延至 " : "开通生效至 ") + sub.getEndTime(), null);
         // 订阅生效即重算会员等级：老用户成长值可能早已达标，不重算就要白付一期才升级
@@ -333,7 +333,7 @@ public class SubscriptionService implements SubscriptionPayHandler {
         String endDate = sub.getEndTime() == null ? "-" : sub.getEndTime().toLocalDate().toString();
         if (!sendOnce(sub.getUserId(), "sub-downgrade:" + sub.getSubId() + ":" + endDate, "order",
                 "自动续费未成功",
-                "您的订阅自动续费扣款未成功，已停止自动续费。订阅权益已到期失效，可随时手动重新开通。")) {
+                "您的订阅自动续费扣款未成功，已停止自动续费订阅权益已到期失效，可随时手动重新开通")) {
             return;
         }
         auditService.record(sub.getUserId(), "SUBSCRIPTION_AUTO_RENEW_FAIL",

@@ -179,7 +179,7 @@ public class CreditTermService {
         a.setUpdateTime(LocalDateTime.now());
         if (a.getId() == null) accountMapper.insert(a); else accountMapper.updateById(a);
         messageService.send(userId, "credit", "账期申请已提交",
-                "授信申请 ¥" + requestedLimit + " / " + termDays + " 天，等待平台审核。", String.valueOf(a.getId()));
+                "授信申请 ¥" + requestedLimit + " / " + termDays + " 天，等待平台审核", String.valueOf(a.getId()));
         return a;
     }
 
@@ -213,7 +213,7 @@ public class CreditTermService {
         b.setUpdateTime(LocalDateTime.now());
         billMapper.insert(b);
         messageService.send(userId, "credit", "账期已生效",
-                "订单 " + orderNo + " 已占用授信 ¥" + amount + "，到期日 " + b.getDueDate() + "。", orderNo);
+                "订单 " + orderNo + " 已占用授信 ¥" + amount + "，到期日 " + b.getDueDate() + "", orderNo);
         return b;
     }
 
@@ -248,7 +248,7 @@ public class CreditTermService {
         b.setUpdateTime(LocalDateTime.now());
         billMapper.insert(b);
         messageService.send(userId, "credit", "物流运费账期已生效",
-                "物流结算单 " + settlementNo + " 已占用授信 ¥" + amount + "，到期日 " + b.getDueDate() + "。", settlementNo);
+                "物流结算单 " + settlementNo + " 已占用授信 ¥" + amount + "，到期日 " + b.getDueDate() + "", settlementNo);
         return b;
     }
 
@@ -365,7 +365,7 @@ public class CreditTermService {
             r.setReferenceNo(ref.isEmpty() ? "TR" + System.currentTimeMillis() : ref);
             repaymentMapper.insert(r);
             messageService.send(userId, "credit", "转账登记已提交",
-                    "账单 " + id + " 转账 ¥" + amount + " 已登记，待平台财务核销后入账。", String.valueOf(id));
+                    "账单 " + id + " 转账 ¥" + amount + " 已登记，待平台财务核销后入账", String.valueOf(id));
             return repayResult(b, r, true, payable.subtract(amount));
         }
 
@@ -405,7 +405,7 @@ public class CreditTermService {
             r.setConfirmedTime(LocalDateTime.now());
             messageService.send(r.getUserId(), "credit", "转账核销未通过",
                     "账单 " + r.getBillId() + " 的转账 ¥" + r.getAmount() + " 未通过核销" +
-                            (note.isEmpty() ? "。" : "：" + note), String.valueOf(r.getBillId()));
+                            (note.isEmpty() ? "" : "：" + note), String.valueOf(r.getBillId()));
             return r;
         }
 
@@ -473,7 +473,7 @@ public class CreditTermService {
         if (billMapper.updateById(b) != 1) throw new BusinessException("账单取消失败");
         if (outstanding.compareTo(BigDecimal.ZERO) > 0 && accountMapper.release(a.getId(), outstanding) != 1)
             throw new BusinessException("授信额度释放失败");
-        messageService.send(userId, "credit", "账期订单已释放", "订单 " + orderNo + " 已取消，未使用授信已释放。", orderNo);
+        messageService.send(userId, "credit", "账期订单已释放", "订单 " + orderNo + " 已取消，未使用授信已释放", orderNo);
         if (rejected > 0)
             log.info("取消账期订单 {} 时自动驳回 {} 条待确认转账登记", orderNo, rejected);
     }
@@ -556,7 +556,7 @@ public class CreditTermService {
         if (cashToWallet.compareTo(BigDecimal.ZERO) > 0) {
             notice += "，退回企业钱包 " + cashToWallet + " 元";
         }
-        messageService.send(b.getUserId(), "credit", "账期退款到账", notice + "。", orderNo);
+        messageService.send(b.getUserId(), "credit", "账期退款到账", notice + "", orderNo);
         log.info("[CREDIT-REFUND] 账期退款成功 orderNo={} refundAmount={} creditRelease={} cashToWallet={}",
                 orderNo, refundAmount, creditRelease, cashToWallet);
         return totalRefund;
@@ -582,7 +582,7 @@ public class CreditTermService {
             BigDecimal outstanding = nvl(b.getOutstandingAmount());
             messageService.send(b.getUserId(), "credit", "账期账单已逾期",
                     "账单 " + b.getId() + "（订单 " + (isBlank(b.getOrderNo()) ? "-" : b.getOrderNo())
-                            + "）已逾期，应还金额 ¥" + outstanding + "，请尽快还款以免影响授信使用。",
+                            + "）已逾期，应还金额 ¥" + outstanding + "，请尽快还款以免影响授信使用",
                     isBlank(b.getOrderNo()) ? String.valueOf(b.getId()) : b.getOrderNo());
         }
         if (overdue > 0) {
@@ -650,7 +650,7 @@ public class CreditTermService {
         a.setUpdateTime(LocalDateTime.now());
         if (accountMapper.updateById(a) == 0) log.warn("授信账户 {} 审核字段未发生变化", id);
         messageService.send(a.getUserId(), "credit", "账期审核结果",
-                "你的账期申请已" + ("ACTIVE".equals(status) ? "通过，额度 ¥" + a.getCreditLimit() + " / " + a.getTermDays() + " 天" : "被驳回") + "。",
+                "你的账期申请已" + ("ACTIVE".equals(status) ? "通过，额度 ¥" + a.getCreditLimit() + " / " + a.getTermDays() + " 天" : "被驳回") + "",
                 String.valueOf(id));
         return a;
     }
@@ -687,7 +687,7 @@ public class CreditTermService {
         r.setUpdateTime(LocalDateTime.now());
         adjustMapper.insert(r);
         messageService.send(userId, "credit", "调额申请已提交",
-                "申请额度 ¥" + requestedLimit + " / " + termDays + " 天，审核期间原授信额度继续可用。", String.valueOf(r.getId()));
+                "申请额度 ¥" + requestedLimit + " / " + termDays + " 天，审核期间原授信额度继续可用", String.valueOf(r.getId()));
         return r;
     }
 
@@ -701,7 +701,7 @@ public class CreditTermService {
         r.setReviewedTime(LocalDateTime.now());
         r.setUpdateTime(LocalDateTime.now());
         if (adjustMapper.updateById(r) != 1) throw new BusinessException("调额申请撤回失败");
-        messageService.send(userId, "credit", "调额申请已撤回", "你可以重新提交新的调额申请。", String.valueOf(id));
+        messageService.send(userId, "credit", "调额申请已撤回", "你可以重新提交新的调额申请", String.valueOf(id));
         return r;
     }
 
@@ -775,7 +775,7 @@ public class CreditTermService {
         messageService.send(r.getUserId(), "credit", "调额审核结果",
                 "你的调额申请已" + ("APPROVED".equals(status)
                         ? "通过，新额度 ¥" + a.getCreditLimit() + " / " + a.getTermDays() + " 天"
-                        : "被驳回") + "。", String.valueOf(id));
+                        : "被驳回") + "", String.valueOf(id));
         return r;
     }
 
@@ -809,11 +809,11 @@ public class CreditTermService {
 
         if (settled) {
             messageService.send(b.getUserId(), "credit", "账期已结清",
-                    "账单 " + b.getId() + " 已全部还清，授信额度已恢复。", String.valueOf(b.getId()));
+                    "账单 " + b.getId() + " 已全部还清，授信额度已恢复", String.valueOf(b.getId()));
             eventPublisher.publishEvent(new OrderPaidEvent(this, b.getUserId(), b.getOrderNo(), b.getAmount()));
         } else {
             messageService.send(b.getUserId(), "credit", "账期还款成功",
-                    "账单 " + b.getId() + " 本次还款 ¥" + amount + "，剩余 ¥" + b.getOutstandingAmount() + "。", String.valueOf(b.getId()));
+                    "账单 " + b.getId() + " 本次还款 ¥" + amount + "，剩余 ¥" + b.getOutstandingAmount() + "", String.valueOf(b.getId()));
         }
     }
 
@@ -937,7 +937,7 @@ public class CreditTermService {
         res.put("dailyCost", dailyCost);
         res.put("tierComparisons", tierComparisons);
         res.put("discountRate", discountRate);
-        res.put("complianceNote", "按单利年化 APR 真实披露，遵守合规利率红线；平台不留存原始征信报告。");
+        res.put("complianceNote", "按单利年化 APR 真实披露，遵守合规利率红线；平台不留存原始征信报告");
         return res;
     }
 

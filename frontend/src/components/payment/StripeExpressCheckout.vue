@@ -1,12 +1,12 @@
 <template>
   <!--
-    Stripe Express Checkout（Apple Pay / Google Pay / Link 原生钱包按钮）。
+    Stripe Express Checkout（Apple Pay / Google Pay / Link 原生钱包按钮）
 
     渲染时机：只有 Stripe 在**当前设备与浏览器**上确实支持钱包时，才会把按钮渲染进
-    这个容器；不支持的设备容器保持为空（高度为 0），不会留下空白块或假按钮。
+    这个容器；不支持的设备容器保持为空（高度为 0），不会留下空白块或假按钮
 
     安全边界：钱包认证在 Stripe 的跨域 iframe 内完成，卡号不经过本页面，
-    平台只拿到 PaymentIntent 的最终状态（PCI-DSS SAQ-A）。
+    平台只拿到 PaymentIntent 的最终状态（PCI-DSS SAQ-A）
   -->
   <div class="stripe-express-wrapper" :class="{ 'is-hidden': !supported }">
     <div class="stripe-express-head">
@@ -30,7 +30,7 @@
     <p v-if="loadError" class="stripe-express-msg stripe-express-msg--error" role="alert">{{ loadError }}</p>
     <p v-else-if="!supported" class="stripe-express-msg">{{ unsupportedHint }}</p>
     <p v-else class="stripe-express-msg stripe-express-msg--ok">
-      钱包认证在 Stripe 加密环境内完成，平台不接触卡号与生物识别数据。
+      钱包认证在 Stripe 加密环境内完成，平台不接触卡号与生物识别数据
     </p>
   </div>
 </template>
@@ -41,12 +41,12 @@ import { ShieldCheck, Smartphone } from 'lucide-vue-next'
 import { getStripeElements } from '../../utils/stripeLoader'
 
 /**
- * Apple Pay / Google Pay 原生钱包按钮（基于 Stripe Express Checkout Element）。
+ * Apple Pay / Google Pay 原生钱包按钮（基于 Stripe Express Checkout Element）
  *
  * <p>为什么用 ExpressCheckoutElement 而不是自己画按钮：
  * 钱包按钮的品牌规范、可用性检测、生物识别弹窗全部由 Stripe 托管；
  * 自己画按钮无法触发 Apple Pay 的原生支付表（Safari 要求按钮由 Apple 校验的
- * 脚本渲染），也无法拿到 Google Pay 的 token。
+ * 脚本渲染），也无法拿到 Google Pay 的 token
  */
 const props = defineProps({
   /** 后端 /payment/create 返回的 payInfo.publishableKey */
@@ -75,8 +75,8 @@ const title = computed(() => (isApple.value ? 'Apple Pay 极速支付' : 'Google
 const ariaLabel = computed(() => `${title.value}：由 Stripe 安全托管`)
 const unsupportedHint = computed(() =>
   isApple.value
-    ? 'Apple Pay 当前不可用：需 Safari / iOS / macOS 且已添加卡片，且站点域名已在 Stripe 完成 Apple Pay 域名验证（本地 127.0.0.1 无法验证）。请改用银行卡支付。'
-    : 'Google Pay 当前不可用：需 Chrome 且已登录 Google 账号，且已在 Stripe 后台开启 Google Pay。请改用银行卡支付。'
+    ? 'Apple Pay 当前不可用：需 Safari / iOS / macOS 且已添加卡片，且站点域名已在 Stripe 完成 Apple Pay 域名验证（本地 127.0.0.1 无法验证）请改用银行卡支付'
+    : 'Google Pay 当前不可用：需 Chrome 且已登录 Google 账号，且已在 Stripe 后台开启 Google Pay请改用银行卡支付'
 )
 
 /** 钱包方式与 Stripe 的 paymentMethodType 对应关系 */
@@ -99,10 +99,10 @@ function destroyExpress() {
 }
 
 /**
- * 挂载 Express Checkout 元素（幂等）。
+ * 挂载 Express Checkout 元素（幂等）
  *
  * <p>必须等 clientSecret 就绪才挂：金额/币种来自 PaymentIntent，
- * 没有它 Stripe 无法在钱包弹窗里展示正确的应付金额。
+ * 没有它 Stripe 无法在钱包弹窗里展示正确的应付金额
  */
 function ensureExpressElement() {
   if (expressElement) return Promise.resolve(expressElement)

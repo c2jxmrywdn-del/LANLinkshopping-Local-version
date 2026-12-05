@@ -104,7 +104,7 @@ const props = defineProps({
   height: { type: Number, default: 360 }
 })
 
-// 以容器实际像素宽度作为 SVG 坐标系宽度：图内文字/蜡烛不会在窄屏被等比压扁。
+// 以容器实际像素宽度作为 SVG 坐标系宽度：图内文字/蜡烛不会在窄屏被等比压扁
 const W = ref(900)
 const H = computed(() => props.height)
 const pad = { l: 52, r: 66, t: 14, b: 20 }
@@ -215,7 +215,7 @@ const xTicks = computed(() => {
   const out = []
   for (let i = 0; i < n; i += step) out.push(i)
   if (out[out.length - 1] !== n - 1) {
-    // 末尾两天挨得太近会导致日期标签重叠：用最后一天替换掉倒数第二个刻度。
+    // 末尾两天挨得太近会导致日期标签重叠：用最后一天替换掉倒数第二个刻度
     if (n - 1 - out[out.length - 1] < Math.max(2, step / 2)) out[out.length - 1] = n - 1
     else out.push(n - 1)
   }

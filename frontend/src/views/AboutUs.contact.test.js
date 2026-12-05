@@ -2,11 +2,11 @@ import { describe, it, expect } from 'vitest'
 import aboutSource from './AboutUs.vue?raw'
 
 /**
- * 联系我们卡片 · WhatsApp 动作按钮排版契约。
+ * 联系我们卡片 · WhatsApp 动作按钮排版契约
  *
  * <p>回归缺陷：两个按钮用 `flex: 1 1 auto`，会按内容宽度分配空间——
  * 「直接打开 WhatsApp」文案更长，按钮被撑宽，「显示二维码」变窄，
- * 文字在各自按钮里看起来偏左（实际是按钮不等宽 + 未显式居中）。
+ * 文字在各自按钮里看起来偏左（实际是按钮不等宽 + 未显式居中）
  */
 describe('AboutUs 联系卡片 · WhatsApp 按钮', () => {
   const src = aboutSource.replace(/\r\n/g, '\n')
@@ -28,7 +28,7 @@ describe('AboutUs 联系卡片 · WhatsApp 按钮', () => {
     return src.slice(idx, end)
   }
 
-  /** 取某选择器的【全部】规则体（同一选择器在文件里可能定义多次，后者覆盖前者）。 */
+  /** 取某选择器的【全部】规则体（同一选择器在文件里可能定义多次，后者覆盖前者） */
   function allBlocks(selector) {
     const out = []
     let from = 0

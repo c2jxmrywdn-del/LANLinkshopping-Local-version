@@ -19,7 +19,7 @@
       </div>
       <a-alert v-else-if="addrLoaded" type="info" show-icon class="addr-empty"
                message="还没有收货地址"
-               description="可前往个人中心 → 收货地址 添加，或在下方直接填写。" />
+               description="可前往个人中心 → 收货地址 添加，或在下方直接填写" />
 
       <a-form :model="form" layout="vertical" @finish="submit">
         <a-form-item label="收货人" :rules="[{ required: true }]"><a-input v-model:value="form.receiver" /></a-form-item>
@@ -42,7 +42,7 @@
               type="info"
               show-icon
               message="银行卡信息在点击「立即支付」后录入"
-              description="卡号 / 有效期 / 安全码由 Stripe Elements 在加密 iframe 内采集，平台服务器不接触原始卡数据。"
+              description="卡号 / 有效期 / 安全码由 Stripe Elements 在加密 iframe 内采集，平台服务器不接触原始卡数据"
             />
           </div>
 
@@ -52,7 +52,7 @@
               type="info"
               show-icon
               :message="`提交订单后将唤起 ${form.payType === 'apple_pay' ? 'Apple Pay' : 'Google Pay'} 原生钱包确认`"
-              description="钱包认证由 Stripe 在加密环境内托管（免密免卡号），平台不接触生物识别数据。"
+              description="钱包认证由 Stripe 在加密环境内托管（免密免卡号），平台不接触生物识别数据"
             />
           </div>
 
@@ -63,10 +63,10 @@
 
           <!-- 企业账期授信横幅 -->
           <div v-else-if="form.payType === 'term' && creditStatus !== 'ACTIVE'" class="wallet-warn mt-3">
-            当前没有生效的企业账期，可前往 <a @click="$router.push('/credit-term')">账期管理</a> 申请授信。
+            当前没有生效的企业账期，可前往 <a @click="$router.push('/credit-term')">账期管理</a> 申请授信
           </div>
           <div v-else-if="form.payType === 'term' && termUnavailable" class="wallet-warn mt-3">
-            当前账期可用额度不足，本单需 ¥{{ payableTotal }}，可前往 <a @click="$router.push('/credit-term')">账期管理</a> 查看额度。
+            当前账期可用额度不足，本单需 ¥{{ payableTotal }}，可前往 <a @click="$router.push('/credit-term')">账期管理</a> 查看额度
           </div>
           <div v-else-if="form.payType === 'term'" class="credit-checkout-banner mt-3">
             <div class="credit-banner-desc">
@@ -84,7 +84,7 @@
             </button>
           </div>
           <div v-if="form.payType === 'balance' && walletInsufficient" class="wallet-warn mt-3">
-            钱包余额不足，可在支付前前往 <a @click="$router.push('/wallet')">我的钱包</a> 充值。
+            钱包余额不足，可在支付前前往 <a @click="$router.push('/wallet')">我的钱包</a> 充值
           </div>
         </a-form-item>
         <a-form-item label="备注"><a-input v-model:value="form.remark" /></a-form-item>
@@ -171,10 +171,10 @@
           <span>{{ promoAppliedText }}</span>
           <b class="promo-amt">-¥{{ trimZero(promoDiscount) }}</b>
         </div>
-        <div class="promo-rule">促销与会员折扣取更优，不叠加；优惠券在此基础上使用。</div>
+        <div class="promo-rule">促销与会员折扣取更优，不叠加；优惠券在此基础上使用</div>
       </div>
       <!-- 入口 3（设计稿 §2）：promo-break 互斥明细区下方的订阅引导行；不拦截支付主流程、不弹窗；
-           已有 member 明细行时（promoSource==='member'）不展示；× 关闭 7 天冷却 + 会话曝光上限。
+           已有 member 明细行时（promoSource==='member'）不展示；× 关闭 7 天冷却 + 会话曝光上限
            门槛 ¥10,000 为设计稿 D5 暂定值，运营配置位待拍板；P1 接 /membership/price-preview 升级「本单立省 ¥X」 -->
       <VipPromoEntry v-if="promoLoaded && memberDiscount === 0 && Number(payableTotal) >= 10000" slot-key="checkout" variant="row">
         <router-link to="/membership">开通会员订阅，解锁等级折扣</router-link>
@@ -197,7 +197,7 @@
     </SmoothMobileDrawer>
 
     <!-- Stripe 安全支付弹窗：下单成功后创建 PaymentIntent 才拿到 clientSecret/publishableKey，
-         卡控件在此弹窗内挂载（Elements iframe），确认时调 stripe.confirmCardPayment（含 3DS）。 -->
+         卡控件在此弹窗内挂载（Elements iframe），确认时调 stripe.confirmCardPayment（含 3DS） -->
     <a-modal
       v-model:open="stripePayOpen"
       title="Stripe 安全支付"
@@ -284,8 +284,8 @@ const invoiceRequest = ref(null)
 const idempotentKey = ref('')
 
 /**
- * 微信扫码支付：用后端返回的 codeUrl 渲染二维码。
- * 只展示真实码；渠道未配置时调用方已给出提示，这里不做假码兜底。
+ * 微信扫码支付：用后端返回的 codeUrl 渲染二维码
+ * 只展示真实码；渠道未配置时调用方已给出提示，这里不做假码兜底
  */
 async function showWechatQr(codeUrl, orderNo) {
   const src = await renderQrToDataUrl(buildPayQrPayload({ codeUrl, orderNo }))
@@ -302,7 +302,7 @@ async function showWechatQr(codeUrl, orderNo) {
 // ===== Stripe 银行卡支付（Elements + PaymentIntent 真实确认链） =====
 // 链路：下单 → POST /payment/create(channel=stripe) 拿 clientSecret/publishableKey
 // → loadStripe(单例) → stripe.confirmCardPayment(clientSecret, {payment_method:{card}})
-// → 成功后才提示成功；3DS/银行拒绝/未配置均给出可行动错误，不再把"预授权已创建"当成功。
+// → 成功后才提示成功；3DS/银行拒绝/未配置均给出可行动错误，不再把"预授权已创建"当成功
 const stripePayOpen = ref(false)
 const stripePaying = ref(false)
 // 钱包渠道（Apple Pay / Google Pay）：Express Checkout 原生按钮链路状态
@@ -326,7 +326,7 @@ function onStripeCardChange(state) {
 }
 
 /**
- * 创建 PaymentIntent 后打开卡支付弹窗：只做"校验 + 打开"，不在这里扣款。
+ * 创建 PaymentIntent 后打开卡支付弹窗：只做"校验 + 打开"，不在这里扣款
  * @param {string} orderNo
  * @param {number|string} totalAmount 展示用金额（真实金额以服务端 PaymentIntent 为准）
  * @param {{clientSecret?:string, publishableKey?:string}} payInfo 后端 payInfo
@@ -416,7 +416,7 @@ function cancelStripePay() {
 /**
  * 钱包渠道（Apple Pay / Google Pay）：与 MyOrders/OrderDetail 同口径的两段式——
  * 先预下单拿 clientSecret，再在弹窗内挂 Express Checkout 原生按钮，
- * 真正扣款由用户点钱包按钮触发，结果走 onWalletSucceeded / onWalletFailed。
+ * 真正扣款由用户点钱包按钮触发，结果走 onWalletSucceeded / onWalletFailed
  */
 async function openWalletPay(orderNo, totalAmount, payInfo, channel) {
   const clientSecret = String(payInfo?.clientSecret || '').trim()
@@ -438,7 +438,7 @@ async function openWalletPay(orderNo, totalAmount, payInfo, channel) {
 
 /**
  * 与卡支付同一口径：Stripe 侧 succeeded 只是渠道确认，平台订单是否已结算
- * 仍以 webhook 为准，因此先等服务端 payStatus=1 再给成功提示。
+ * 仍以 webhook 为准，因此先等服务端 payStatus=1 再给成功提示
  */
 async function onWalletSucceeded(status) {
   try {
@@ -521,7 +521,7 @@ const settleBase = computed(() => {
 })
 const trimZero = (v) => Number(v) % 1 === 0 ? String(Number(v)) : String(v)
 const rateText = (r) => trimZero(Number(r) * 10)
-// 副标题在窄卡片里单行省略（CSS ellipsis），完整文案挂到 title 供悬停查看。
+// 副标题在窄卡片里单行省略（CSS ellipsis），完整文案挂到 title 供悬停查看
 const couponSubText = (cp) =>
   `${cp.threshold > 0 ? `满¥${trimZero(cp.threshold)}可用` : '无门槛'}${cp.indName ? ' · ' + cp.indName : ''}`
 const unableReason = (cp) => {
@@ -583,8 +583,8 @@ async function runQuote() {
   quoting.value = true
   try {
     // 与后端口径对齐：后端以「促销/会员取优后的应付」为基数再扣券
-    // （OrderService → MembershipService.redeemPoints 的 orderAmount）。
-    // 历史实现用 cart.total - 券，漏掉促销/会员折扣，导致页面抵扣与实付和后端不一致。
+    // （OrderService → MembershipService.redeemPoints 的 orderAmount）
+    // 历史实现用 cart.total - 券，漏掉促销/会员折扣，导致页面抵扣与实付和后端不一致
     const q = await quoteWithTimeout(
       membershipApi.redeemQuote(pointsInput.value, Math.max(0, settleBase.value - couponBenefit.value)),
       QUOTE_TIMEOUT
@@ -726,14 +726,14 @@ async function submit() {
     if (form.payType === 'term') {
       Modal.info({
         title: '账期订单已创建',
-        content: `订单号 ${order.orderNo}，本次占用授信 ¥${order.totalAmount}。账单已进入账期中心，请按到期日完成还款。`,
+        content: `订单号 ${order.orderNo}，本次占用授信 ¥${order.totalAmount}账单已进入账期中心，请按到期日完成还款`,
         okText: '查看账期账单',
         onOk: () => router.push('/credit-term/bills')
       })
     } else {
       Modal.confirm({
         title: '下单成功',
-        content: `订单号 ${order.orderNo}，应付 ¥${order.totalAmount}。是否立即支付？`,
+        content: `订单号 ${order.orderNo}，应付 ¥${order.totalAmount}是否立即支付？`,
         okText: '立即支付', cancelText: '稍后支付',
         onOk: async () => {
           try {
@@ -745,7 +745,7 @@ async function submit() {
             } else if (form.payType === 'apple_pay' || form.payType === 'google_pay') {
               /*
                * 钱包渠道：与 MyOrders/OrderDetail 同款 Express Checkout 链路——
-               * 预下单拿 clientSecret 后弹窗挂原生钱包按钮，不复用卡号确认弹窗。
+               * 预下单拿 clientSecret 后弹窗挂原生钱包按钮，不复用卡号确认弹窗
                */
               const vo = await paymentApi.create(order.orderNo, 'stripe')
               if (vo?.mock) {
@@ -853,7 +853,7 @@ async function submit() {
 .coupon-head { display: flex; justify-content: space-between; align-items: center;
                gap: 8px 12px; margin-bottom: 10px; }
 /* 项目没有 Tailwind：图标原来挂 inline-block/mr-1.5/align-middle 全是无效类，
-   文字紧贴图标。改用 flex 基线对齐 + gap 显式控距。 */
+   文字紧贴图标改用 flex 基线对齐 + gap 显式控距 */
 .coupon-title { display: inline-flex; align-items: center; gap: 6px;
                 font-weight: 600; font-size: 13px; line-height: 1.4;
                 color: var(--ll-ink, #0f172a); white-space: nowrap; }
@@ -878,8 +878,8 @@ async function submit() {
 .opt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .opt-name { font-size: 13px; font-weight: 500; color: var(--ll-ink, #0f172a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt-stag { margin-right: 6px; font-size: 10px; line-height: 16px; padding: 0 5px; border-radius: 4px; }
-/* 副标题原来会换行成两行，把右侧状态挤到边缘。这里单行省略，
-   完整文案仍可通过 title 属性查看（模板已补）。 */
+/* 副标题原来会换行成两行，把右侧状态挤到边缘这里单行省略，
+   完整文案仍可通过 title 属性查看（模板已补） */
 .opt-sub { font-size: 11.5px; line-height: 1.5; color: var(--ll-muted, #64748b);
            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt-side { flex-shrink: 0; margin-left: 4px; text-align: right; }
@@ -902,12 +902,12 @@ async function submit() {
 .wallet-tip { font-size: 12px; color: var(--ll-muted, #64748b); }
 .wallet-warn { margin-top: 12px; font-size: 12px; color: #b45309; }
 .wallet-warn a { color: var(--ll-primary, #1e6eb8); cursor: pointer; }
-/* 支付方式网格下方按渠道展开的说明/表单容器。
+/* 支付方式网格下方按渠道展开的说明/表单容器
  *
  * 项目没有 Tailwind，模板里那串 `mt-3` 是无效类，历史上完全靠
  * Ant Design 表单项自身的行距撑着，导致「对公转账」选中后
- * 收款账户卡片直接贴在支付方式网格下面。这里给容器补真实上边距，
- * 模板里的 mt-3 保留不动（无害），间距由本规则统一负责。
+ * 收款账户卡片直接贴在支付方式网格下面这里给容器补真实上边距，
+ * 模板里的 mt-3 保留不动（无害），间距由本规则统一负责
  */
 .stripe-embed-box,
 .corporate-embed-box {

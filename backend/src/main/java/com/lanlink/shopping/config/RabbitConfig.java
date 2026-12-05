@@ -85,7 +85,7 @@ public class RabbitConfig {
         if (!StringUtils.hasText(user) || !StringUtils.hasText(password)) {
             throw new IllegalStateException(
                     "RabbitMQ 凭据缺失（RABBITMQ_USER/RABBITMQ_PASSWORD 为空）而 app.mq.order-flow=mq，"
-                            + "拒绝启动。请在 .env 配置凭据，或设 LANLINK_MQ_ORDER_FLOW=event 回退 Spring 事件通道。");
+                            + "拒绝启动请在 .env 配置凭据，或设 LANLINK_MQ_ORDER_FLOW=event 回退 Spring 事件通道");
         }
     }
 

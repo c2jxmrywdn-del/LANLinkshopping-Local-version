@@ -34,16 +34,16 @@ class AiModelRouterTest {
 
     @Test
     void longContextRoutesToTextModel() {
-        String longQuestion = "很长的采购需求描述。".repeat(130);
+        String longQuestion = "很长的采购需求描述".repeat(130);
         assertEquals(AiModelRouter.TEXT, router.decideTarget(longQuestion, "", AiModelRouter.AUTO));
-        String longContext = "检索到的长资料。".repeat(180);
+        String longContext = "检索到的长资料".repeat(180);
         assertEquals(AiModelRouter.TEXT, router.decideTarget("短问题", longContext, AiModelRouter.AUTO));
     }
 
     @Test
     void visionIntentRoutesToVl() {
         // 含视觉意图词才走 VL（多模态），长上下文也不影响
-        String visual = "请看这张图纸并识别其中的零件规格。" + "补充说明。".repeat(120);
+        String visual = "请看这张图纸并识别其中的零件规格" + "补充说明".repeat(120);
         assertEquals(AiModelRouter.VL, router.decideTarget(visual, "", AiModelRouter.AUTO));
         assertEquals(AiModelRouter.VL, router.decideTarget("帮我识别图片里的商品", "", AiModelRouter.AUTO));
     }
@@ -51,7 +51,7 @@ class AiModelRouterTest {
     @Test
     void explicitHintOverridesAuto() {
         assertEquals(AiModelRouter.TEXT, router.decideTarget("短问题", "", AiModelRouter.TEXT));
-        assertEquals(AiModelRouter.VL, router.decideTarget("很长的内容。".repeat(300), "", AiModelRouter.VL));
+        assertEquals(AiModelRouter.VL, router.decideTarget("很长的内容".repeat(300), "", AiModelRouter.VL));
         assertEquals(AiModelRouter.VL, router.decideTarget("企业账期怎么申请？", "", AiModelRouter.VL));
         assertEquals(AiModelRouter.TEXT, router.decideTarget("看图并识别图纸", "", AiModelRouter.TEXT));
     }

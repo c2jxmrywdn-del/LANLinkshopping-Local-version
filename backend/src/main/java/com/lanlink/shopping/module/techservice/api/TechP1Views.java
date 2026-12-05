@@ -104,7 +104,7 @@ public final class TechP1Views {
 
     public static final String OPEN_LICENSE_NOTE =
             "平台只做信息公示、材料模板与流程陪跑；开放许可备案由具备资质的知识产权服务机构代办，"
-                    + "平台不出具备案证明，也不承诺许可成交结果。";
+                    + "平台不出具备案证明，也不承诺许可成交结果";
 
     public static <E, V> Map<String, Object> page(Page<E> page, Function<E, V> mapper) {
         Map<String, Object> out = new LinkedHashMap<>();

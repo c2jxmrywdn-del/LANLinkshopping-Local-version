@@ -209,7 +209,7 @@ public class VerifyCodeService {
                 throw new BusinessException("Agent Loadout 邮件通道尚未配置");
             }
             String text = "LANLink 商城\n\n您的邮箱验证码为：" + code
-                    + "\n验证码 5 分钟内有效，请勿泄露给他人。若非本人操作，请忽略此邮件。";
+                    + "\n验证码 5 分钟内有效，请勿泄露给他人若非本人操作，请忽略此邮件";
             agentLoadoutMcpClient.sendMessage(to, MAIL_SUBJECT, text, buildHtmlBody(code), java.util.UUID.randomUUID().toString());
             log.info("验证码邮件发送成功，provider=agent-loadout");
             return true;
@@ -337,8 +337,8 @@ public class VerifyCodeService {
                 + "<p style=\"color:#333;font-size:14px\">您的邮箱验证码为：</p>"
                 + "<p style=\"font-size:32px;font-weight:700;letter-spacing:6px;color:#1e6eb8;margin:8px 0 20px\">"
                 + code + "</p>"
-                + "<p style=\"color:#666;font-size:13px\">验证码 5 分钟内有效，请勿泄露给他人。"
-                + "若非本人操作，请忽略此邮件。</p>"
+                + "<p style=\"color:#666;font-size:13px\">验证码 5 分钟内有效，请勿泄露给他人"
+                + "若非本人操作，请忽略此邮件</p>"
                 + "</div>";
     }
 

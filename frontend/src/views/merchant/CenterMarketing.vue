@@ -3,7 +3,7 @@
     <div class="mk-head">
       <div>
         <h2>营销活动</h2>
-        <p>报名平台大促、自建店铺促销，冲刺销售目标赢取积分激励。</p>
+        <p>报名平台大促、自建店铺促销，冲刺销售目标赢取积分激励</p>
       </div>
       <a-button @click="$router.push('/activity')">查看用户端活动</a-button>
     </div>

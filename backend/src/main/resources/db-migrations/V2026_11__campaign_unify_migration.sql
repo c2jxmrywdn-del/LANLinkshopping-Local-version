@@ -2,8 +2,8 @@
 -- 营销中台统一 · 存量数据迁移脚本（B3 高风险变更）
 -- ----------------------------------------------------------------------------
 -- 背景：原 t_activity（注册/消费有礼）与 t_promotion（满减/折扣）已统一并入
---       t_campaign；原 t_activity_participant 改名为 t_campaign_participant。
---       全新库由 schema.sql 直接建新表，本脚本只用于「旧库升级」。
+--       t_campaign；原 t_activity_participant 改名为 t_campaign_participant
+--       全新库由 schema.sql 直接建新表，本脚本只用于「旧库升级」
 --
 -- 映射口径：
 --   t_activity.type register/purchase → t_campaign.type 同名
@@ -16,8 +16,8 @@
 -- 执行方式（容器）：
 --   docker exec -i shopping-mysql-1 mysql --default-character-set=utf8mb4 \
 --     -uroot -p"$MYSQL_ROOT_PASSWORD" lanlink_shopping < 本文件
--- 执行时机：务必在 schema.sql 建好 t_campaign / t_campaign_participant 之后。
--- 幂等性：通过 t_data_migration 标记 + NOT EXISTS 去重，可重复执行。
+-- 执行时机：务必在 schema.sql 建好 t_campaign / t_campaign_participant 之后
+-- 幂等性：通过 t_data_migration 标记 + NOT EXISTS 去重，可重复执行
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS t_data_migration (
@@ -100,7 +100,7 @@ BEGIN
     END IF;
 
     -- 3) 参与记录：旧表直接改名（列 activity_id → campaign_id），保留原唯一键；
-    --    若新表已存在（例如 schema.sql 已建），则补录缺失行后归档旧表。
+    --    若新表已存在（例如 schema.sql 已建），则补录缺失行后归档旧表
     IF v_has_old_participant > 0 THEN
       IF v_has_new_participant = 0 THEN
         RENAME TABLE t_activity_participant TO t_campaign_participant;

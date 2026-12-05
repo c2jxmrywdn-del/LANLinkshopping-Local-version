@@ -111,7 +111,7 @@ public class TechHostingService {
 
         eventPublisher.publishEvent(new TechSideEffectEvent(userId, "托管申请已提交",
                 "「" + hosting.getTargetName() + "」托管申请已受理，陪跑项目 " + project.getProjectNo()
-                        + " 已创建。平台将先完成权属与材料核查，再与您确认运营计划。", hosting.getHostingNo()));
+                        + " 已创建平台将先完成权属与材料核查，再与您确认运营计划", hosting.getHostingNo()));
         return hosting;
     }
 

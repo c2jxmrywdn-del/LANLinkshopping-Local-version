@@ -165,6 +165,12 @@ public class ExternalInfoFetchService {
     private final boolean productGateEnabled;
     /** 时效窗（天）：只入库最近 N 天的资讯，0 表示不限制（AI_EXTERNAL_MAX_AGE_DAYS，默认 7） */
     private final int maxAgeDays;
+    /**
+     * 品类定向抓取开关（AI_EXTERNAL_CATEGORY_SEARCH，默认开启）。
+     *
+     * <p>权威财经 RSS 覆盖宏观/金融，不含本站细分品类行情；关闭后只跑配置的 RSS 源。
+     */
+    private final boolean categorySearchEnabled;
     private final ProductMapper productMapper;
     private final IndustryMapper industryMapper;
     private final CategoryMapper categoryMapper;
@@ -222,9 +228,11 @@ public class ExternalInfoFetchService {
                                     @Value("${AI_EXTERNAL_LIMIT:30}") int limit,
                                     @Value("${AI_EXTERNAL_LLM_SUMMARY:true}") boolean llmSummaryEnabled,
                                     @Value("${AI_EXTERNAL_RELEVANCE_FILTER:true}") boolean relevanceFilter,
-                                    @Value("${AI_EXTERNAL_MAX_AGE_DAYS:7}") int maxAgeDays) {
+                                    @Value("${AI_EXTERNAL_MAX_AGE_DAYS:7}") int maxAgeDays,
+                                    @Value("${AI_EXTERNAL_CATEGORY_SEARCH:true}") boolean categorySearchEnabled) {
         this(newsService, ingestService, embeddingService, productMapper, industryMapper, categoryMapper,
-                enabled, feedConfig, limit, llmSummaryEnabled, relevanceFilter, maxAgeDays, true);
+                enabled, feedConfig, limit, llmSummaryEnabled, relevanceFilter, maxAgeDays, true,
+                categorySearchEnabled);
     }
 
     /** 单测入口：不接商品库时词表为空，不额外拦截（既有用例保持可跑）。 */
@@ -239,7 +247,7 @@ public class ExternalInfoFetchService {
         this(newsService, ingestService, embeddingService, null, null, null,
                 // maxAgeDays=0：单测只验证解析/去重/入库分支，不引入随日历漂移的时效窗；
                 // 时效窗本身由 isFresh 的独立用例覆盖。
-                enabled, feedConfig, limit, llmSummaryEnabled, relevanceFilter, 0, false);
+                enabled, feedConfig, limit, llmSummaryEnabled, relevanceFilter, 0, false, false);
     }
 
     private ExternalInfoFetchService(MarketNewsService newsService,
@@ -254,7 +262,8 @@ public class ExternalInfoFetchService {
                                      boolean llmSummaryEnabled,
                                      boolean relevanceFilter,
                                      int maxAgeDays,
-                                     boolean springManaged) {
+                                     boolean springManaged,
+                                     boolean categorySearchEnabled) {
         this.newsService = newsService;
         this.ingestService = ingestService;
         this.embeddingService = embeddingService;
@@ -268,6 +277,7 @@ public class ExternalInfoFetchService {
         this.relevanceFilter = relevanceFilter;
         this.productGateEnabled = springManaged;
         this.maxAgeDays = maxAgeDays;
+        this.categorySearchEnabled = categorySearchEnabled;
         this.http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -359,6 +369,19 @@ public class ExternalInfoFetchService {
                 skipped += (Integer) stored.get("skipped");
                 filtered += (Integer) stored.get("filtered");
             }
+            // 品类定向抓取：权威财经 RSS（新华网/人民网/BBC/FT/CNBC）覆盖宏观与金融，
+            // 几乎不含「螺纹钢/涤纶长丝/碳酸钠」这类本站细分品类行情，实测单轮 inserted=0。
+            // 这里按在售商品的短品类词走 Bing 新闻搜索定向补充，同样过全部闸门后入库。
+            if (categorySearchEnabled) {
+                List<Map<String, String>> byCategory = fetchByCatalogCategories(effectiveMax);
+                if (!byCategory.isEmpty()) {
+                    fetched += byCategory.size();
+                    Map<String, Object> stored = storeParsedItems(byCategory, effectiveMax, items, denoiseBudget);
+                    inserted += (Integer) stored.get("inserted");
+                    skipped += (Integer) stored.get("skipped");
+                    filtered += (Integer) stored.get("filtered");
+                }
+            }
             if (inserted > 0) {
                 try {
                     ingested = ingestService.ingestNews();
@@ -416,14 +439,32 @@ public class ExternalInfoFetchService {
      * 从既有 RSS 源取候选 URL → 调网关 /v1/news/extract:batch（≤5 条/批）→
      * 按 verdict/flags.stored 决定入库。
      *
-     * <p>入库放行矩阵（与网关 outputSchema 的 flags.stored 单一口径）：
+     * <p>入库放行矩阵（与网关 outputSchema 的 flags.stored 单一口径，再叠加写入侧闸门）：
      * <ul>
      *   <li>verdict∈{unique, unavailable} 且 flags.stored=true → existsByTitle 精确快查
      *       （拦同题重发；变体标题拦不住为已知缺口，Redis 恢复后由窗内比对覆盖）
-     *       → toMarketNews（填 originUrl/fingerprint）→ saveExternal → ingestNews → gatewayProcessed++；</li>
+     *       → 业务相关性闸门（{@link #isBusinessRelevant}，受 relevanceFilter 开关控制）
+     *       → 商品闸门（{@link #passesProductGate}，与旧 RSS 路径 {@link #storeParsedItems} 同口径）
+     *       → 本地 7B 降噪（{@link #generateLlmSummary} + {@link #isModelDrop}，受 llmSummaryEnabled 控制）
+     *       → toMarketNews（填 originUrl/fingerprint/真实 category·importance·tags）
+     *       → saveExternal → ingestNews → gatewayProcessed++；</li>
      *   <li>verdict=needs_review → 不落库（审计由网关 LPUSH newsp:review 完成），gatewayReview++；</li>
      *   <li>verdict=exact_duplicate/near_duplicate → 不落库，gatewayDropped++；</li>
      *   <li>网关连接失败/5xx/超时 → gatewayFailed++，FALLBACK=true 时回退 fetchNow 既有 RSS 直抓。</li>
+     * </ul>
+     *
+     * <p>历史缺陷（已修复）：本方法原先只做 existsByTitle 快查就落库，<b>完全没有</b>业务相关性、
+     * 商品闸门与模型降噪。网关侧只负责抓取/判重/正文抽取（见 ai-gateway/app/news/structured_extract.py），
+     * 没有任何商品语义判断；一旦打开 {@code AI_NEWS_PIPELINE_ENABLED}，IT之家/36氪 的消费电子软文
+     * 与股市快讯会经 stored=true 直接入库，污染 t_market_news 与五维因子证据。
+     * 现在三条闸门与旧 RSS 路径完全同口径。
+     *
+     * <p>统计口径（三者互斥、不重复计数）：
+     * <ul>
+     *   <li>{@code gatewayProcessed} = 真正 saveExternal 成功入库的条数（= inserted）；</li>
+     *   <li>{@code gatewayReview} = 网关 verdict=needs_review 的条数；</li>
+     *   <li>{@code gatewayDropped} = 其余所有未入库条数：网关判重拒绝 + 任一写入侧闸门拒绝
+     *       + existsByTitle 命中 + saveExternal 唯一键冲突。</li>
      * </ul>
      *
      * <p>与 {@link #fetchNow(int)} 共用 {@code running} 互斥（同轮不会双跑）。
@@ -446,6 +487,10 @@ public class ExternalInfoFetchService {
         String error = null;
         List<Map<String, Object>> items = new ArrayList<>();
         try {
+            // LLM 降噪预算按【整轮】共享，语义与 fetchNow 一致：只有真正调用成功才扣减，
+            // 避免网关批次失败吃掉配额；预算耗尽时放行但记日志（可审计）。
+            java.util.concurrent.atomic.AtomicInteger denoiseBudget =
+                    new java.util.concurrent.atomic.AtomicInteger(LLM_SUMMARY_MAX_PER_RUN);
             List<String> candidates = collectPipelineCandidates(Math.min(maxPerRun, 30));
             for (int from = 0; from < candidates.size(); from += GATEWAY_BATCH_SIZE) {
                 List<String> batch = candidates.subList(from, Math.min(from + GATEWAY_BATCH_SIZE, candidates.size()));
@@ -470,8 +515,11 @@ public class ExternalInfoFetchService {
                         else gatewayDropped++;
                         continue;
                     }
-                    if (persistGatewayArticle(item)) {
+                    // 闸门拒绝与入库成功都在这里计数，persistGatewayArticle 内部不再写统计字段，
+                    // 避免「入库成功」被重复计入 processed。
+                    if (persistGatewayArticle(item, denoiseBudget)) {
                         inserted++;
+                        gatewayProcessed++;
                         if (items.size() < MAX_ITEMS_KEPT) {
                             items.add(toGatewayView(item));
                         }
@@ -580,35 +628,81 @@ public class ExternalInfoFetchService {
     }
 
     /**
-     * 放行集条目落库：existsByTitle 快查 → toMarketNews → saveExternal。
-     * saveExternal 返回 false（uk_news_title/uk_news_fingerprint 冲突）计 dropped，不重复入库。
+     * 放行集条目落库：existsByTitle 快查 → 业务相关性闸门 → 商品闸门 → 本地 7B 降噪
+     * → toMarketNews → saveExternal。
+     *
+     * <p>闸门口径与旧 RSS 路径 {@link #storeParsedItems} 完全一致（同一套
+     * {@code relevanceFilter} 开关、{@link #passesProductGate}、{@link #isModelDrop}），
+     * 避免「网关路径放行一套、RSS 路径过滤另一套」。
+     *
+     * <p>历史缺陷：本方法原先只有 existsByTitle 一道检查，网关判 stored=true 的条目
+     * （含 IT之家/36氪 的消费电子软文与股市快讯）会直接入库。
+     *
+     * @param item           网关 /v1/news/extract 的 data 节点
+     * @param denoiseBudget  本轮 LLM 降噪剩余预算（只有真正调用成功才扣减；耗尽时放行并记日志）
+     * @return true=已入库；false=被任一闸门拒绝或唯一键冲突（由调用方计 gatewayDropped）
      */
-    boolean persistGatewayArticle(JsonNode item) {
+    boolean persistGatewayArticle(JsonNode item,
+                                  java.util.concurrent.atomic.AtomicInteger denoiseBudget) {
         JsonNode article = item.path("article");
         String title = clip(article.path("headline").asText(""), MAX_TITLE);
         if (title.isBlank()) return false;
+        String summary = gatewaySummary(article);
+
+        // ---- 闸门 1：业务相关性（AI_EXTERNAL_RELEVANCE_FILTER）----
+        // 娱乐/消费电子/数码评测/会员促销一律不入库，哪怕网关判 unique + stored=true。
+        if (relevanceFilter && !isBusinessRelevant(title, summary)) {
+            log.debug("[external-fetch] gateway relevance filtered {}",
+                    hasBlockSignal(title + " " + summary) ? "block" : "no-business");
+            return false;
+        }
+
+        // ---- 闸门 2：必须能影响到当前在售商品（与旧路径同口径，含词表空时的折中）----
+        if (!passesProductGate(title, summary)) {
+            log.debug("[external-fetch] gateway catalog filtered {}", title);
+            return false;
+        }
+
+        // ---- existsByTitle 精确快查（拦同题重发）----
         if (newsService.existsByTitle(title)) {
             return false;
         }
+
+        // ---- 闸门 3：本地 7B 降噪（AI_EXTERNAL_LLM_SUMMARY）----
+        // 返回 DROP 表示模型判定与在售商品无关/软文 → 不入库；null 表示模型失败 → 保留原摘要继续。
+        if (llmSummaryEnabled && denoiseBudget != null) {
+            if (denoiseBudget.get() <= 0) {
+                log.debug("[external-fetch] gateway denoise budget exhausted, pass through: {}", title);
+            } else {
+                String enhanced = generateLlmSummary(title, summary);
+                if (enhanced != null) denoiseBudget.decrementAndGet();
+                if (isModelDrop(enhanced)) {
+                    log.debug("[external-fetch] gateway llm denoise dropped {}", title);
+                    return false;
+                }
+            }
+        }
+
         MarketNews news = toMarketNews(article, item);
         if (news == null) return false;
         if (newsService.saveExternal(news)) {
-            gatewayProcessed++;
             return true;
         }
         return false;
     }
 
-    /** 网关 article → MarketNews 实体（headline→title、excerpt/body 前 1000 字→summary、
-     *  publishedAt→published_at、article.url→url、originUrl→origin_url、fingerprint.bodySha256→fingerprint）。 */
+    /**
+     * 网关 article → MarketNews 实体（headline→title、excerpt/body 前 1000 字→summary、
+     *  publishedAt→published_at、article.url→url、originUrl→origin_url、fingerprint.bodySha256→fingerprint）。
+     *
+     * <p>category/importance/tags 与旧 RSS 路径同源（{@link #classify} / {@link #importanceOf} /
+     * {@link #tagsOf}），不再硬编码 {@code "market"} / {@code 1} / 空标签。
+     * 历史缺陷：恒为 market 且 importance 恒 1，导致价格情报台「头条」徽标永不出现、
+     * 首页按分类标签（价格/供给/政策）取数时全部落到 market 兜底。
+     */
     MarketNews toMarketNews(JsonNode article, JsonNode item) {
         String title = clip(article.path("headline").asText(""), MAX_TITLE);
-        String summary = clip(article.path("excerpt").asText(""),
-                article.path("excerpt").asText("").isBlank()
-                        ? 0 : MAX_SUMMARY);
-        if (summary.isBlank()) {
-            summary = clip(article.path("body").asText(""), MAX_SUMMARY);
-        }
+        String summary = gatewaySummary(article);
         String publishedIso = article.path("publishedAt").asText("");
         LocalDateTime publishedAt = parseIsoDate(publishedIso);
         if (publishedAt == null) {
@@ -617,16 +711,52 @@ public class ExternalInfoFetchService {
         MarketNews news = new MarketNews();
         news.setTitle(title);
         news.setSummary(summary);
-        news.setCategory("market");
+        // 真实分类：price/supply/policy/international/demand/tech，默认 market。
+        // 入库前已由 isBusinessRelevant + 商品闸门拦掉非业务稿，读取侧不再承担过滤职责。
+        news.setCategory(clip(classify(title, summary), 24));
+        news.setImportance(importanceOf(title));
+        news.setTags(tagsOf(title, summary));
         String source = clip(item.path("source").path("originSite").asText(DEFAULT_SOURCE), MAX_SOURCE);
         news.setSource(source.isBlank() ? DEFAULT_SOURCE : source);
         news.setUrl(clip(article.path("url").asText(""), 500));
         news.setOriginUrl(clip(article.path("originUrl").asText(""), 500));
         news.setFingerprint(clip(item.path("fingerprint").path("bodySha256").asText(""), 64));
-        news.setImportance(1);
         news.setPublishedAt(publishedAt);
         news.setCreatedAt(LocalDateTime.now());
         return news;
+    }
+
+    /** 网关 article 的摘要：excerpt 优先，空则回退 body 前 1000 字（excerpt 与 body 同为空时返回空串）。 */
+    private static String gatewaySummary(JsonNode article) {
+        String excerpt = article.path("excerpt").asText("");
+        if (!excerpt.isBlank()) return clip(excerpt, MAX_SUMMARY);
+        return clip(article.path("body").asText(""), MAX_SUMMARY);
+    }
+
+    /**
+     * 商品闸门（写入侧唯一实现，旧 RSS 路径与网关路径共用）。
+     *
+     * <p>三条分支与 {@link #storeParsedItems} 逐字对齐：
+     * <ol>
+     *   <li>未装配商品库（单测/无 Spring）→ 不拦截（无法判断相关性）；</li>
+     *   <li>词表为空（查询失败/全新库）→ 只保留强业务信号条目，并告警等人工核对，
+     *       既不静默放行（消费类资讯会上架）也不静默丢弃（全新库一条都进不来）；</li>
+     *   <li>词表非空 → {@link #affectsCatalog} 判定必须命中具体在售品类。</li>
+     * </ol>
+     *
+     * @return true=放行；false=拒绝
+     */
+    private boolean passesProductGate(String title, String summary) {
+        if (!productGateEnabled) return true;
+        List<String> catalog = currentCatalog();
+        if (catalog.isEmpty()) {
+            if (!hasBusinessSignal(title + " " + summary)) {
+                return false;
+            }
+            log.warn("[external-fetch] catalog empty, keeping business-signal item only: {}", title);
+            return true;
+        }
+        return affectsCatalog(title, summary, catalog);
     }
 
     /** ISO8601（含时区）→ LocalDateTime（按系统时区；解析失败返回 null）。 */
@@ -644,11 +774,15 @@ public class ExternalInfoFetchService {
     }
 
     private Map<String, Object> toGatewayView(JsonNode item) {
+        JsonNode article = item.path("article");
+        String title = article.path("headline").asText("");
+        String summary = gatewaySummary(article);
         Map<String, Object> view = new LinkedHashMap<>();
-        view.put("title", item.path("article").path("headline").asText(""));
+        view.put("title", title);
         view.put("source", item.path("source").path("originSite").asText(""));
-        view.put("category", "market");
-        view.put("url", item.path("article").path("url").asText(""));
+        // 与 toMarketNews 落库值同源，避免管理端 items 视图显示 market 而库里是 price
+        view.put("category", clip(classify(title, summary), 24));
+        view.put("url", article.path("url").asText(""));
         return view;
     }
 
@@ -701,6 +835,145 @@ public class ExternalInfoFetchService {
         }
         return out;
     }
+
+    /**
+     * 品类定向抓取：按在售商品的短品类词走 Bing 新闻搜索，补足权威财经 RSS 覆盖不到的行业行情。
+     *
+     * <p>实测背景：AI_EXTERNAL_FEEDS 换成新华网/人民网/BBC/FT/CNBC 后，单轮抓取 524 条、
+     * 入库 0 条——这些源讲宏观与金融，几乎不出现「螺纹钢/涤纶长丝/碳酸钠」这类本站细分品类。
+     * 而 Bing 新闻搜索按品类词能稳定返回真实行情稿（实测「螺纹钢 价格」12 条、
+     * 「涤纶长丝」12 条、「电解铝 价格」12 条）。
+     *
+     * <p>抓回的条目与 RSS 条目走完全相同的闸门（时效、业务相关性、商品相关性、标题去重、
+     * 模型降噪），不存在绕过。
+     *
+     * @param max 本阶段最多产出的候选条数
+     */
+    List<Map<String, String>> fetchByCatalogCategories(int max) {
+        List<String> queries = categoryQueries();
+        if (queries.isEmpty()) return List.of();
+        List<Map<String, String>> out = new ArrayList<>();
+        java.util.Set<String> seenTitles = new java.util.LinkedHashSet<>();
+        for (String query : queries) {
+            if (out.size() >= max) break;
+            String url = "https://www.bing.com/news/search?format=rss&qft=interval%3d%227%22&q="
+                    + java.net.URLEncoder.encode(query, StandardCharsets.UTF_8);
+            List<Map<String, String>> parsed;
+            try {
+                parsed = fetchFeed(url);
+            } catch (Exception e) {
+                log.debug("[external-fetch] category search '{}' failed: {}", query, e.getMessage());
+                continue;
+            }
+            for (Map<String, String> row : parsed) {
+                if (out.size() >= max) break;
+                String title = row == null ? null : row.get("title");
+                if (title == null || title.isBlank()) continue;
+                String norm = normalizeTitle(title);
+                if (norm.isEmpty() || !seenTitles.add(norm)) continue;
+                // Bing 新闻 RSS 的 link 是 bing.com 跳转页，作为原文链接会误导溯源；
+                // 保留在 url 字段由 NewsSourceCatalog 归一化，origin 由前端跳转时再解析。
+                out.add(row);
+            }
+        }
+        log.info("[external-fetch] category search: queries={} candidates={}", queries.size(), out.size());
+        return out;
+    }
+
+    /**
+     * 品类查询词：从在售商品词表里挑「2~4 字的纯中文品类词」，每轮最多 6 个（控制请求量）。
+     *
+     * <p>只取短词（≥2 且 ≤4 字）——「一体化污水处理设备」这种全称在新闻标题里不会出现，
+     * 而「水泥」「涤纶」「螺纹钢」才是行情稿的常用写法。
+     */
+    List<String> categoryQueries() {
+        return pickCategoryQueries(currentCatalog(), CATEGORY_QUERY_LIMIT);
+    }
+
+    /**
+     * 纯函数：从商品词表里挑「2~4 字纯中文品类词」作为搜索词（可单测）。
+     *
+     * <p>按「每个词所属行业」轮询取词：商品词表是按商品顺序拼出来的，直接取前 N 个
+     * 会全是钢铁/建材（实测只有钢材类拿到站外资讯）。这里先按 {@link #CATEGORY_GROUPS}
+     * 归类，再轮流从每组取一个，保证跨行业覆盖。
+     */
+    static List<String> pickCategoryQueries(List<String> terms, int limit) {
+        if (terms == null || terms.isEmpty() || limit <= 0) return List.of();
+        // 组 → 该组的候选词（保持原词表顺序）
+        java.util.Map<String, java.util.List<String>> byGroup = new java.util.LinkedHashMap<>();
+        for (String term : terms) {
+            if (term == null) continue;
+            String t = term.trim();
+            if (t.length() < 2 || t.length() > 4) continue;
+            if (!t.matches("[\u4e00-\u9fff]+")) continue;
+            if (CATALOG_STOP.contains(t)) continue;
+            String group = groupOfCategoryWord(t);
+            java.util.List<String> bucket = byGroup.computeIfAbsent(group, k -> new ArrayList<>());
+            if (!bucket.contains(t)) bucket.add(t);
+        }
+        // 组顺序固定（避免随商品表顺序漂移），组内按原顺序
+        java.util.List<String> groupOrder = List.of(
+                "steel", "building", "chemical", "textile", "electronics",
+                "machinery", "energy", "packaging", "newenergy", "other");
+        java.util.Set<String> picked = new java.util.LinkedHashSet<>();
+        int round = 0;
+        boolean progressed = true;
+        while (picked.size() < limit && progressed) {
+            progressed = false;
+            for (String group : groupOrder) {
+                if (picked.size() >= limit) break;
+                java.util.List<String> bucket = byGroup.get(group);
+                if (bucket == null || round >= bucket.size()) continue;
+                picked.add(bucket.get(round));
+                progressed = true;
+            }
+            round++;
+        }
+        return new ArrayList<>(picked);
+    }
+
+    /**
+     * 品类词 → 行业分组（用于轮询取词，保证跨行业覆盖）。
+     *
+     * <p>只做粗粒度归类，命中不了就归 other；不参与相关性判定，只影响「先查哪个词」。
+     */
+    static String groupOfCategoryWord(String word) {
+        if (word == null) return "other";
+        for (java.util.Map.Entry<String, java.util.List<String>> e : CATEGORY_GROUPS.entrySet()) {
+            for (String marker : e.getValue()) {
+                if (word.contains(marker)) return e.getKey();
+            }
+        }
+        return "other";
+    }
+
+
+    /**
+     * 每轮品类定向查询条数上限。
+     *
+     * <p>本站覆盖 16 个行业，只查 6 个词会让非前几个行业的商品永远拿不到站外资讯
+     * （实测只有钢材类有证据）。提到 12 并在 {@link #pickCategoryQueries} 里按行业轮询取词，
+     * 保证钢铁/建材/化工/纺织/电子/机械等都有代表词入选。
+     */
+    private static final int CATEGORY_QUERY_LIMIT = 12;
+
+    /** 品类词归类用的标记词（按行业）。 */
+    private static final java.util.Map<String, java.util.List<String>> CATEGORY_GROUPS = buildCategoryGroups();
+
+    private static java.util.Map<String, java.util.List<String>> buildCategoryGroups() {
+        java.util.Map<String, java.util.List<String>> m = new java.util.LinkedHashMap<>();
+        m.put("steel", List.of("钢", "铁", "螺纹", "热轧", "冷轧", "镀锌", "焊管", "焦", "矿"));
+        m.put("building", List.of("水泥", "混凝土", "砂", "砖", "玻璃", "管材", "建材", "墙", "涂料", "瓷砖"));
+        m.put("chemical", List.of("化工", "碱", "酸", "树脂", "塑料", "油", "溶剂", "颜料", "涂料", "助剂"));
+        m.put("textile", List.of("涤", "棉", "纱", "布", "面料", "丝", "纺织", "织造"));
+        m.put("electronics", List.of("电阻", "电容", "电感", "芯片", "面板", "连接器", "线束", "晶圆", "封装", "元器件"));
+        m.put("machinery", List.of("轴承", "齿轮", "泵", "阀", "机床", "液压", "机械", "电机", "减速"));
+        m.put("energy", List.of("电", "煤", "燃气", "能源", "发电"));
+        m.put("packaging", List.of("纸", "包装", "瓦楞", "印刷", "箱"));
+        m.put("newenergy", List.of("光伏", "锂", "储能", "逆变", "电池", "正极", "负极"));
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
 
     /** 抓取单个 RSS 并解析为统一字段（网络异常/非 200/超大响应返回空列表，不抛出） */
     List<Map<String, String>> fetchFeed(String feedUrl) {
@@ -789,21 +1062,9 @@ public class ExternalInfoFetchService {
                         continue;
                     }
                     // 必须能影响到当前在售商品（标题/品牌/规格/分类/行业）。词表为空时不拦截。
-                    List<String> catalog = currentCatalog();
-                    if (!productGateEnabled) {
-                        // 单测/无商品库场景：无法判断相关性，跳过商品闸门
-                    } else if (catalog.isEmpty()) {
-                        // 商品词表不可用：不能静默放行（会让消费类资讯上架），
-                        // 也不能静默丢弃（全新库还没商品时会一条都进不来）。
-                        // 折中：只保留强业务信号条目，并打告警等人工核对。
-                        if (!hasBusinessSignal(news.getTitle() + " " + news.getSummary())) {
-                            filtered++;
-                            skipped++;
-                            continue;
-                        }
-                        log.warn("[external-fetch] catalog empty, keeping business-signal item only: {}",
-                                news.getTitle());
-                    } else if (!affectsCatalog(news.getTitle(), news.getSummary(), catalog)) {
+                    // 判定逻辑抽到 passesProductGate，与网关路径 persistGatewayArticle 共用同一实现，
+                    // 杜绝「两条路径各写一套、口径随改动漂移」。
+                    if (!passesProductGate(news.getTitle(), news.getSummary())) {
                         filtered++;
                         skipped++;
                         log.debug("[external-fetch] catalog filtered {}", news.getTitle());
@@ -960,11 +1221,11 @@ public class ExternalInfoFetchService {
     String generateLlmSummary(String title, String summary) {
         if (embeddingService == null) return null;
         try {
-            String system = "你是中文市场资讯编辑，服务一家 B2B 商城。"
+            String system = "你是中文市场资讯编辑，服务一家 B2B 商城"
                     + "若内容是娱乐、数码评测、广告软文、重复通稿，或影响不到商城在售商品"
-                    + "（建材、水泥、钢材、纺织、化工、电子元器件、机械、能源、包装、新能源及其原料与价格），只输出 DROP。"
-                    + "否则用 80-120 个中文字符写降噪后的摘要，点明它会影响哪类商品。"
-                    + "只输出 DROP 或摘要正文，不要标题、引号、解释或 Markdown。";
+                    + "（建材、水泥、钢材、纺织、化工、电子元器件、机械、能源、包装、新能源及其原料与价格），只输出 DROP"
+                    + "否则用 80-120 个中文字符写降噪后的摘要，点明它会影响哪类商品"
+                    + "只输出 DROP 或摘要正文，不要标题、引号、解释或 Markdown";
             String user = "标题：" + clip(trimToEmpty(title), 120) + "\n正文：" + clip(trimToEmpty(summary), 800);
             String generated = CompletableFuture
                     .supplyAsync(() -> embeddingService.chatText(system, user))
@@ -1008,24 +1269,11 @@ public class ExternalInfoFetchService {
 
     /** 词表为空视为「还没读到商品」，不拦截；否则标题或摘要必须命中在售商品/行业词。 */
     static boolean affectsCatalog(String title, String summary, List<String> terms) {
-        // 空词表 = 无法判断相关性（商品表为空/查询异常/首次加载）：
-        // 历史实现 return true 会让商品闸门整体失效，消费类资讯直接上架。
-        // 改为返回 false，由调用方结合业务词兜底并记录告警，避免静默失效。
-        if (terms == null || terms.isEmpty()) return false;
-        String text = cleanText((title == null ? "" : title) + " " + (summary == null ? "" : summary))
-                .toLowerCase(Locale.ROOT);
-        if (text.isEmpty()) return false;
-        // 单字品类词（钢/铜/铝/锂/锡/镍/锌/煤/油/硅/铁/纸）信息量足够，允许命中
-        java.util.Set<String> singleChar = java.util.Set.of(
-                "钢", "铜", "铝", "锂", "锡", "镍", "锌", "煤", "油", "硅", "铁", "纸");
-        for (String term : terms) {
-            if (term == null) continue;
-            String needle = term.trim().toLowerCase(Locale.ROOT);
-            if (CATALOG_STOP.contains(needle)) continue;
-            if (needle.length() < 2 && !singleChar.contains(needle)) continue;
-            if (text.contains(needle)) return true;
-        }
-        return false;
+        // 口径与读取侧 ProductCatalogTerms.affects 完全一致，避免「写入放行一套、读取展示另一套」。
+        // 历史缺陷：本方法用「子串包含任一词」判定，而词表含「能源/电子/零部件/芯片」等行业
+        // 大类词与「产量/增长/价格」等通用词，结果「工业机器人产量同比增长」「内存短缺」
+        // 这类与在售钢材/水泥无关的资讯大量通过闸门并污染商品因子证据。
+        return ProductCatalogTerms.affects(title, summary, terms);
     }
 
     private List<String> currentCatalog() {
@@ -1078,7 +1326,9 @@ public class ExternalInfoFetchService {
             ProductFactorProfile profile = ProductFactorProfile.of(product, industryName, categoryName);
             for (String word : profile.productKeywords()) addCatalogTerm(terms, word);
             for (String word : profile.industryKeywords()) addCatalogTerm(terms, word);
-            if (terms.size() >= 400) break;
+            // 与 ProductCatalogTerms.MAX_TERMS 保持一致：核心品类词扩张后 400 会在前几十个商品
+            // 就填满，后面的行业进不来。
+            if (terms.size() >= 1200) break;
         }
         return List.copyOf(terms);
     }
@@ -1092,7 +1342,21 @@ public class ExternalInfoFetchService {
     static boolean isModelDrop(String raw) {
         if (raw == null || raw.isBlank()) return false;
         String compact = raw.trim().replace(" ", "").toLowerCase(Locale.ROOT);
-        if (compact.equals("drop") || compact.startsWith("drop。") || compact.startsWith("drop.")) return true;
+        if (compact.equals("drop") || compact.equals("drop.")) return true;
+        // 「DROP。」这类句读结尾形态
+        if (java.util.regex.Pattern.compile("^drop[。.;；,，!！?？、]+$").matcher(compact).find()) return true;
+        // 实测漏网形态（t_market_news id=18363）：模型先写了一段摘要再补一个 DROP 结尾，
+        // 例如「…详情参见原文：[…](url)。DROP」。旧实现只认整段/前缀 DROP，导致这类
+        // 明确要求丢弃的软文被当成正常摘要上架。
+        // 判据：结尾 40 字符内出现独立 DROP 词（前后为句读/空白/结尾），即视为丢弃指令。
+        // 必须要求前一个字符是分隔符或起始位置，否则「Dropbox」「dropdown」这类
+        // 含 drop 子串的英文词会被误判成丢弃指令。
+        String tail = compact.length() <= 40 ? compact : compact.substring(compact.length() - 40);
+        if (java.util.regex.Pattern
+                .compile("(?:^|[^a-z0-9])drop(?:$|[^a-z0-9])")
+                .matcher(tail).find()) {
+            return true;
+        }
         return compact.contains("\"keep\":false");
     }
 
@@ -1169,6 +1433,13 @@ public class ExternalInfoFetchService {
     /** 权威机构源用固定来源名，方便每日资讯跳到对应官网。其余沿用 RSS 频道名。 */
     static String authoritativeSource(String feedUrl, String channelTitle) {
         String url = feedUrl == null ? "" : feedUrl.toLowerCase(Locale.ROOT);
+        // Bing 新闻搜索是「检索入口」而不是媒体：真实来源要看解包后的原文域名，
+        // 否则 12 个品类词抓回的稿子全部显示成「螺纹钢 - BingNews」，用户无法判断权威性。
+        if (url.contains("bing.com/news") || url.contains("bing.com/search")) {
+            String media = mediaNameOf(channelTitle);
+            if (media != null) return media;
+            return "行业资讯";
+        }
         if (url.contains("news.cn") || url.contains("xinhuanet.com")) return "新华网";
         if (url.contains("chinanews.com")) return "中国新闻网";
         if (url.contains("people.com.cn")) return "人民网";
@@ -1178,6 +1449,22 @@ public class ExternalInfoFetchService {
         if (url.contains("huxiu.com")) return "虎嗅";
         if (url.contains("wsj.com") || url.contains("dj.com") || url.contains("dowjones")) return "华尔街日报";
         return channelTitle == null ? "" : channelTitle;
+    }
+
+    /**
+     * 把「<品类> - BingNews」这类检索标签换成可读来源。
+     *
+     * <p>Bing 新闻 RSS 的 channel title 形如「螺纹钢 - BingNews」，它描述的是检索词而非媒体，
+     * 直接入库会让所有条目共用同一个 source、且看不出权威性。这里统一归为「行业资讯」，
+     * 真实媒体域名由 {@code url}（已解包）体现，前端展示域名即可。
+     */
+    private static String mediaNameOf(String channelTitle) {
+        if (channelTitle == null) return null;
+        String t = channelTitle.trim();
+        if (t.isEmpty()) return null;
+        String lower = t.toLowerCase(Locale.ROOT);
+        if (!lower.contains("bing")) return t;
+        return "行业资讯";
     }
 
     // ==================== 统计 ====================
@@ -1646,6 +1933,9 @@ public class ExternalInfoFetchService {
             // 大宗/原材料/制造业
             "钢", "钢铁", "水泥", "建材", "化工", "化纤", "纺织", "塑料", "造纸", "纸浆",
             "铜", "铝", "锂", "稀土", "有色", "能源", "原油", "煤炭", "电力", "光伏", "电池",
+            // 实测漏杀：权威财经源的能源/化纤行情稿标题只写「油价」「涤纶」，不含「原油」「化纤」，
+            // 导致直接影响在售润滑油品/涤纶短纤的稿件被判为无业务信号而丢弃。
+            "油价", "成品油价", "涤纶", "长丝", "短纤", "产销",
             "芯片", "半导体", "元器件", "电子", "汽车", "机械", "制造业", "工业", "供应链",
             "原料", "原材料", "大宗", "期货", "现货", "报价", "价格", "涨价", "跌价", "行情",
             "库存", "供应", "供给", "产能", "限产", "停产", "减产", "开工率", "交期", "补库",

@@ -1,5 +1,5 @@
 /**
- * 资讯来源链接工具（「每日资讯 / 价格情报台资讯」导向信息源头的统一出口）。
+ * 资讯来源链接工具（「每日资讯 / 价格情报台资讯」导向信息源头的统一出口）
  *
  * 后端 `/price-monitor/news` 与 `/price-monitor/factors/{prodId}` 的 newsRefs 会返回：
  *   { url, sourceUrl, searchUrl, linkType }
@@ -10,10 +10,10 @@
  *   - internal ：平台自产资讯，url 为站内相对路径（如 /price-monitor，走 router.push）
  *
  * 后端字段可能缺失（并行开发 / 历史数据），因此这里全部做纯函数 + 防御性降级：
- * 拿不到合法链接时返回 '' 或 no-op，绝不抛错。组件只依赖本文件判断跳转方式。
+ * 拿不到合法链接时返回 '' 或 no-op，绝不抛错组件只依赖本文件判断跳转方式
  */
 
-/** 仅放行 http/https 绝对地址；其余（空、javascript:、相对路径、含空白等）返回 ''。 */
+/** 仅放行 http/https 绝对地址；其余（空、javascript:、相对路径、含空白等）返回 '' */
 export function safeHttpUrl(url) {
   if (typeof url !== 'string') return ''
   const trimmed = url.trim()
@@ -28,7 +28,7 @@ export function safeHttpUrl(url) {
   }
 }
 
-/** 是否站内链接：linkType === 'internal'，或 url 是以 '/' 开头的站内相对路径。 */
+/** 是否站内链接：linkType === 'internal'，或 url 是以 '/' 开头的站内相对路径 */
 export function isInternalNews(item) {
   if (!item || typeof item !== 'object') return false
   if (String(item.linkType || '').toLowerCase() === 'internal') return true
@@ -40,7 +40,7 @@ export function isInternalNews(item) {
 /**
  * 资讯最终跳转地址：
  *   - 站内资讯返回站内相对路径（如 /price-monitor）；
- *   - 外链优先 url（原文）→ searchUrl（检索兜底）→ ''。
+ *   - 外链优先 url（原文）→ searchUrl（检索兜底）→ ''
  */
 export function newsLinkUrl(item) {
   if (!item || typeof item !== 'object') return ''
@@ -53,7 +53,7 @@ export function newsLinkUrl(item) {
   return safeHttpUrl(item.searchUrl)
 }
 
-/** 打开资讯链接：站内 router.push，外链新开页签；非法链接 no-op。返回是否已处理。 */
+/** 打开资讯链接：站内 router.push，外链新开页签；非法链接 no-op返回是否已处理 */
 export function openNewsLink(item, router) {
   const url = newsLinkUrl(item)
   if (!url) return false
@@ -71,7 +71,7 @@ export function openNewsLink(item, router) {
   return false
 }
 
-/** 跳转方式徽标文案：原文 / 来源站点 / 检索原文 / 站内（中英双语）。 */
+/** 跳转方式徽标文案：原文 / 来源站点 / 检索原文 / 站内（中英双语） */
 export function newsLinkLabel(item, isEn) {
   if (!item || typeof item !== 'object') return ''
   const rawType = String(item.linkType || '').toLowerCase()

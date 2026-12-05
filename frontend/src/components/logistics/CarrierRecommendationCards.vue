@@ -97,7 +97,7 @@
 
     <!-- 无推荐数据兜底 -->
     <div v-else class="recommend-empty">
-      填写重量体积与目的地后，AI 将自动并行试算全网最优承运方案。
+      填写重量体积与目的地后，AI 将自动并行试算全网最优承运方案
     </div>
   </div>
 </template>

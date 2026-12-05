@@ -1,6 +1,6 @@
 // AES-GCM 本地加密存储（WebCrypto）
-// 密钥首次生成后 raw 导出 base64 存 IndexedDB（key: ll_aes_key），密文写 localStorage。
-// 用途：编辑草稿等“不希望明文落盘”的本地数据。
+// 密钥首次生成后 raw 导出 base64 存 IndexedDB（key: ll_aes_key），密文写 localStorage
+// 用途：编辑草稿等“不希望明文落盘”的本地数据
 
 import { idbGet, idbSet } from './idb'
 

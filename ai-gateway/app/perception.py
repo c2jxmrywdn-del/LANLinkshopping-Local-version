@@ -20,6 +20,8 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from .model_manager import is_model_allowed
+
 logger = logging.getLogger("lanlink.ai-gateway.perception")
 
 UPSTREAM_TIMEOUT = 60.0
@@ -228,6 +230,9 @@ async def vision_mimo(req: VisionMimoRequest):
     """图片理解：MiMo 多模态模型（默认 mimo-v2.6-flash）。"""
     t0 = time.time()
     model = (req.model or _env("AI_MIMO_CHAT_MODEL", DEFAULT_CHAT_MODEL)).strip()
+    if not is_model_allowed(model):
+        raise HTTPException(status_code=400, detail={"error": {
+            "message": "该模型在本项目永久禁用", "type": "invalid_request_error"}})
     mime = (req.mime or "image/jpeg").strip() or "image/jpeg"
     payload = {
         "model": model,

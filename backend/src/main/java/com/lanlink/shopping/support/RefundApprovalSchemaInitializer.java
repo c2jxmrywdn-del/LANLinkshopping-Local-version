@@ -48,7 +48,7 @@ public class RefundApprovalSchemaInitializer implements ApplicationRunner {
                 "VARCHAR(255) NULL COMMENT '平台退款复核意见/驳回原因'");
         addColumnIfNotExists("t_order_rma", "platform_audit_status",
                 "VARCHAR(16) NULL COMMENT '平台复核结论 APPROVED/REJECTED/REOPENED'");
-        log.info("[refund-approval-schema] 退款审批留痕数据模型初始化检查完成。");
+        log.info("[refund-approval-schema] 退款审批留痕数据模型初始化检查完成");
     }
 
     private void createApprovalTable() {
@@ -68,7 +68,7 @@ public class RefundApprovalSchemaInitializer implements ApplicationRunner {
                     + "  KEY idx_ra_order (order_no, stage, id),"
                     + "  KEY idx_ra_rma (rma_no, id)"
                     + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='退款审批留痕(append-only)'");
-            log.info("[refund-approval-schema] t_refund_approval 表检查/创建成功。");
+            log.info("[refund-approval-schema] t_refund_approval 表检查/创建成功");
         } catch (Exception e) {
             log.warn("[refund-approval-schema] 创建 t_refund_approval 异常: {}", e.getMessage());
         }

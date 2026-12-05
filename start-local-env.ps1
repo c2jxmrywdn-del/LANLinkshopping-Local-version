@@ -18,6 +18,86 @@ function Say($msg, $color) {
     if ($color) { Write-Host $msg -ForegroundColor $color } else { Write-Host $msg }
 }
 
+function New-JweKeyPair {
+    $rsa = [System.Security.Cryptography.RSA]::Create(2048)
+    $exportPrivate = $rsa.GetType().GetMethod('ExportPkcs8PrivateKey')
+    $exportPublic = $rsa.GetType().GetMethod('ExportSubjectPublicKeyInfo')
+    if ($exportPrivate -and $exportPublic) {
+        try {
+            return @{
+                PrivateKey = [Convert]::ToBase64String($rsa.ExportPkcs8PrivateKey())
+                PublicKey = [Convert]::ToBase64String($rsa.ExportSubjectPublicKeyInfo())
+            }
+        } finally {
+            $rsa.Dispose()
+        }
+    }
+    $rsa.Dispose()
+
+    # Windows PowerShell 5.1 lacks the PKCS#8/SPKI export methods; use OpenSSL
+    # from Git for Windows and keep the unencrypted private key only in a temp directory.
+    $openssl = Get-Command openssl.exe -ErrorAction SilentlyContinue
+    if (-not $openssl) {
+        throw 'OpenSSL is required on Windows PowerShell 5.1. Install Git for Windows or configure LANLINK_CRYPTO_JWE_ACTIVE_* in .env.'
+    }
+    $tempDir = Join-Path ([IO.Path]::GetTempPath()) ("lanlink-jwe-" + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    $privatePem = Join-Path $tempDir 'private.pem'
+    $privateDer = Join-Path $tempDir 'private.der'
+    $publicDer = Join-Path $tempDir 'public.der'
+    $oldEAP = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $openssl.Source genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $privatePem 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "OpenSSL RSA generation failed with exit code $LASTEXITCODE" }
+        & $openssl.Source pkcs8 -topk8 -nocrypt -in $privatePem -outform DER -out $privateDer 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "OpenSSL PKCS#8 export failed with exit code $LASTEXITCODE" }
+        & $openssl.Source pkey -in $privatePem -pubout -outform DER -out $publicDer 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "OpenSSL public-key export failed with exit code $LASTEXITCODE" }
+        return @{
+            PrivateKey = [Convert]::ToBase64String([IO.File]::ReadAllBytes($privateDer))
+            PublicKey = [Convert]::ToBase64String([IO.File]::ReadAllBytes($publicDer))
+        }
+    } finally {
+        $ErrorActionPreference = $oldEAP
+        Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Test-GpuMetricsReady($path, $maxAgeSec = 15) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $false }
+    $file = Get-Item -LiteralPath $path
+    if (([DateTime]::UtcNow - $file.LastWriteTimeUtc).TotalSeconds -gt $maxAgeSec) { return $false }
+    $line = (Get-Content -LiteralPath $path -TotalCount 1 -ErrorAction Stop).Trim()
+    $parts = @($line -split ',')
+    if ($parts.Count -ne 5) { return $false }
+    foreach ($part in ($parts[1..4])) {
+        $number = 0.0
+        if (-not [double]::TryParse($part.Trim(), [ref]$number)) { return $false }
+    }
+    $total = [double]$parts[1].Trim()
+    $used = [double]$parts[2].Trim()
+    $free = [double]$parts[3].Trim()
+    $util = [double]$parts[4].Trim()
+    return ($total -gt 0 -and $used -ge 0 -and $free -ge 0 -and $util -ge 0 -and $util -le 100)
+}
+
+function Wait-GpuMetricsReady($path, $timeoutSec = 30, $maxAgeSec = 15) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        if (Test-GpuMetricsReady $path $maxAgeSec) { $watch.Stop(); return $true }
+        if ($watch.Elapsed.TotalSeconds -ge $timeoutSec) { break }
+        Start-Sleep -Seconds 2
+    } while ($true)
+    $watch.Stop()
+    Say "[!] Fresh GPU metrics were not written to $path within $timeoutSec seconds." 'Red'
+    return $false
+}
+
+function Test-HttpStatusReady($statusCode) {
+    return ($statusCode -ge 200 -and $statusCode -lt 400)
+}
+
 function Test-HttpOk($url, $timeoutSec = 2) {
     try {
         $targetUrl = if ($url -match '^http://localhost(?::(\d+))?(.*)$') {
@@ -34,9 +114,7 @@ function Test-HttpOk($url, $timeoutSec = 2) {
         $code = [int]$resp.StatusCode
         $client.Dispose()
         $handler.Dispose()
-        if ($code -ge 200 -and $code -lt 400) { return $true }
-        if ($code -eq 503 -and $url.Contains('actuator/health')) { return $true }
-        return $false
+        return (Test-HttpStatusReady $code)
     } catch {
         return $false
     }
@@ -104,6 +182,41 @@ function Show-BackendFailureHints($logPath) {
     }
 }
 
+function Wait-BackendReady($backendProc, $backendOut, $backendErr, $timeoutSec = 90) {
+    for ($i = 0; $i -lt $timeoutSec; $i++) {
+        Start-Sleep -Seconds 1
+        if ($i % 10 -eq 0) { Write-Host -NoNewline "[$i s] " }
+        Write-Host -NoNewline '.'
+
+        if ($backendProc.HasExited) {
+            Write-Host ''
+            Say "[!] Backend process terminated unexpectedly (Exit Code: $($backendProc.ExitCode))." 'Red'
+            Say '--- Last lines of cloud\logs\launcher-backend.out.log ---' 'Yellow'
+            if (Test-Path $backendOut) {
+                Get-Content $backendOut -Tail 20 | ForEach-Object { Write-Host $_ }
+            }
+            Say '--- Last lines of cloud\logs\launcher-backend.err.log ---' 'Yellow'
+            if (Test-Path $backendErr) {
+                Get-Content $backendErr -Tail 15 | ForEach-Object { Write-Host $_ }
+            }
+            Show-BackendFailureHints $backendOut
+            Show-BackendFailureHints $backendErr
+            throw "Backend exited with code $($backendProc.ExitCode)"
+        }
+
+        if (Check-Service 'http://127.0.0.1:8080/api/actuator/health/readiness') {
+            Write-Host ''
+            Say '[i] Backend initialized successfully!' 'Green'
+            return $true
+        }
+    }
+    Write-Host ''
+    Say "[!] Backend did not become ready within $timeoutSec seconds." 'Red'
+    Show-BackendFailureHints $backendOut
+    Show-BackendFailureHints $backendErr
+    throw 'Backend readiness check timed out'
+}
+
 Say '===================================================='
 Say '  LANLinkshopping - Local Development Launcher'
 Say '  (RSA-2048 Crypto Baseline + Preload Engine Ready)'
@@ -164,9 +277,9 @@ Say '[i] .env loaded successfully.'
 # RSA-2048 / JWE Security Baseline Auto-Provisioning for Dev
 if (-not $env:LANLINK_CRYPTO_JWE_ACTIVE_PRIVATE_KEY -or -not $env:LANLINK_CRYPTO_JWE_ACTIVE_PUBLIC_KEY) {
     try {
-        $rsa = [System.Security.Cryptography.RSA]::Create(2048)
-        $privBase64 = [Convert]::ToBase64String($rsa.ExportPkcs8PrivateKey())
-        $pubBase64 = [Convert]::ToBase64String($rsa.ExportSubjectPublicKeyInfo())
+        $keyPair = New-JweKeyPair
+        $privBase64 = $keyPair.PrivateKey
+        $pubBase64 = $keyPair.PublicKey
         $devKid = "dev-rsa2048-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
 
         [Environment]::SetEnvironmentVariable('LANLINK_CRYPTO_JWE_ACTIVE_KID', $devKid, 'Process')
@@ -177,7 +290,9 @@ if (-not $env:LANLINK_CRYPTO_JWE_ACTIVE_PRIVATE_KEY -or -not $env:LANLINK_CRYPTO
 
         Say '[i] Auto-generated RSA-2048 keypair for local session (JWE RSA-OAEP-256 enabled).' 'Cyan'
     } catch {
-        Say '[w] RSA-2048 key auto-provisioning skipped; falling back to legacy AES-GCM.' 'Yellow'
+        Say "[!] RSA-2048 JWE key generation failed: $($_.Exception.Message)" 'Red'
+        Say '    Configure LANLINK_CRYPTO_JWE_ACTIVE_* in .env; the launcher will not silently downgrade encryption.' 'Red'
+        exit 1
     }
 } else {
     Say '[i] Using configured RSA-2048 JWE cryptographic keys from .env.' 'Green'
@@ -193,85 +308,142 @@ if (-not $env:SUPPORT_PROXY_SECRET) {
 # ---------- 2. Docker Base Services ----------
 Say ''
 Say '[1/4] Starting Docker base services ...'
-$composeFile = Join-Path $root 'docker-compose.local.yml'
+$composeFile = Join-Path $root 'docker-compose.yml'
+$aiComposeFile = Join-Path $root 'ai-gateway\docker-compose.yml'
 $oldEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
 
-# ---------------------------------------------------------------------------
-# Reclaim stale same-name containers before `compose up`.
-#
-# docker-compose.yml pins several services with `container_name:` (ai-gateway,
-# llama-cpp, minio, rabbitmq...). A container with that exact name created from a
-# *different* compose project (e.g. an old copy of the repo, or a detached
-# `-f ai-gateway/docker-compose.yml up`) makes the whole stack fail with:
-#   Conflict. The container name "/lanlink-ai-gateway" is already in use
-# which aborts every remaining service, so the backend loses its dependencies and
-# the launcher reports a generic "compose returned non-zero".
-#
-# We only remove the container when it belongs to a *different* compose project
-# or has no compose project label at all; containers of THIS project are left to
-# `compose up` (it reconciles them itself).
-# ---------------------------------------------------------------------------
-$composePath = Join-Path $root 'docker-compose.yml'
-$currentProject = 'shopping'
-if (Test-Path $composePath) {
-    $nameLine = Select-String -Path $composePath -Pattern '^\s*name:\s*(\S+)\s*$' | Select-Object -First 1
-    if ($nameLine) { $currentProject = $nameLine.Matches[0].Groups[1].Value.Trim('''"') }
-}
-$pinnedNames = @()
-if (Test-Path $composePath) {
-    $pinnedNames = Select-String -Path $composePath -Pattern '^\s*container_name:\s*(\S+)\s*$' |
-        ForEach-Object { $_.Matches[0].Groups[1].Value.Trim('''"') } | Sort-Object -Unique
-}
-foreach ($cname in $pinnedNames) {
-    $exists = docker ps -a --filter "name=^/$cname$" --format '{{.Names}}' 2>$null
-    if (-not $exists) { continue }
-    $owner = docker inspect $cname --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>$null
-    if ($owner -and $owner -ne '<no value>' -and $owner -ne $currentProject) {
-        Say "[i] Reclaiming stale container '$cname' (owned by compose project '$owner', current project '$currentProject')..." 'Yellow'
-        docker rm -f $cname 2>&1 | Out-Null
-    } elseif (-not $owner -or $owner -eq '<no value>') {
-        Say "[i] Reclaiming stale container '$cname' (no compose project label)..." 'Yellow'
-        docker rm -f $cname 2>&1 | Out-Null
+function Invoke-ComposeChecked($arguments) {
+    & docker @arguments 2>&1 | ForEach-Object { Write-Host $_ }
+    if ($LASTEXITCODE -ne 0) {
+        throw "docker $($arguments -join ' ') failed with exit code $LASTEXITCODE"
     }
 }
 
-docker compose -f $composeFile up -d 2>&1 | ForEach-Object { Write-Host $_ }
-$dockerExit = $LASTEXITCODE
-
-# Stop conflicting Docker containers if running (free ports 5173 and 8080 for local dev).
-# Only backend/frontend are stopped: mysql/redis/minio/rabbitmq/ai-gateway must stay up,
-# otherwise the host-run backend loses its dependencies.
-$dockerFrontend = docker ps -q --filter "name=shopping-frontend" 2>$null
-if ($dockerFrontend) {
-    Say '[i] Stopping conflicting Docker frontend container (shopping-frontend-1) to free port 5173...' 'Yellow'
-    docker stop shopping-frontend-1 2>&1 | Out-Null
-}
-$dockerBackend = docker ps -q --filter "name=shopping-backend" 2>$null
-if ($dockerBackend) {
-    Say '[i] Stopping conflicting Docker backend container (shopping-backend-1) to free port 8080...' 'Yellow'
-    docker stop shopping-backend-1 2>&1 | Out-Null
+function Get-ComposeServiceState($file, $service, $projectDirectory = $null, [switch]$Completed, $projectName = 'shopping') {
+    $composeArgs = @('compose', '--env-file', $envFile, '--project-name', $projectName, '-f', $file)
+    if ($projectDirectory) { $composeArgs += @('--project-directory', $projectDirectory) }
+    $psFlag = if ($Completed) { '-aq' } else { '-q' }
+    $id = & docker @composeArgs ps $psFlag $service 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $id) { return '' }
+    $state = & docker inspect --format '{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}|{{.State.ExitCode}}' $id 2>$null
+    if ($LASTEXITCODE -ne 0) { return '' }
+    return $state
 }
 
-# Host-run backend needs these container services; warn early instead of failing later.
-foreach ($svc in @('shopping-mysql-1', 'shopping-redis-1', 'shopping-minio-1', 'shopping-rabbitmq-1')) {
-    $running = docker ps -q --filter "name=$svc" 2>$null
-    if (-not $running) {
-        Say "[w] Container $svc is not running. Start base services: docker compose -f docker-compose.yml up -d mysql redis minio rabbitmq" 'Yellow'
+function Test-ComposeServiceReady($file, $service, $projectDirectory = $null, [switch]$Completed, $projectName = 'shopping') {
+    $state = Get-ComposeServiceState $file $service $projectDirectory -Completed:$Completed -projectName $projectName
+    if (-not $state) { return $false }
+    if ($Completed) { return ($state -eq 'exited|none|0') }
+    return ($state -like 'running|healthy|*' -or $state -like 'running|none|*')
+}
+
+function Wait-ComposeServiceReady($file, $service, $projectDirectory = $null, [switch]$Completed, $timeoutSec = 300, $projectName = 'shopping') {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $state = Get-ComposeServiceState $file $service $projectDirectory -Completed:$Completed -projectName $projectName
+        if ($Completed -and $state -eq 'exited|none|0') {
+            $watch.Stop()
+            return $true
+        }
+        if (-not $Completed -and ($state -like 'running|healthy|*' -or $state -like 'running|none|*')) {
+            $watch.Stop()
+            return $true
+        }
+        if ($state -like 'exited|*') {
+            $watch.Stop()
+            Say "[!] $service exited unexpectedly (state: $state)." 'Red'
+            return $false
+        }
+        if ($watch.Elapsed.TotalSeconds -ge $timeoutSec) { break }
+        Start-Sleep -Seconds 2
+    } while ($true)
+    $watch.Stop()
+    Say "[!] Timed out waiting for $service after $timeoutSec seconds." 'Red'
+    return $false
+}
+
+function Stop-ComposeServiceForHostPort($file, $envFile, $service, $projectName, $expectedWorkDir) {
+    $id = & docker compose --env-file $envFile --project-name $projectName -f $file ps -q $service 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Could not query Docker $service container" }
+    if (-not $id) { return }
+    $labels = & docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}|{{index .Config.Labels "com.docker.compose.project.working_dir"}}' $id 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Could not verify Docker $service container ownership" }
+    $parts = $labels -split '\|', 2
+    $actualProject = if ($parts.Count -gt 0) { $parts[0] } else { '' }
+    $actualWorkDir = if ($parts.Count -gt 1) { $parts[1].TrimEnd('\', '/') } else { '' }
+    $normalizedExpected = $expectedWorkDir.TrimEnd('\', '/')
+    if ($actualProject -cne $projectName -or $actualWorkDir -ine $normalizedExpected) {
+        throw "Refusing to stop Docker $service container from another project or checkout ($actualProject | $actualWorkDir)"
+    }
+    Say "[i] Stopping owned Docker $service container to free its host port..." 'Yellow'
+    & docker stop $id 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not stop Docker $service container" }
+}
+
+function Stop-OwnedBackendProcess($port, $jarPath) {
+    $connections = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+    $processIds = @($connections | Select-Object -ExpandProperty OwningProcess -Unique)
+    foreach ($processId in $processIds) {
+        $process = Get-CimInstance -ClassName 'Win32_Process' -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
+        if (-not $process -or [string]::IsNullOrEmpty($process.CommandLine) -or
+            $process.CommandLine.IndexOf($jarPath, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+            throw "Refusing to stop unrelated process $processId on port $port"
+        }
+    }
+    foreach ($processId in $processIds) {
+        Stop-Process -Id $processId -Force -ErrorAction Stop
     }
 }
 
+$aiProjectDir = Join-Path $root 'ai-gateway'
+try {
+    # Create the root project network before the child compose joins it as an external network.
+    Invoke-ComposeChecked -arguments @('compose', '--env-file', $envFile, '--project-name', 'shopping', '-f', $composeFile, 'up', '-d',
+        'mysql', 'redis', 'minio', 'rabbitmq', 'mailpit', 'support-learning-sandbox', 'minio-init')
+    foreach ($service in @('mysql', 'redis', 'minio', 'rabbitmq', 'mailpit', 'support-learning-sandbox')) {
+        if (-not (Wait-ComposeServiceReady $composeFile $service)) { throw "$service is not ready" }
+    }
+    if (-not (Wait-ComposeServiceReady $composeFile 'minio-init' -Completed)) { throw 'minio-init failed' }
+
+    # Use the real child directory so gpu-metrics and the root gateway share /metrics.
+    Invoke-ComposeChecked -arguments @('compose', '--env-file', $envFile, '--project-name', 'ai-gateway', '--project-directory', $aiProjectDir,
+        '-f', $aiComposeFile, 'up', '-d', 'ollama', 'gpu-metrics')
+    foreach ($service in @('ollama', 'gpu-metrics')) {
+        if (-not (Wait-ComposeServiceReady $aiComposeFile $service $aiProjectDir -projectName 'ai-gateway')) { throw "$service is not ready" }
+    }
+    $gpuMetricsFile = Join-Path $aiProjectDir 'metrics\gpu.txt'
+    if (-not (Wait-GpuMetricsReady $gpuMetricsFile 30)) { throw 'gpu-metrics did not produce fresh valid metrics' }
+    Invoke-ComposeChecked -arguments @('compose', '--env-file', $envFile, '--project-name', 'ai-gateway', '--project-directory', $aiProjectDir,
+        '-f', $aiComposeFile, 'up', '-d', 'model-warmup')
+    if (-not (Wait-ComposeServiceReady $aiComposeFile 'model-warmup' $aiProjectDir -Completed -timeoutSec 600 -projectName 'ai-gateway')) {
+        throw 'model-warmup failed'
+    }
+
+    Invoke-ComposeChecked -arguments @('compose', '--env-file', $envFile, '--project-name', 'shopping', '-f', $composeFile, 'up', '-d', 'ai-gateway', 'llama-cpp')
+    if (-not (Wait-ComposeServiceReady $composeFile 'llama-model-init' -Completed -timeoutSec 900)) {
+        throw 'llama-model-init failed'
+    }
+    foreach ($service in @('ai-gateway', 'llama-cpp')) {
+        if (-not (Wait-ComposeServiceReady $composeFile $service -timeoutSec 360)) { throw "$service is not ready" }
+    }
+
+    # Free ports for the host-run backend/frontend without stopping their dependencies.
+    foreach ($service in @('backend', 'frontend')) {
+        Stop-ComposeServiceForHostPort $composeFile $envFile $service 'shopping' $root
+    }
+} catch {
+    Say "[!] $($_.Exception.Message)" 'Red'
+    $ErrorActionPreference = $oldEAP
+    exit 1
+}
 $ErrorActionPreference = $oldEAP
-if ($dockerExit -ne 0) {
-    Say '[w] Docker compose returned non-zero. If Docker is offline, mail/sandbox will be mocked.' 'Yellow'
-} else {
-    Say '[i] Docker base services are ready.' 'Green'
-}
+Say '[i] Docker base services are ready.' 'Green'
 
 # ---------- 3. Backend Health Probe or Launch ----------
 Say ''
 Say '[2/4] Checking backend status -> http://127.0.0.1:8080/api'
-$backendAlreadyUp = Check-Service 'http://127.0.0.1:8080/api/actuator/health/liveness'
+$backendAlreadyUp = Check-Service 'http://127.0.0.1:8080/api/actuator/health/readiness'
 
 $backendDir = Join-Path $root 'backend'
 $jar = Join-Path $backendDir 'target\lanlink-shopping.jar'
@@ -305,8 +477,7 @@ if ($backendAlreadyUp -and -not $needsRebuild) {
     # If backend was already up but needs rebuild, stop the existing local process first
     if ($backendAlreadyUp) {
         Say '[i] Stopping older backend process on port 8080 to reload freshly compiled jar...' 'Yellow'
-        Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue |
-            ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+        Stop-OwnedBackendProcess 8080 $jar
         Start-Sleep -Seconds 1
     }
 
@@ -323,43 +494,9 @@ if ($backendAlreadyUp -and -not $needsRebuild) {
         -RedirectStandardError  $backendErr `
         -PassThru
 
-    Say '[i] Waiting for backend to initialize (polling /actuator/health) ...'
-    $backendReady = $false
-    # 90s budget: Flyway + 29 SchemaInitializers + AI KB bootstrap routinely exceed 40s on cold start.
-    for ($i = 0; $i -lt 90; $i++) {
-        Start-Sleep -Seconds 1
-        if ($i % 10 -eq 0) { Write-Host -NoNewline "[$i s] " }
-        Write-Host -NoNewline '.'
-
-        if ($backendProc.HasExited) {
-            Write-Host ''
-            Say "[!] Backend process terminated unexpectedly (Exit Code: $($backendProc.ExitCode))." 'Red'
-            Say '--- Last lines of cloud\logs\launcher-backend.out.log ---' 'Yellow'
-            if (Test-Path $backendOut) {
-                Get-Content $backendOut -Tail 20 | ForEach-Object { Write-Host $_ }
-            }
-            Say '--- Last lines of cloud\logs\launcher-backend.err.log ---' 'Yellow'
-            if (Test-Path $backendErr) {
-                Get-Content $backendErr -Tail 15 | ForEach-Object { Write-Host $_ }
-            }
-            Show-BackendFailureHints $backendOut
-            Show-BackendFailureHints $backendErr
-            break
-        }
-
-        if (Check-Service 'http://127.0.0.1:8080/api/actuator/health/liveness') {
-            $backendReady = $true
-            break
-        }
-    }
-    Write-Host ''
-    if ($backendReady) {
-        Say '[i] Backend initialized successfully!' 'Green'
-    } elseif (-not $backendProc.HasExited) {
-        Say '[i] Backend is still initializing in background.' 'Yellow'
-        Say '    The launcher will continue; re-check http://127.0.0.1:8080/api/actuator/health in a minute.' 'Yellow'
-        Show-BackendFailureHints $backendOut
-    }
+    Say '[i] Waiting for backend readiness (polling /actuator/health/readiness) ...'
+    # Flyway + schema initializers + AI KB bootstrap can exceed 40s on cold start.
+    Wait-BackendReady $backendProc $backendOut $backendErr 90
 }
 
 # ---------- 4. Frontend Health Probe or Launch ----------
@@ -467,7 +604,7 @@ if (Check-Service 'http://127.0.0.1:8080/api/actuator/health/liveness') {
             }
         } catch {
             Say "     AI inference         FAIL ($($_.Exception.Message))" 'Yellow'
-            Say '       Is the gateway up? docker compose -f ai-gateway/docker-compose.yml up -d ai-gateway' 'Yellow'
+            Say '       Is the gateway up? docker compose -f docker-compose.yml logs --since 10m ai-gateway' 'Yellow'
         }
     }
 }
@@ -486,5 +623,6 @@ Say '   Logs:'
 Say '     Backend stdout : cloud\logs\launcher-backend.out.log'
 Say '     Backend stderr : cloud\logs\launcher-backend.err.log'
 Say ''
-Say '   To stop: Close terminal windows, then run: docker compose -f docker-compose.local.yml down'
+Say '   To stop Docker: docker compose -f docker-compose.yml stop'
+Say '   Then stop models: docker compose --project-directory ai-gateway -f ai-gateway/docker-compose.yml stop'
 Say '===================================================='

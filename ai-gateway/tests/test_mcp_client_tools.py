@@ -84,13 +84,8 @@ class _McpEnv:
 
 def _reset_registry():
     """还原注册表到无 MCP 工具的基线（用例之间互不污染）。"""
-    for gw in list(TOOLBOX.MCP_TOOL_NAMES):
-        TOOLBOX.unregister_mcp_tool_name(gw)
     for gw in MCP._TOOL_ROUTING:
-        TOOLBOX.LOCAL_TOOL_DEFS[:] = [
-            d for d in TOOLBOX.LOCAL_TOOL_DEFS if d["function"]["name"] != gw]
-        TOOLBOX.LOCAL_HANDLERS.pop(gw, None)
-        TOOLBOX._TOOL_NAMES.discard(gw)
+        TOOLBOX.unregister_local_tool(gw)
     MCP._REGISTERED = False
     MCP._fail_count_by_server.clear()
 
@@ -110,7 +105,8 @@ class TestMcpClientTools(unittest.TestCase):
         """握手+tools/list 成功后：mcp_* 进本地注册表，/v1/ai/tools?category=local 可见。"""
         with _McpEnv(LANLINK_MCP_ENABLED="1",
                      LANLINK_MCP_FETCH_URL="http://mcp-fetch:8781/mcp",
-                     LANLINK_MCP_PLAYWRIGHT_URL="http://mcp-playwright:8782/mcp"):
+                     LANLINK_MCP_PLAYWRIGHT_URL="http://mcp-playwright:8782/mcp",
+                     NO_PROXY="[::1]", no_proxy="[::1]"):
             with patch.object(MCP, "_tcp_alive", return_value=True), \
                  patch.object(MCP, "_rpc_post", side_effect=[
                      _rpc_pair(),        # fetch initialize

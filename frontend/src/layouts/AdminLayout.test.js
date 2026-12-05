@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest'
 import layoutSource from './AdminLayout.vue?raw'
 
 /**
- * 运营后台侧边栏图标导入完整性守卫。
+ * 运营后台侧边栏图标导入完整性守卫
  *
  * <p>回归缺陷：`admin-live`（直播管理）模板里写了 `<VideoCameraOutlined />`，
  * 但导入列表漏了它 —— Vue 解析不到组件时静默渲染成空节点，
- * 表现为「这一项没有图标」，而其他项都正常，肉眼容易漏看。
+ * 表现为「这一项没有图标」，而其他项都正常，肉眼容易漏看
  *
  * <p>这里做静态断言：模板中出现的每个 `*Outlined` 图标组件，必须在
- * `@ant-design/icons-vue` 的导入列表里。新增菜单项忘了 import 会直接失败。
+ * `@ant-design/icons-vue` 的导入列表里新增菜单项忘了 import 会直接失败
  */
 describe('AdminLayout 侧边栏图标', () => {
   const src = layoutSource.replace(/\r\n/g, '\n')

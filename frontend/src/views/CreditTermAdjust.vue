@@ -4,7 +4,7 @@
       <div>
         <div class="eyebrow">CREDIT ADJUSTMENT</div>
         <h1>授信调整</h1>
-        <p>提交新的额度与账期申请，审核期间原授信额度继续可用。</p>
+        <p>提交新的额度与账期申请，审核期间原授信额度继续可用</p>
       </div>
       <div class="hero-actions">
         <a-button @click="$router.push('/credit-term')">返回账期中心</a-button>
@@ -17,7 +17,7 @@
       type="error"
       show-icon
       message="调额信息加载失败"
-      description="请检查网络连接后重试。"
+      description="请检查网络连接后重试"
       class="notice"
     >
       <template #action><a-button size="small" @click="load">重试</a-button></template>
@@ -42,7 +42,7 @@
           type="warning"
           show-icon
           message="审核中"
-          description="审核期间原授信额度继续可用；审核通过后按新额度与账期执行。"
+          description="审核期间原授信额度继续可用；审核通过后按新额度与账期执行"
           class="notice"
         />
         <a-descriptions bordered :column="{ xs: 1, sm: 2, md: 2 }">
@@ -69,7 +69,7 @@
                 style="width:100%"
                 addon-before="¥"
               />
-              <p class="hint">不得低于已用额度 ¥{{ money(account?.usedLimit) }}，最高 500,000 元。</p>
+              <p class="hint">不得低于已用额度 ¥{{ money(account?.usedLimit) }}，最高 500,000 元</p>
             </a-form-item>
             <a-form-item label="新账期（7 ~ 15 天）" name="termDays">
               <a-radio-group v-model:value="form.termDays" class="terms">
@@ -208,7 +208,7 @@ function confirmSubmit() {
   }
   Modal.confirm({
     title: '确认提交调额申请？',
-    content: `申请额度 ¥${money(form.requestedLimit)} / ${form.termDays} 天。审核期间当前授信继续可用。`,
+    content: `申请额度 ¥${money(form.requestedLimit)} / ${form.termDays} 天审核期间当前授信继续可用`,
     okText: '提交申请',
     cancelText: '取消',
     onOk: submit
@@ -235,7 +235,7 @@ async function submit() {
 function confirmWithdraw() {
   Modal.confirm({
     title: '撤回调额申请？',
-    content: '撤回后本次申请不再进入审核，你可以重新提交新的调额申请。',
+    content: '撤回后本次申请不再进入审核，你可以重新提交新的调额申请',
     okText: '确认撤回',
     cancelText: '取消',
     okButtonProps: { danger: true },

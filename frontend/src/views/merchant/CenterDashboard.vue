@@ -4,7 +4,7 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心 · 工作台</div>
         <h1>{{ greeting }}，{{ storeName }}</h1>
-        <p>今天有 {{ kpis.pendingShip || 0 }} 笔订单待发货，近 7 日销售额 {{ money(kpis.weekAmount) }} 元。</p>
+        <p>今天有 {{ kpis.pendingShip || 0 }} 笔订单待发货，近 7 日销售额 {{ money(kpis.weekAmount) }} 元</p>
       </div>
       <div class="hero-actions">
         <a-button size="large" class="pill" @click="$router.push('/merchant/center/orders')"><FileText :size="15" class="inline-block mr-1 align-middle" /> 处理订单</a-button>
@@ -76,7 +76,7 @@
             <span class="todo-go">→</span>
           </button>
         </template>
-        <div v-else class="todo-empty"><CheckCircle2 :size="24" class="text-emerald-500 inline-block align-middle" /><div><b>一切井然有序</b><p>暂无待处理事项，继续保持。</p></div></div>
+        <div v-else class="todo-empty"><CheckCircle2 :size="24" class="text-emerald-500 inline-block align-middle" /><div><b>一切井然有序</b><p>暂无待处理事项，继续保持</p></div></div>
       </a-card>
     </section>
 

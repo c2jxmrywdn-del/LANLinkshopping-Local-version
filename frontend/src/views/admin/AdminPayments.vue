@@ -35,8 +35,8 @@
         <template v-else-if="column.key === 'op'">
           <a-space wrap>
             <a-button size="small" @click="$router.push('/admin/payments/' + record.orderNo)">详情</a-button>
-            <!-- P0-C：旧的一步式「退款」按钮已移除（直接调 /payment/refund 会被出款守卫 403/409 拦截）。
-                 可出款状态统一走「平台复核 → 通过并出款 / 驳回」。 -->
+            <!-- P0-C：旧的一步式「退款」按钮已移除（直接调 /payment/refund 会被出款守卫 403/409 拦截）
+                 可出款状态统一走「平台复核 → 通过并出款 / 驳回」 -->
             <a-button v-if="isPlatformReviewable(record)" type="primary" size="small" danger
                       @click="openReview(record)">平台复核</a-button>
             <a-button v-if="record.refundStatus === 'applied'" size="small" @click="openReject(record)">驳回申请</a-button>
@@ -61,7 +61,7 @@
           show-icon
           class="review-alert"
           message="当前退款状态不可平台复核"
-          description="请先完成商户初审（或退货验货）后再复核；若已被驳回，需买家提交售后工单申诉、由平台「重开复核」。"
+          description="请先完成商户初审（或退货验货）后再复核；若已被驳回，需买家提交售后工单申诉、由平台「重开复核」"
         />
         <a-alert
           v-else
@@ -69,7 +69,7 @@
           show-icon
           class="review-alert"
           message="平台复核通过将立即原路出款（不可撤回）"
-          :description="reviewTarget?.currentRmaNo ? `本单为售后单（RMA ${reviewTarget.currentRmaNo}），通过后由 RMA 复核链出款并结案。` : '本单为普通订单退款（链A）。出款前请核对退款原因、凭证与审批历史。'"
+          :description="reviewTarget?.currentRmaNo ? `本单为售后单（RMA ${reviewTarget.currentRmaNo}），通过后由 RMA 复核链出款并结案` : '本单为普通订单退款（链A）出款前请核对退款原因、凭证与审批历史'"
         />
 
         <a-descriptions :column="2" size="small" bordered class="review-desc">
@@ -84,7 +84,7 @@
 
         <!-- 退款凭证（链A t_order.refund_evidences）：平台复核必须能核对凭证 -->
         <RefundEvidenceGallery v-if="reviewEvidenceJson" :evidences="reviewEvidenceJson" class="review-evidence" />
-        <p v-else class="review-no-evidence">该单未上传退款凭证（链B 凭证请到售后单详情核对）。</p>
+        <p v-else class="review-no-evidence">该单未上传退款凭证（链B 凭证请到售后单详情核对）</p>
 
         <!-- 双人留痕审批历史：MERCHANT 初审 + PLATFORM 复核/驳回/重开 -->
         <div class="review-history">

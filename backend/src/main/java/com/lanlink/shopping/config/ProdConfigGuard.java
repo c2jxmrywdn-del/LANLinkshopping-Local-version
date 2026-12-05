@@ -50,12 +50,12 @@ public class ProdConfigGuard {
 
         if (!cookieSecure) {
             throw new IllegalStateException(
-                    "生产环境 Session Cookie 的 secure=false，会导致 Cookie 明文跨站传输。"
-                            + "请通过 HTTPS 部署并移除 SESSION_COOKIE_SECURE=false 覆盖（application-prod.yml 默认已为 true）。");
+                    "生产环境 Session Cookie 的 secure=false，会导致 Cookie 明文跨站传输"
+                            + "请通过 HTTPS 部署并移除 SESSION_COOKIE_SECURE=false 覆盖（application-prod.yml 默认已为 true）");
         }
         // SameSite=None 必须同时 Secure，否则现代浏览器会直接丢弃该 Cookie —— 这里 secure 已保证为 true。
         if ("none".equalsIgnoreCase(sameSite) && !cookieSecure) {
-            throw new IllegalStateException("SameSite=None 必须与 Secure=true 同时启用。");
+            throw new IllegalStateException("SameSite=None 必须与 Secure=true 同时启用");
         }
 
         // 沙箱社交登录 = 任何人无需凭证即可登录固定演示账号，生产必须关闭
@@ -63,7 +63,7 @@ public class ProdConfigGuard {
         if (prod && socialSandboxEnabled) {
             throw new IllegalStateException(
                     "生产环境禁止开启社交登录沙箱（app.social.sandbox-enabled=true）："
-                            + "该端点无需凭证即可登录演示账号。请设置 SOCIAL_SANDBOX_ENABLED=false。");
+                            + "该端点无需凭证即可登录演示账号请设置 SOCIAL_SANDBOX_ENABLED=false");
         }
     }
 }

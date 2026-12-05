@@ -2,7 +2,7 @@ import { prefetchRoute } from '../utils/routePrefetcher'
 
 /**
  * 链接与元素预取指令 v-prefetch
- * 在用户鼠标悬停超过 65ms 或元素进入可视区时提前预热路由与数据。
+ * 在用户鼠标悬停超过 65ms 或元素进入可视区时提前预热路由与数据
  *
  * 用法:
  * <router-link to="/mall" v-prefetch="'mall'">商城</router-link>

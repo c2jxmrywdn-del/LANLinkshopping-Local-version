@@ -4,7 +4,7 @@
     <a-card :bordered="false" class="card">
       <div class="eyebrow">WORKFLOW / BATCH IMPORT</div>
       <h1>商品批量导入</h1>
-      <p class="lead">把商品清单交给可恢复工作流：逐条发布、失败自动重试，进程中断也能从断点继续。</p>
+      <p class="lead">把商品清单交给可恢复工作流：逐条发布、失败自动重试，进程中断也能从断点继续</p>
 
       <a-tabs v-model:activeKey="mode">
         <a-tab-pane key="json" tab="粘贴 JSON">
@@ -100,17 +100,17 @@ const percentStatus = computed(() =>
   status.value === 'failed' ? 'exception' : status.value === 'completed' ? 'success' : 'active')
 
 // 汇总行整体构造为单个字符串节点：DOM 翻译层无法处理被插值拆散的多个文本节点，
-// 若逐段替换会得到 "Total 5 items, 3 failed 2 条。" 式乱序残留，故在此按语言直接成句。
+// 若逐段替换会得到 "Total 5 items, 3 failed 2 条" 式乱序残留，故在此按语言直接成句
 const summaryText = computed(() => {
   const r = result.value
   if (!r) return ''
   if (locale.value === 'en-US') {
     return `${r.total} in total · ${r.succeeded} succeeded · ${r.failed} failed.`
   }
-  return `共 ${r.total} 条，成功 ${r.succeeded} 条，失败 ${r.failed} 条。`
+  return `共 ${r.total} 条，成功 ${r.succeeded} 条，失败 ${r.failed} 条`
 })
 
-// 示例数据（JSON 占位符）里的中文随语言切换为等义英文，避免英文模式下示例残留中文。
+// 示例数据（JSON 占位符）里的中文随语言切换为等义英文，避免英文模式下示例残留中文
 const jsonPlaceholder = computed(() =>
   locale.value === 'en-US'
     ? '[{"title":"Portland Cement P.O42.5 (bagged)","brand":"Huaxin","spec":"50kg/bag","price":420,"indId":1,"catId":2,"coverUrl":"/uploads/cement.jpg","stock":8000,"detail":"Direct from the manufacturer"}]'

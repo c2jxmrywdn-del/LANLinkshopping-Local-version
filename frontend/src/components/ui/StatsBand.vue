@@ -72,15 +72,15 @@
 
 <script setup>
 /**
- * StatsBand — 移植自 21st.dev「Stats Band」(kuratlielia) 的完整实现（MIT）。
+ * StatsBand — 移植自 21st.dev「Stats Band」(kuratlielia) 的完整实现（MIT）
  * 上游用 motion 的 useInView + animate(0, value) 做进入视口计数，并内置四类迷你图表：
- * trend（面积趋势线 + 末端光点）、uptime（密集条，<100 记为缺口）、distribution（直方图 + 目标刻度）。
+ * trend（面积趋势线 + 末端光点）、uptime（密集条，<100 记为缺口）、distribution（直方图 + 目标刻度）
  * 本 Vue 版：
  *  - rAF + easeOutCubic 等价替代 motion 的 [0.16,1,0.3,1] 缓动，逐帧直写 textContent；
  *  - sizer 占位 + live 叠加，数字变宽时不抖动（与上游一致）；
  *  - 进入视口沿用户设计：柱子 scaleY(0→1)、趋势线 clip-path 展开、末点 1s 后落点；
  *  - divided 布局保留发丝分隔线与逐条描线动画；
- *  - 主题接入站内暖象牙 + 海军蓝 + 金色令牌，不再使用上游的黑底白字。
+ *  - 主题接入站内暖象牙 + 海军蓝 + 金色令牌，不再使用上游的黑底白字
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 

@@ -151,9 +151,9 @@ const txt = computed(() => isEn.value ? {
   quoteStatusMap: { SUBMITTED: 'Submitted', ACCEPTED: 'Accepted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', EXPIRED: 'Expired' }
 } : {
   title: '询价中心',
-  sub: '发布采购需求，对比商户报价，按报价总额接受并生成订单。',
+  sub: '发布采购需求，对比商户报价，按报价总额接受并生成订单',
   noticeTitle: '平台边界',
-  noticeBody: '平台不参与议价、不承诺成交、不代收交易款。商户报价为要约，接受后按报价总额成交，不再叠加优惠券、积分或会员折扣。',
+  noticeBody: '平台不参与议价、不承诺成交、不代收交易款商户报价为要约，接受后按报价总额成交，不再叠加优惠券、积分或会员折扣',
   publish: '发布询价', refresh: '刷新', empty: '暂无询价单',
   colRfqNo: '询价单号', colTitle: '标题', colQty: '数量', colDeadline: '报价截止',
   colStatus: '状态', colOp: '操作', viewQuotes: '查看报价', publishFirst: '发布第一条询价',
@@ -166,7 +166,7 @@ const txt = computed(() => isEn.value ? {
   cQty: '数量', cDeadline: '报价截止', noQuotes: '暂无报价',
   unitDefault: '单位', qTotal: '总额', qValid: '有效期至', qRemark: '备注',
   accept: '接受报价', acceptTitle: '接受该报价',
-  acceptWarn: '接受后将按报价总额生成订单；报价订单不支持优惠券、积分与会员折扣。',
+  acceptWarn: '接受后将按报价总额生成订单；报价订单不支持优惠券、积分与会员折扣',
   dealTotal: '成交总额', receiver: '收货人', receiverPh: '联系人姓名',
   phone: '联系电话', phonePh: '联系电话', address: '收货地址', addressPh: '详细收货地址',
   payType: '支付方式', payCorporate: '对公转账', payBalance: '余额支付', payTerm: '企业账期',

@@ -50,7 +50,7 @@ class ExternalInfoFetchServiceGatewayPipelineTest {
                 {"ok": true, "data": {"article": {"headline": "%s",
                     "url": "https://www.ithome.com/0/1.htm", "originUrl": "%s",
                     "publishedAt": "2026-11-17T08:00:00+08:00",
-                    "body": "螺纹钢现货报价上调，贸易商出货节奏加快，社会库存去化提速明显。"},
+                    "body": "螺纹钢现货报价上调，贸易商出货节奏加快，社会库存去化提速明显"},
                   "source": {"originSite": "www.ithome.com", "redirectChain": []},
                   "robots": {"checked": [], "allowed": true},
                   "fingerprint": {"bodySha256": "%s", "titleSha256": "abc", "simhash": "0123456789abcdef",
@@ -117,7 +117,8 @@ class ExternalInfoFetchServiceGatewayPipelineTest {
 
         // 同题重发（模拟 Redis 挂时的第二同题原始 URL）：existsByTitle 兜底拦住，不产生第二行
         boolean saved = service.persistGatewayArticle(
-                itemJson(gatewayItem("unavailable", true, "螺纹钢现货报价上调", "bb".repeat(32), null)));
+                itemJson(gatewayItem("unavailable", true, "螺纹钢现货报价上调", "bb".repeat(32), null)),
+                new java.util.concurrent.atomic.AtomicInteger(0));
         assertFalse(saved, "同题重发必须被 existsByTitle 兜底拦住");
         verify(newsService, times(1)).saveExternal(any());
     }

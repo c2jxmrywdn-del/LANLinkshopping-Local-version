@@ -269,8 +269,8 @@ public class LiveServiceImpl implements LiveService {
         // 站内通知商户审核结果
         if (room.getUserId() != null) {
             messageService.send(room.getUserId(), "live", approved ? "直播间审核通过" : "直播间审核未通过",
-                    approved ? "直播间「" + room.getTitle() + "」已通过平台审核，可在商户中心开播。"
-                            : "直播间「" + room.getTitle() + "」未通过审核：" + upd.getRejectReason() + "。可修改后重新提交。",
+                    approved ? "直播间「" + room.getTitle() + "」已通过平台审核，可在商户中心开播"
+                            : "直播间「" + room.getTitle() + "」未通过审核：" + upd.getRejectReason() + "可修改后重新提交",
                     "live:" + roomId);
         }
         return true;

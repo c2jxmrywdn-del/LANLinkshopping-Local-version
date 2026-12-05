@@ -28,6 +28,21 @@ public enum UserIdentity {
             List.of("product:view", "product:search", "cart:manage", "order:create", "order:view",
                     "address:manage", "profile:manage", "merchant:manage", "product:publish",
                     "credit:view", "credit:apply", "credit:repay")),
+
+    /*
+     * 平台业务类型账号（三类）。
+     *
+     * 定位：不是采购方，也不是平台管理员。它们只读商品与技术资料，并各自带一个
+     * 业务标记权限（tech:*），用于前端显示角色标签、服务端做业务动作（如抢单）时的身份判断。
+     * 刻意不给 order:create / cart:manage：这三类账号不参与下单，避免平台人员占用客户交易链路。
+     */
+    PLATFORM_EXPERT("platform_expert", "平台专家", "技术方案评估、产线诊断、专业答疑",
+            List.of("product:view", "product:search", "tech:expert")),
+    TECH_BROKER("tech_broker", "技术经纪人", "需求撮合、方案对接、项目跟进",
+            List.of("product:view", "product:search", "tech:broker")),
+    BUSINESS_STAFF("business_staff", "业务专员", "客户对接、工单跟进、现场协调",
+            List.of("product:view", "product:search", "tech:staff")),
+
     ADMIN("admin", "管理员", "全部前台服务 + 平台运营后台（数据概览、商户管理、商品管理、交易管理、审计日志）",
             List.of("admin:all"));
 

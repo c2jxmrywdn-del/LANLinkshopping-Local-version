@@ -1,9 +1,9 @@
 /**
- * Stripe 卡支付确认的共享封装（OrderDetail / MyOrders 复用；Checkout 为独立弹窗实现）。
+ * Stripe 卡支付确认的共享封装（OrderDetail / MyOrders 复用；Checkout 为独立弹窗实现）
  *
  * 安全边界：卡号/CVC 只在 Stripe Elements iframe 内采集，这里只做
  * clientSecret + 卡控件 → confirmCardPayment（含 3DS）→ 结果判定；
- * 任何配置缺失/卡被拒都必须抛出可行动错误，调用方不得把"预授权已建立"当成功。
+ * 任何配置缺失/卡被拒都必须抛出可行动错误，调用方不得把"预授权已建立"当成功
  */
 import { loadStripeOnce } from '../../utils/stripeLoader'
 
@@ -15,7 +15,7 @@ function stripeError(message) {
 }
 
 /**
- * 校验后端 /payment/create 返回的 payInfo 必备字段。
+ * 校验后端 /payment/create 返回的 payInfo 必备字段
  * @returns {{clientSecret:string, publishableKey:string}}
  */
 export function validateStripePayInfo(payInfo) {
@@ -31,7 +31,7 @@ export function validateStripePayInfo(payInfo) {
 }
 
 /**
- * 用已挂载的 StripeCardElement 完成 PaymentIntent 确认（自动处理 3DS / next_action）。
+ * 用已挂载的 StripeCardElement 完成 PaymentIntent 确认（自动处理 3DS / next_action）
  * @param {{ensureCardElement:() => Promise<object>}} cardComponent StripeCardElement 组件实例（通过 ref 获取）
  * @param {{clientSecret?:string, publishableKey?:string}} payInfo 后端 payInfo
  * @param {{name?:string, phone?:string, email?:string}} [billingDetails]
@@ -63,7 +63,7 @@ export async function confirmStripeCardPayment(cardComponent, payInfo, billingDe
 }
 
 /**
- * 统一结果判定：只有 succeeded 才能提示"支付成功"。
+ * 统一结果判定：只有 succeeded 才能提示"支付成功"
  * @param {string} status
  * @returns {{ok:boolean, processing:boolean, message:string}}
  */

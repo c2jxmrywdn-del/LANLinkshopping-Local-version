@@ -61,14 +61,14 @@ public class TechComplianceGuard {
         for (String claim : FORBIDDEN_CLAIMS) {
             if (text.contains(claim)) {
                 throw new BusinessException(400,
-                        field + "包含不合规表述「" + claim + "」。平台不得使用政府背书、成交担保类承诺，请改为客观描述服务内容。");
+                        field + "包含不合规表述「" + claim + "」平台不得使用政府背书、成交担保类承诺，请改为客观描述服务内容");
             }
         }
         String scannable = stripAllowedContext(text);
         for (String term : SENSITIVE_TERMS) {
             if (scannable.contains(term)) {
                 throw new BusinessException(400,
-                        field + "包含不允许的内容「" + term + "」。平台不得发布违法违规服务或黑产能力，请删除后重新提交。");
+                        field + "包含不允许的内容「" + term + "」平台不得发布违法违规服务或黑产能力，请删除后重新提交");
             }
         }
     }
@@ -113,7 +113,7 @@ public class TechComplianceGuard {
                         "交易场所须经批准；收储需尽调与减值机制", "上海技术交易所等交易场所")
         ));
         out.put("notice", "以上边界依据公开政策与监管要求整理，具体合作以书面协议及属地主管部门要求为准；"
-                + "平台不替代持牌机构出具法定结论，也不承诺交易结果。");
+                + "平台不替代持牌机构出具法定结论，也不承诺交易结果");
         return out;
     }
 
@@ -138,11 +138,11 @@ public class TechComplianceGuard {
     public static String aiBoundaryClauseZh() {
         return "【技术服务业务边界】平台仅是技术信息的发布与协作工具，不是交易场所，"
                 + "不承办专利代理（申请/复审/无效/著录变更/许可备案），不以平台名义出具科技成果评价或鉴定结论，"
-                + "不归集或代收交易资金，不宣称政府背书、指定或认可。"
+                + "不归集或代收交易资金，不宣称政府背书、指定或认可"
                 + "涉及上述事项时，只能回答「须由具备资质的机构办理」，"
-                + "并使用「拟合作/生态参考」表述，禁止「国家级」「官方指定」「包授权」「保证成交」等说法。"
+                + "并使用「拟合作/生态参考」表述，禁止「国家级」「官方指定」「包授权」「保证成交」等说法"
                 + "标注为演示数据、未核验或未签约的内容不得作为事实、资质、合作方或政策依据引用；"
-                + "若只有这类内容可引，应回答「该信息为演示样例，暂无可核实依据」。";
+                + "若只有这类内容可引，应回答「该信息为演示样例，暂无可核实依据」";
     }
 
     public static String aiBoundaryClauseEn() {

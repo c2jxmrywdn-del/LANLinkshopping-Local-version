@@ -822,7 +822,7 @@ public class OutboundModelConfigService {
                     // 与其他出站路径一致：发送已保存密钥前先校验目标地址，防止库内地址被改写后外带密钥
                     validateOutboundBaseUrl(ch.baseUrl());
                     String endpoint = chatCompletionsEndpoint(ch.baseUrl());
-                    String sysPrompt = "你是 LANLinkshopping 电商平台的专业客服与知识库专家。请根据用户的电商咨询问题，生成一段规范、亲切、准确的中文客服回答草稿（150字以内），并提取3至5个最核心的搜索匹配关键词（以逗号分隔）。"
+                    String sysPrompt = "你是 LANLinkshopping 电商平台的专业客服与知识库专家请根据用户的电商咨询问题，生成一段规范、亲切、准确的中文客服回答草稿（150字以内），并提取3至5个最核心的搜索匹配关键词（以逗号分隔）"
                             + "输出格式必须严格为：\n回答：[回答内容]\n关键词：[词1,词2,词3]";
                     String userPrompt = "用户咨询问题：" + cleanQ;
                     String reqBody = objectMapper.writeValueAsString(Map.of(
@@ -884,19 +884,19 @@ public class OutboundModelConfigService {
 
     private Map<String, Object> generateLocalDraft(String question) {
         String q = question.toLowerCase();
-        String answer = "您好！感谢您的咨询。我们已为您记录该问题，平台将持续完善相关服务。如需即时人工协助，请联系客服热线或在线客服。";
+        String answer = "您好！感谢您的咨询我们已为您记录该问题，平台将持续完善相关服务如需即时人工协助，请联系客服热线或在线客服";
         List<String> keywords = new ArrayList<>();
         if (q.contains("物流") || q.contains("快递") || q.contains("发货") || q.contains("到哪")) {
-            answer = "您好！关于物流配送进度，您可进入【我的订单】点击对应订单查询实时物流轨迹与运单号；如遇配送延误，我们可为您联系承运方催促。";
+            answer = "您好！关于物流配送进度，您可进入【我的订单】点击对应订单查询实时物流轨迹与运单号；如遇配送延误，我们可为您联系承运方催促";
             keywords.addAll(List.of("物流", "快递", "运单", "发货", "配送"));
         } else if (q.contains("退款") || q.contains("退货") || q.contains("售后")) {
-            answer = "您好！关于售后退换，在订单签收后支持通过订单详情申请售后服务，平台将在审核通过后为您原路退款或换货。";
+            answer = "您好！关于售后退换，在订单签收后支持通过订单详情申请售后服务，平台将在审核通过后为您原路退款或换货";
             keywords.addAll(List.of("退款", "退货", "售后", "换货"));
         } else if (q.contains("发票") || q.contains("开票") || q.contains("支付")) {
-            answer = "您好！订单支付完成后，可在【我的订单】-【申请开票】填写抬头信息开具电子发票；支持微信、支付宝及企业对公账户付款。";
+            answer = "您好！订单支付完成后，可在【我的订单】-【申请开票】填写抬头信息开具电子发票；支持微信、支付宝及企业对公账户付款";
             keywords.addAll(List.of("发票", "开票", "支付", "报销"));
         } else if (q.contains("优惠") || q.contains("活动") || q.contains("积分") || q.contains("会员")) {
-            answer = "您好！平台会定期上线会员专享与满减促销活动，您可在【领券中心】与【会员专区】领取抵扣优惠并查看积分累计规则。";
+            answer = "您好！平台会定期上线会员专享与满减促销活动，您可在【领券中心】与【会员专区】领取抵扣优惠并查看积分累计规则";
             keywords.addAll(List.of("会员", "积分", "活动", "优惠", "促销"));
         } else {
             keywords.add(question.length() > 15 ? question.substring(0, 15) : question);

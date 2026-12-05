@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { h, defineComponent, createApp, nextTick } from 'vue'
 
-// 只测「运营后台入驻邀约页」的接线：接口、二维码、组件全 mock，不触网不碰 canvas。
+// 只测「运营后台入驻邀约页」的接线：接口、二维码、组件全 mock，不触网不碰 canvas
 vi.mock('qrcode', () => ({ default: { toCanvas: vi.fn() } }))
 vi.mock('../../api/invite', () => ({
   inviteApi: {
@@ -116,10 +116,10 @@ describe('AdminMerchantInvite 运营后台入驻邀约', () => {
   })
 
   /**
-   * 运营后台是唯一允许看到邀请码明文的入口。
+   * 运营后台是唯一允许看到邀请码明文的入口
    *
    * <p>前台（个人中心、活动中心弹窗）必须隐藏明文，因此组件默认 showCode=false；
-   * 本页必须显式开启，否则运营无法把码口述/录入线下渠道。
+   * 本页必须显式开启，否则运营无法把码口述/录入线下渠道
    */
   it('显式开启 showCode（运营后台才展示邀请码明文）', async () => {
     inviteApi.issueMerchantApplyCode.mockResolvedValue({

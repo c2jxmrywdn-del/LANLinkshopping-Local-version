@@ -88,7 +88,7 @@ public class TechAppraisalService {
         appraisal.setInstitutionId(institution.getOrgId());
         appraisal.setStandardCode("GB/T 44731-2024");
         appraisal.setStatus("SUBMITTED");
-        appraisal.setDisclaimer("平台不直接出具评价结论；评价报告由合作机构按约定标准与程序出具，平台提供材料辅导与流程跟踪。");
+        appraisal.setDisclaimer("平台不直接出具评价结论；评价报告由合作机构按约定标准与程序出具，平台提供材料辅导与流程跟踪");
         appraisalMapper.insert(appraisal);
 
         var project = projectService.createProject(userId, "APPRAISAL", "成果评价 · " + req.getTitle(), "INTAKE",
@@ -100,7 +100,7 @@ public class TechAppraisalService {
 
         eventPublisher.publishEvent(new TechSideEffectEvent(userId, "成果评价申请已提交",
                 "「" + req.getTitle() + "」已提交至 " + institution.getName()
-                        + "，陪跑项目 " + project.getProjectNo() + " 已创建，平台将协助完成材料清单与进度跟踪。",
+                        + "，陪跑项目 " + project.getProjectNo() + " 已创建，平台将协助完成材料清单与进度跟踪",
                 appraisal.getAppraisalNo()));
         return appraisal;
     }

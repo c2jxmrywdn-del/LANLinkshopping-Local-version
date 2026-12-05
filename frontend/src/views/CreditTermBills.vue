@@ -4,7 +4,7 @@
       <div>
         <div class="eyebrow">CREDIT BILLS</div>
         <h1>账单中心</h1>
-        <p>按到期日管理应付账单与还款计划。</p>
+        <p>按到期日管理应付账单与还款计划</p>
       </div>
       <div class="hero-actions">
         <a-button @click="$router.push('/credit-term')">返回账期中心</a-button>
@@ -17,7 +17,7 @@
       type="error"
       show-icon
       message="账单加载失败"
-      description="请检查网络连接后重试，或稍后再访问。"
+      description="请检查网络连接后重试，或稍后再访问"
       class="notice"
     >
       <template #action><a-button size="small" @click="load">重试</a-button></template>

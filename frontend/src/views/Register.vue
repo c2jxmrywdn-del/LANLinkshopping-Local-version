@@ -6,14 +6,14 @@
         class="invite-alert"
         type="info"
         show-icon
-        :message="`已通过邀请链接注册，注册后自动绑定邀请人（邀请码 ${inviteCode}）。`"
+        :message="`已通过邀请链接注册，注册后自动绑定邀请人（邀请码 ${inviteCode}）`"
       />
       <a-form :model="form" layout="vertical" @finish="submit">
         <a-form-item label="注册身份">
           <div class="role-note">
-            <div>注册后获得普通用户（采购方）身份。</div>
+            <div>注册后获得普通用户（采购方）身份</div>
             <div>
-              如需成为商户，请提交<a href="/merchant" @click.prevent="router.push('/merchant')">商户入驻申请</a>。
+              如需成为商户，请提交<a href="/merchant" @click.prevent="router.push('/merchant')">商户入驻申请</a>
             </div>
           </div>
         </a-form-item>

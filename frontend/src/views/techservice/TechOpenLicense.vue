@@ -4,10 +4,10 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">OPEN LICENSE · 开放许可专区</span>
-        <h1>让专利先被用起来，再谈收益。</h1>
+        <h1>让专利先被用起来，再谈收益</h1>
         <p>
-          专区公示开放许可专利与许可条件，提供声明要点、意向书、计价说明与备案材料模板。
-          平台只做信息公示、材料模板与流程陪跑；备案由具备资质的知识产权服务机构代办，平台不出具备案证明。
+          专区公示开放许可专利与许可条件，提供声明要点、意向书、计价说明与备案材料模板
+          平台只做信息公示、材料模板与流程陪跑；备案由具备资质的知识产权服务机构代办，平台不出具备案证明
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="go('/tech/demands')">提交实施意向</button>
@@ -20,7 +20,7 @@
       <TechSectionHead
         eyebrow="OPEN LICENSE PATENTS"
         title="开放许可专利"
-        desc="许可方式为开放许可、已上架的专利成果；许可费与条件以权利人声明为准，平台不代为定价。"
+        desc="许可方式为开放许可、已上架的专利成果；许可费与条件以权利人声明为准，平台不代为定价"
       >
         <template #action>
           <button type="button" class="tech-link" @click="reload">刷新 →</button>
@@ -48,7 +48,7 @@
         </div>
         <div v-else-if="!loading" class="tech-empty">
           <b>暂无开放许可专利</b>
-          <span>权利人可在成果库将许可方式设为开放许可，材料包模板可先行下载参考。</span>
+          <span>权利人可在成果库将许可方式设为开放许可，材料包模板可先行下载参考</span>
         </div>
       </a-spin>
     </section>
@@ -57,7 +57,7 @@
       <TechSectionHead
         eyebrow="MATERIAL KIT"
         title="开放许可材料包"
-        desc="以下模板由平台提供，填写后可由合作机构核验并代办备案；平台不代替行政机关受理。"
+        desc="以下模板由平台提供，填写后可由合作机构核验并代办备案；平台不代替行政机关受理"
       />
       <div class="tech-bento">
         <article class="tech-card span-2">
@@ -113,7 +113,7 @@ const fallbackProcess = [
   '签署许可合同并完成平台存证',
   '合作机构代办备案，平台跟踪实施反馈'
 ]
-const fallbackNote = '平台只做信息公示、材料模板与流程陪跑；开放许可备案由具备资质的知识产权服务机构代办，平台不出具备案证明，也不承诺许可成交结果。'
+const fallbackNote = '平台只做信息公示、材料模板与流程陪跑；开放许可备案由具备资质的知识产权服务机构代办，平台不出具备案证明，也不承诺许可成交结果'
 
 const documents = ref(fallbackDocuments)
 const process = ref(fallbackProcess)

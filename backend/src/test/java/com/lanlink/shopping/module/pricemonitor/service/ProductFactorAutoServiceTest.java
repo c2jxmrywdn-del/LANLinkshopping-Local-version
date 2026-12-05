@@ -16,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -93,7 +94,7 @@ class ProductFactorAutoServiceTest {
                 .thenReturn(Map.of("clean", true, "reason", "", "title", p.getTitle(), "detail", ""));
         when(aiService.factors(eq(1069L), eq("zh"))).thenReturn(factorResult());
         // 检索链契约破坏（未来直接抛异常）：必须降级，绝不阻断快照落库
-        when(webSearch.searchMarketInfo(eq(""), eq(5)))
+        when(webSearch.searchMarketInfoDetailed(eq(""), eq(10)))
                 .thenThrow(new IllegalStateException("web search unavailable: connect timeout"));
 
         assertDoesNotThrow(() -> service.analyzeOne(1069L));
@@ -117,8 +118,10 @@ class ProductFactorAutoServiceTest {
         when(safetyFilter.screenProductText(any(), any()))
                 .thenReturn(Map.of("clean", true, "reason", "", "title", p.getTitle(), "detail", ""));
         when(aiService.factors(eq(1069L), eq("zh"))).thenReturn(factorResult());
-        when(webSearch.searchMarketInfo(eq(""), eq(5))).thenReturn(List.of(
-                new MarketWebSearchService.WebInfoItem("钢材行情", "https://example.com", "涨")));
+        when(webSearch.searchMarketInfoDetailed(eq(""), eq(10))).thenReturn(
+                new MarketWebSearchService.MarketInfoResult(List.of(
+                        new MarketWebSearchService.WebInfoItem("钢材行情", "https://example.com", "涨",
+                                "example.com", null, 1.0)), 1, 0, Map.of()));
 
         service.analyzeOne(1069L);
 
@@ -138,7 +141,8 @@ class ProductFactorAutoServiceTest {
         when(safetyFilter.screenProductText(any(), any()))
                 .thenReturn(Map.of("clean", true, "reason", "", "title", "t", "detail", ""));
         when(aiService.factors(anyLong(), eq("zh"))).thenReturn(factorResult());
-        when(webSearch.searchMarketInfo(any(), eq(5))).thenReturn(List.of());
+        when(webSearch.searchMarketInfoDetailed(any(), eq(10))).thenReturn(
+                new MarketWebSearchService.MarketInfoResult(List.of(), 0, 0, Map.of()));
 
         Map<String, Integer> out = service.analyzeMissing();
 
@@ -163,6 +167,40 @@ class ProductFactorAutoServiceTest {
         assertTrue(sql.contains("LIMIT 100"), "first-round scan must be bounded: " + sql);
     }
 
+    /**
+     * 历史缺陷：rebuildAll() 直接复用 analyzeMissing()，而后者首轮 LIMIT 100，
+     * 于是「全量重建」永远只重算 prod_id 最小的 100 个，剩下的只能等定时任务每轮 +100。
+     * 全量重建必须不受 100 条限制。
+     */
+    @Test
+    void rebuildAllIsNotBoundedByLimit100() {
+        List<Product> many = new ArrayList<>();
+        for (long id = 1; id <= 150; id++) {
+            Product p = new Product();
+            p.setProdId(id);
+            many.add(p);
+        }
+        when(productMapper.selectList(any())).thenReturn(many);
+        when(productMapper.selectById(anyLong())).thenAnswer(inv -> {
+            Product p = new Product();
+            p.setProdId(inv.getArgument(0));
+            p.setStatus(1);
+            return p;
+        });
+
+        Map<String, Integer> out = service.rebuildAll();
+
+        ArgumentCaptor<Wrapper<Product>> cap = ArgumentCaptor.forClass(Wrapper.class);
+        verify(productMapper).selectList(cap.capture());
+        String sql = String.valueOf(cap.getValue().getSqlSegment()) + " "
+                + String.valueOf(cap.getValue().getCustomSqlSegment());
+        assertFalse(sql.contains("LIMIT 100"), "全量重建不得带 LIMIT 100: " + sql);
+        // 遍历范围必须是全部 150 个（而非前 100 个）。analyzed 计数依赖 analyzeOne 的完整依赖链，
+        // 单测里只验证「每个商品都被尝试过」，不把成功数当断言。
+        verify(productMapper, times(150)).selectById(anyLong());
+        assertTrue(out.containsKey("analyzed"));
+    }
+
     @Test
     void analyzeMissingRespectsEnabledSwitch() {
         ReflectionTestUtils.setField(service, "enabled", false);
@@ -185,7 +223,8 @@ class ProductFactorAutoServiceTest {
         // daemon 线程完成清表 + 重算扫描
         verify(jdbc, timeout(5000)).update("DELETE FROM t_product_factor_auto");
         verify(jdbc, timeout(5000)).update("DELETE FROM t_product_factor_auto_fail");
-        verify(jdbc, timeout(5000)).update(COOLDOWN_SQL);
+        // 全量重建不再复用 analyzeMissing()（它首轮 LIMIT 100，会导致永远只重算前 100 个商品），
+        // 改为一次性遍历全部在售商品，因此不再触发 analyzeMissing 的冷却复位 SQL。
         verify(productMapper, timeout(5000)).selectList(any());
     }
 

@@ -4,8 +4,8 @@
     <header class="cv-hero">
       <DotPattern class="cv-dots" :width="18" :height="18" :cr="1.2" />
       <div class="cv-hero-copy">
-        <h1>大促会场<span class="cv-dot">。</span></h1>
-        <p>行业大促一站逛齐，<br class="cv-br" />促销让利与热销现货同场直采。</p>
+        <h1>大促会场<span class="cv-dot"></span></h1>
+        <p>行业大促一站逛齐，<br class="cv-br" />促销让利与热销现货同场直采</p>
       </div>
       <div class="cv-hero-side">
         <div class="cv-stats">

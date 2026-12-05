@@ -33,7 +33,7 @@ class TechExpertServiceTest {
         req.setExpertType(type);
         req.setOrganization("上海某高校（演示）");
         req.setDomains("机器视觉");
-        req.setBio("长期从事机器人视觉研究。");
+        req.setBio("长期从事机器人视觉研究");
         req.setConsultFee(new BigDecimal("1000"));
         return req;
     }
@@ -60,7 +60,7 @@ class TechExpertServiceTest {
     @Test
     void applyRejectsForbiddenEndorsementClaim() {
         TechExpertApplyRequest req = request("李某", "EXPERT");
-        req.setBio("本平台为政府指定评价机构，保证通过。");
+        req.setBio("本平台为政府指定评价机构，保证通过");
         assertThrows(BusinessException.class, () -> service.applyExpert(1L, req));
         verify(expertMapper, never()).insert(any(TechExpert.class));
     }

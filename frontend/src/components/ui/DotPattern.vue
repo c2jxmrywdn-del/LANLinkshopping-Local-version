@@ -16,9 +16,9 @@
 <script setup>
 /**
  * DotPattern — Magic UI dot-pattern 的 Vue 移植（上游 magicuidesign/magicui，MIT；
- * 原始源码 docs/ui-reference/magicui/dot-pattern.tsx）。
+ * 原始源码 docs/ui-reference/magicui/dot-pattern.tsx）
  * SVG pattern 随容器尺寸铺点；glow=true 时逐点随机相位呼吸（CSS 动画，
- * transform-box: fill-box 保证 scale 以自身为中心）。颜色跟随 currentColor。
+ * transform-box: fill-box 保证 scale 以自身为中心）颜色跟随 currentColor
  */
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 

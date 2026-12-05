@@ -152,7 +152,7 @@ public class LogisticsPhase2SchemaInitializer implements ApplicationRunner {
                 "{\"upstairs\":{\"basePrice\":40,\"perFloorPrice\":15}," +
                         "\"oversizeOverweight\":{\"surchargeRate\":0.15}}");
 
-        log.info("[logistics-phase2-schema] 物流发货 Phase 2 数据模型初始化完成。");
+        log.info("[logistics-phase2-schema] 物流发货 Phase 2 数据模型初始化完成");
     }
 
     /** 单个大件模板的阶梯/VAS/起价回填：空配置守卫 + 配置成功置启用 */

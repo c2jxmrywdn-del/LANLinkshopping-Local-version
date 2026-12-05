@@ -2,10 +2,10 @@ import { describe, it, expect, vi } from 'vitest'
 import { waitForOrderPaid } from './waitForOrderPaid'
 
 /**
- * 支付成功判定的服务端核对。
+ * 支付成功判定的服务端核对
  *
  * 缺陷形态：Stripe 扣款成功后前端直接提示"支付成功"，但平台唯一事实源是 webhook；
- * webhook 晚到或丢失时，用户看到"支付成功"却在订单列表看到"未支付"。
+ * webhook 晚到或丢失时，用户看到"支付成功"却在订单列表看到"未支付"
  */
 describe('waitForOrderPaid', () => {
   it('第一次查询就已支付时立即返回 true，不做多余轮询', async () => {

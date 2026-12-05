@@ -16,6 +16,7 @@ import config
 import prompt
 import rewards
 from config import INTENT_CODES
+from eval_capability_local import active_adapter_names, model_source, require_active_adapter, sha256_file
 
 SPLITS = config.DATA_DIR / "splits"
 
@@ -43,8 +44,9 @@ def main():
     from unsloth import FastLanguageModel
 
     model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=args.base, adapter_name=args.adapter, max_seq_length=1024,
+        model_name=model_source(args.base, args.adapter), max_seq_length=1024,
         full_finetuning=False, load_in_4bit=True)
+    active_adapters = require_active_adapter(args.adapter, active_adapter_names(model))
     FastLanguageModel.for_inference(model)
     tokenizer.padding_side = "left"
     if tokenizer.pad_token is None:
@@ -77,6 +79,9 @@ def main():
     report = rewards.evaluate(y_true, y_pred, INTENT_CODES)
     report.update({
         "model": f"{args.base}+{Path(args.adapter).name}", "tag": args.tag,
+        "adapter_path": args.adapter,
+        "adapter_sha256": sha256_file(Path(args.adapter) / "adapter_model.safetensors"),
+        "active_adapters": active_adapters,
         "eval_set": args.eval_set,
         "eval_sha256": __import__("hashlib").sha256(Path(args.eval_set).read_bytes()).hexdigest(),
         "harness": "local transformers greedy (非网关 llama.cpp)：同数据同提示词，可对照基线但非同一推理栈",

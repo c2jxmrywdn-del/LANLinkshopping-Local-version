@@ -1,6 +1,6 @@
 <template>
   <div class="module-page">
-    <div class="page-head"><div><div class="eyebrow">WALLET / TRANSACTIONS</div><h1>钱包流水</h1><p>按收入、支出、退款查看完整资金轨迹。</p></div><a-button @click="$router.push('/wallet')">返回钱包</a-button></div>
+    <div class="page-head"><div><div class="eyebrow">WALLET / TRANSACTIONS</div><h1>钱包流水</h1><p>按收入、支出、退款查看完整资金轨迹</p></div><a-button @click="$router.push('/wallet')">返回钱包</a-button></div>
     <a-card :bordered="false" class="glass-card">
       <div class="filters">
         <a-select v-model:value="type" allow-clear placeholder="全部类型" style="width:180px">

@@ -3,7 +3,7 @@ import { QR_RENDER_DEFAULTS, buildLoginQrPayload, buildPayQrPayload, randomToken
 
 // 说明：二维码的 canvas 渲染（qrcode.toCanvas / toDataURL）依赖真实浏览器 canvas，
 // jsdom 未实现 getContext，故此处只覆盖不触碰 DOM 的纯逻辑：
-// 随机令牌、payload 组装（随机生成器）与渲染默认参数。
+// 随机令牌、payload 组装（随机生成器）与渲染默认参数
 
 describe('二维码随机生成器（utils/qrCode）', () => {
   it('正常：randomToken 产出指定长度、URL 安全字符，且两次不同', () => {

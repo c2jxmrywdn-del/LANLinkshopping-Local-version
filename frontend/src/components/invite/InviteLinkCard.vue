@@ -2,9 +2,9 @@
   <!--
     不用 `ll-glass--day`：该材质用 140deg 四段线性渐变模拟玻璃斜面，
     在邀请卡这种大面积浅底上会呈现明显的斜向明暗分界（像一道斜光栅），
-    且其 ::before 还有 6s 循环扫光，视觉上「一直在动」。
+    且其 ::before 还有 6s 循环扫光，视觉上「一直在动」
     邀请卡是信息型卡片（链接/二维码/表单），需要稳定可读的平面底色，
-    因此改用组件自己的纯色底 + 细边（见 .invite-card 样式）。
+    因此改用组件自己的纯色底 + 细边（见 .invite-card 样式）
   -->
   <section class="invite-card">
     <header class="invite-head">
@@ -50,10 +50,10 @@
         </div>
 
         <!--
-          邀请码明文只在运营后台展示（show-code）。
+          邀请码明文只在运营后台展示（show-code）
           前台（买家/商户/运营的前台入口）一律不显示 code：
           ① 邀请码是可注册的凭据，明文外露等于把"可分享凭据"直接摆在页面上；
-          ② 前台用户只需要「复制链接 / 扫码」，不需要看到码本身。
+          ② 前台用户只需要「复制链接 / 扫码」，不需要看到码本身
         -->
         <p v-if="showCode" class="invite-code">
           <span class="invite-code-label">{{ tx('邀请码', 'Invite code') }}</span>
@@ -130,20 +130,20 @@ const props = defineProps({
   // 是否挂载后自动拉取邀请链接；父级自带数据时可关掉
   autoLoad: { type: Boolean, default: true },
   /**
-   * 父级已拿到的链接数据（与 getInviteLink 返回结构一致）。
+   * 父级已拿到的链接数据（与 getInviteLink 返回结构一致）
    *
    * <p>用于运营后台这类「链接来源不是 /invite/link」的场景：父级自行请求
-   * /invite/admin/merchant-apply 后把结果传进来，组件只负责展示/复制/二维码/保存。
+   * /invite/admin/merchant-apply 后把结果传进来，组件只负责展示/复制/二维码/保存
    */
   initialLink: { type: Object, default: null },
   /** 是否显示组件内的「重新生成」按钮（父级自己管按钮时关掉，避免两个入口） */
   showRotate: { type: Boolean, default: true },
   /**
-   * 是否展示邀请码明文。
+   * 是否展示邀请码明文
    *
    * <p>默认 false：前台（买家/商户/运营的前台入口）只展示链接与二维码，
-   * 不暴露可直接注册的邀请码。仅运营后台（{@code AdminMerchantInvite}）显式传 true，
-   * 因为运营需要把码口述/录入到线下渠道。
+   * 不暴露可直接注册的邀请码仅运营后台（{@code AdminMerchantInvite}）显式传 true，
+   * 因为运营需要把码口述/录入到线下渠道
    */
   showCode: { type: Boolean, default: false }
 })
@@ -163,7 +163,7 @@ const usesInputId = `invite-uses-${String(useId()).replace(/[^a-zA-Z0-9]/g, '')}
 const MAX_USES_LIMIT = 10000
 
 // 业务失败时拦截器 reject 的是 new Error(后端 message)；网络/超时则是原始 axios 错误，
-// 其 message 为英文（Network Error 等），不应直接展示给用户。
+// 其 message 为英文（Network Error 等），不应直接展示给用户
 function errorText(e, fallback) {
   if (!e || e.isAxiosError || e.name === 'AxiosError') return fallback
   const msg = typeof e.message === 'string' ? e.message.trim() : ''
@@ -205,8 +205,8 @@ const usedCount = computed(() => {
 const remainingUses = computed(() => {
   if (!maxUses.value) return -1
   const n = Number(link.value?.remainingUses)
-  // 后端约定 -1 = 不限；仅在 maxUses>0 时才有意义。缺失/负值一律按 max-used 兜底，
-  // 避免脏数据把仍可用的链接误判成"已用尽"。
+  // 后端约定 -1 = 不限；仅在 maxUses>0 时才有意义缺失/负值一律按 max-used 兜底，
+  // 避免脏数据把仍可用的链接误判成"已用尽"
   return Number.isFinite(n) && n >= 0 ? n : Math.max(0, maxUses.value - usedCount.value)
 })
 const exhausted = computed(() => maxUses.value > 0 && remainingUses.value === 0)
@@ -216,10 +216,10 @@ const copyDisabled = computed(() => !link.value?.url || unusable.value)
 const saveDisabled = computed(() => !link.value?.url || unusable.value || qrError.value)
 
 /**
- * 商家入驻邀约码（inviteType=merchant_apply）。
+ * 商家入驻邀约码（inviteType=merchant_apply）
  *
  * <p>与「注册邀请」区分：注册邀请一律给买家身份；入驻邀约码不能直接注册成商户，
- * 被邀请人必须提交入驻申请并通过审核，所以文案要写清"需审核"。
+ * 被邀请人必须提交入驻申请并通过审核，所以文案要写清"需审核"
  */
 const isMerchantApply = computed(() => link.value?.inviteType === 'merchant_apply')
 const isMerchantInvite = computed(() => isMerchantApply.value
@@ -459,9 +459,9 @@ defineExpose({ reload: load, rotate })
 </script>
 
 <style scoped>
-/* 邀请卡：平面浅底 + 细边 + 轻投影。
+/* 邀请卡：平面浅底 + 细边 + 轻投影
    刻意不使用 ll-glass--day 的斜向渐变与扫光动画——信息型卡片要稳定可读，
-   斜向明暗分界在浅底上会像"光栅"，也容易被误认为渲染错误。 */
+   斜向明暗分界在浅底上会像"光栅"，也容易被误认为渲染错误 */
 .invite-card{
   box-sizing:border-box;
   width:100%;

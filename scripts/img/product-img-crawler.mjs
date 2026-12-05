@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 
-const ROOT = 'D:/桌面/LANLinkShopping/Shopping'
+const ROOT = 'D:/Desktop/LANLinkShopping/Shopping'
 const OUT_DIR = path.join(ROOT, 'out/imgreplace')
 const PUB_DIR = path.join(ROOT, 'frontend/public/products')
 const PRODS_TSV = path.join(OUT_DIR, 'prods.tsv')

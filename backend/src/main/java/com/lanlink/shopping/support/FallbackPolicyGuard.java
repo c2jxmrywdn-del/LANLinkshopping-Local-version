@@ -48,7 +48,7 @@ public final class FallbackPolicyGuard {
                     + "早上好|早安|中午好|下午好|晚安|晚上好|"
                     + "辛苦了|辛苦啦|你辛苦|多谢|谢谢|谢谢你|感谢|感谢你|麻烦你|麻烦您|"
                     + "再见|拜拜|good morning|good afternoon|good evening|hi|hello|hey|thanks|thank you)"
-                    + "[\\s!！?？。.，,、～~·啊呀嘛呗哦呢哈]*)+$", Pattern.CASE_INSENSITIVE);
+                    + "[\\s!！?？.，,、～~·啊呀嘛呗哦呢哈]*)+$", Pattern.CASE_INSENSITIVE);
 
     // 知识问答信号：平台业务域关键词（命中即判定为知识问答 → 只走本地知识库）
     private static final List<String> KNOWLEDGE_SIGNALS = List.of(

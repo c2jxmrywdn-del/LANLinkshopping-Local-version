@@ -1,12 +1,12 @@
 /**
- * 用户习惯收集（分析类 Cookie 的落地实现）。
+ * 用户习惯收集（分析类 Cookie 的落地实现）
  *
- * - 授权门控：仅在 Cookie 偏好中心的"分析 Cookie"开启后记录；撤回授权立即停止并清除。
+ * - 授权门控：仅在 Cookie 偏好中心的"分析 Cookie"开启后记录；撤回授权立即停止并清除
  * - 存储载体：第一方 Cookie ll_habit（JSON，30 天，SameSite=Lax）——搜索词、类目偏好、
- *   最近浏览商品与访问次数；仅存非敏感浏览偏好，不含任何凭证信息。
+ *   最近浏览商品与访问次数；仅存非敏感浏览偏好，不含任何凭证信息
  * - 跨设备同步：登录用户将画像节流上报到 /profile/habits/report（服务端按用户存储）；
- *   游客仅保留在本机 Cookie。
- * - 透明可控：画像内容可在"隐私与 Cookie"偏好中心查看，并支持一键清除（本机 + 服务端）。
+ *   游客仅保留在本机 Cookie
+ * - 透明可控：画像内容可在"隐私与 Cookie"偏好中心查看，并支持一键清除（本机 + 服务端）
  */
 import { hasCookieConsent } from './cookieConsent'
 
@@ -55,8 +55,8 @@ let reportTimer = null
 let serverSynced = false // 每次页面加载最多回读一次（登录状态变化靠下一次路由触发重查）
 
 /**
- * 登录且已授权时，从服务端拉回画像副本与本地 Cookie 合并（跨设备续用的"读"侧）。
- * 服务端 updatedAt 较新才回写本机；期间本机新增的增量按次数取大/并集兜底，不丢失。
+ * 登录且已授权时，从服务端拉回画像副本与本地 Cookie 合并（跨设备续用的"读"侧）
+ * 服务端 updatedAt 较新才回写本机；期间本机新增的增量按次数取大/并集兜底，不丢失
  */
 async function syncFromServer() {
   if (serverSynced) return
@@ -148,7 +148,7 @@ export function recordProductView(product) {
   scheduleReport()
 }
 
-/** 记录一次访问（路由切换时调用；30 分钟窗口去重）。首访触发一次服务端画像回读 */
+/** 记录一次访问（路由切换时调用；30 分钟窗口去重）首访触发一次服务端画像回读 */
 export function recordVisit() {
   syncFromServer()
   const p = gate()

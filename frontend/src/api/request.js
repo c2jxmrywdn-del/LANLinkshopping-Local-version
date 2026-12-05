@@ -5,14 +5,14 @@ import { hideBusyLoading } from '../utils/busy'
 import { isCsrfProtectedMutation } from './csrfPolicy'
 
 /**
- * 会话失效统一收口：清 Pinia 登录态 + 清 localStorage 快照。
+ * 会话失效统一收口：清 Pinia 登录态 + 清 localStorage 快照
  *
  * <p>为什么必须在拦截器里清快照：路由守卫在 store 为空时会回落到 `ll_user` 快照，
  * 只跳登录页而不清快照的话，下一次导航到受保护页会被旧快照再次放行，
- * 页面接口随即全部 401、再被踢回登录页——形成反复跳转的循环。
+ * 页面接口随即全部 401、再被踢回登录页——形成反复跳转的循环
  *
  * <p>动态 import 避免 request.js ↔ store/user.js 的循环依赖
- * （user store 依赖 api/index.js，后者依赖本文件）。
+ * （user store 依赖 api/index.js，后者依赖本文件）
  */
 function clearSession() {
   try {
@@ -40,9 +40,9 @@ let csrfToken = null
 let csrfTokenRequest = null
 
 /**
- * 错误提示去重：同一文案 5 秒内只弹一次。
+ * 错误提示去重：同一文案 5 秒内只弹一次
  * 首屏并发预加载（行业/热门/分类等）同时失败时，原来会叠出 3-4 条一模一样的 toast，
- * 看起来像"服务崩了"；去重后只保留一条，且不阻塞后续操作。
+ * 看起来像"服务崩了"；去重后只保留一条，且不阻塞后续操作
  */
 const toastLastAt = new Map()
 /**
@@ -67,13 +67,13 @@ function notify(text, level = 'warning', key) {
 /** 主动拉取并缓存 CSRF 令牌 */
 export async function fetchCsrfToken() {
   // silent：令牌获取失败（如匿名会话 401）不弹"请先登录"、不跳登录页——
-  // 由发起原请求的调用按其自身 silent 语义处理；遥测类静默通道依赖此约束。
+  // 由发起原请求的调用按其自身 silent 语义处理；遥测类静默通道依赖此约束
   const data = await request.get('/user/csrf-token', { silent: true })
   csrfToken = data.token
   return csrfToken
 }
 
-// 首个并发写请求共用一次令牌获取，避免同时请求造成重复会话初始化。
+// 首个并发写请求共用一次令牌获取，避免同时请求造成重复会话初始化
 async function ensureCsrfToken() {
   if (csrfToken) return csrfToken
   if (!csrfTokenRequest) {
@@ -115,17 +115,17 @@ request.interceptors.response.use(
     if (body && body.code !== 200) {
       if ([429, 502, 503, 504].includes(Number(body.code))) {
         // 不再弹全屏"系统正在繁忙处理"遮罩：一次失败就遮住整页 3-5 秒体验很差；
-        // 改为轻量 toast，用户可继续操作/重试（本地 AI 请求已单独放宽超时）。
-        // silent 请求（埋点/遥测/错误上报）拥塞时不打扰用户。
+        // 改为轻量 toast，用户可继续操作/重试（本地 AI 请求已单独放宽超时）
+        // silent 请求（埋点/遥测/错误上报）拥塞时不打扰用户
         if (!res.config.silent) notify(body.message || '系统繁忙，请稍后重试', 'warning', 'll-api-error')
         /*
-         * 必须把业务码挂到 error 上。
+         * 必须把业务码挂到 error 上
          *
          * 后端有些端点用 `HTTP 200 + body.code=503` 表达"依赖服务不可用"
-         * （例如多模态 RAG 的 /multimodal/*，因为它是可选增强能力）。
+         * （例如多模态 RAG 的 /multimodal/*，因为它是可选增强能力）
          * 如果只 reject 一个 Error，调用方拿到的是纯字符串消息，
-         * 无法区分"真的系统繁忙"和"该功能未启用"，只能统一弹通用提示。
-         * 挂 bizCode 后，页面可以据此展示"改用文本知识库"这类可行动引导。
+         * 无法区分"真的系统繁忙"和"该功能未启用"，只能统一弹通用提示
+         * 挂 bizCode 后，页面可以据此展示"改用文本知识库"这类可行动引导
          */
         const busyErr = new Error(body.message || '系统繁忙')
         busyErr.bizCode = Number(body.code)
@@ -166,7 +166,7 @@ request.interceptors.response.use(
       err.bizCode = bodyCode !== undefined ? Number(bodyCode) : (resp ? Number(resp.status) : 0)
     }
     // 局部超时/网络中断不再弹全屏"系统繁忙"遮罩：AI 推理本身可能较慢，超时只提示即可，
-    // 只有服务端明确 429/502/503/504（真拥塞）才显示排队遮罩，避免误伤正常长请求。
+    // 只有服务端明确 429/502/503/504（真拥塞）才显示排队遮罩，避免误伤正常长请求
     const isCongested = !!(resp && [429, 502, 503, 504].includes(Number(resp.status)))
     if (isCongested) {
       if (!err.config?.silent) notify('系统繁忙，请稍后重试', 'warning', 'll-api-error')
@@ -190,7 +190,7 @@ request.interceptors.response.use(
     }
     if (!err.config?.silent) {
       // 统一按状态码给出可行动的信息：原来所有 4xx/5xx 一律"网络异常"，
-      // 413（文件过大）、403（无权限）这类本来能自助处理的错误被掩盖。
+      // 413（文件过大）、403（无权限）这类本来能自助处理的错误被掩盖
       const status = resp ? Number(resp.status) : 0
       const serverMsg = resp && resp.data && typeof resp.data === 'object' && typeof resp.data.message === 'string'
         ? resp.data.message : ''

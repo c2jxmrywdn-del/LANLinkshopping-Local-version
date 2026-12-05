@@ -4,8 +4,8 @@
     <header class="tc-hero">
       <DotPattern class="tc-dots" :width="18" :height="18" :cr="1.2" />
       <div class="tc-hero-copy">
-        <h1>任务中心<span class="tc-dot">。</span></h1>
-        <p>做任务赢积分与成长值，<br class="tc-br" />奖励经会员积分闭环自动到账。</p>
+        <h1>任务中心<span class="tc-dot"></span></h1>
+        <p>做任务赢积分与成长值，<br class="tc-br" />奖励经会员积分闭环自动到账</p>
       </div>
       <div class="tc-hero-side">
         <div class="tc-stats">

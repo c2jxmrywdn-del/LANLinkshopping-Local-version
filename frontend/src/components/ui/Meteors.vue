@@ -9,10 +9,10 @@
 <script setup>
 /**
  * Meteors — Magic UI meteors 的 Vue 移植（上游 magicuidesign/magicui，MIT；
- * 原始源码 docs/ui-reference/magicui/meteors.tsx）。
+ * 原始源码 docs/ui-reference/magicui/meteors.tsx）
  * 差异：left 取容器宽百分比（上游取 window.innerWidth，仅适合全屏宿主）；
- * 新增 color/tailLength props 以适配深色卡（上游固定 zinc 灰）。
- * 容器自身 overflow:hidden + 圆角继承，流星不会溢出宿主卡。
+ * 新增 color/tailLength props 以适配深色卡（上游固定 zinc 灰）
+ * 容器自身 overflow:hidden + 圆角继承，流星不会溢出宿主卡
  */
 import { onMounted, ref } from 'vue'
 

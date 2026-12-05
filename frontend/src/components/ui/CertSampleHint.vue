@@ -19,8 +19,8 @@ import { computed } from 'vue'
 import { certSampleOf } from '../../utils/certSamples'
 
 /**
- * 证照示例照片（营业执照 / 完税凭证 / 特殊经营许可证）。
- * 只做填写引导，不参与真实材料校验；图片为本地静态资源，离线可用。
+ * 证照示例照片（营业执照 / 完税凭证 / 特殊经营许可证）
+ * 只做填写引导，不参与真实材料校验；图片为本地静态资源，离线可用
  */
 const props = defineProps({
   /** license | tax | permit */

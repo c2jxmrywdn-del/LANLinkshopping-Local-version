@@ -13,28 +13,50 @@
       @primary-click="handleIslandAction"
     />
 
-    <!-- Apple 营销页式 Hero -->
+    <!--
+      企业采购工作台式页头。
+
+      改版前是营销页大标题 + 胶囊按钮，读起来像消费电商的促销页；
+      企业客户关心的是「这个月能省多少、账期够不够用、还有什么待办」，
+      所以这里换成：面包屑式标题 + 一句话定位 + 四个可核对指标的汇总条。
+    -->
     <header class="cp-hero">
-      <DotPattern class="cp-dots" :width="18" :height="18" :cr="1.2" />
       <div class="cp-hero-copy">
-        <h1>活动中心<span class="cp-dot">。</span></h1>
-        <p>领券、限时秒杀与积分激励，<br class="cp-br" />一站式搞定企业采购。</p>
+        <span class="cp-eyebrow">PROCUREMENT POLICY · 采购政策中心</span>
+        <h1>采购政策与账期</h1>
+        <p>集中查看平台采购券、价格政策与积分返利，管理企业账期额度与待办事项。</p>
       </div>
-      <div class="cp-hero-side">
-        <div class="cp-stats">
-          <div class="cp-stat"><b><NumberTicker :value="acts.length" /></b><span>进行中</span></div>
-          <div class="cp-stat" v-if="couponCount"><b><NumberTicker :value="couponCount" /></b><span>可领券</span></div>
-        </div>
-        <div class="cp-hero-links">
-          <ShimmerButton class="cp-cta" background="var(--ll-primary, #1E6EB8)"
-                         shimmer-color="rgba(255,255,255,.9)" @click="$router.push('/activity/my')">我的券包</ShimmerButton>
-          <button type="button" class="cp-pill plain" @click="$router.push('/coupons')">领券中心</button>
-          <button type="button" class="cp-pill plain" @click="$router.push('/tasks')">任务中心</button>
-          <button type="button" class="cp-pill plain" @click="$router.push('/venue')">大促会场</button>
-          <button type="button" class="cp-pill plain" @click="$router.push('/activity/rules')">活动规则</button>
-        </div>
+      <div class="cp-hero-links">
+        <button type="button" class="cp-btn primary" @click="$router.push('/coupons')">
+          我的采购券 <span class="cp-btn-count" v-if="couponCount">{{ couponCount }}</span>
+        </button>
+        <button type="button" class="cp-btn" @click="$router.push('/credit-term')">企业账期</button>
+        <button type="button" class="cp-btn" @click="$router.push('/activity/rules')">政策规则</button>
       </div>
     </header>
+
+    <!-- 企业采购汇总条：四个可核对的数字，替代原来的"进行中活动数" -->
+    <section class="cp-summary" aria-label="采购汇总">
+      <div class="cp-sum-item">
+        <span class="cp-sum-label">生效政策</span>
+        <b class="cp-sum-value"><NumberTicker :value="activePolicyCount" /><i>项</i></b>
+      </div>
+      <div class="cp-sum-item">
+        <span class="cp-sum-label">本月可节省</span>
+        <b class="cp-sum-value"><i>¥</i><NumberTicker :value="monthSaving" /></b>
+      </div>
+      <div class="cp-sum-item">
+        <span class="cp-sum-label">账期可用额度</span>
+        <b class="cp-sum-value" :class="{ muted: !userHasCredit }">
+          <template v-if="userHasCredit"><i>¥</i><NumberTicker :value="Number(creditAvailable)" /></template>
+          <template v-else>{{ creditAvailable }}</template>
+        </b>
+      </div>
+      <div class="cp-sum-item">
+        <span class="cp-sum-label">待办</span>
+        <b class="cp-sum-value"><NumberTicker :value="todoCount" /><i>项</i></b>
+      </div>
+    </section>
 
     <!-- Apple Cards Carousel 真实 B2B 热销现货画廊 (Aceternity UI 移植，全端自适应触控) -->
     <section id="apple-carousel-sec" class="apple-showcase-section">
@@ -47,98 +69,94 @@
       />
     </section>
 
-    <!-- Apple VisionOS 空间液态微光专区 (真实业务：企业账期、实时秒杀、VIP会员) -->
-    <section class="apple-glass-section">
-      <div class="glass-section-head">
-        <span class="glass-badge">VISIONOS SPATIAL B2B</span>
-        <h2>企业数字化采购专区</h2>
-        <p>3D 视角自适应跟随与镜面高光透光，享受极致沉浸式采购体验</p>
-      </div>
-      <div class="glass-cards-grid">
+    <!--
+      企业采购面板：账期额度 / 价格政策 / 会员协议价 / 签到返利。
+      改版前是 3D 倾斜玻璃卡 + 镜面高光，视觉上像消费品的沉浸式体验；
+      这里换成平铺的业务面板：左边是数值与状态，右边是唯一的主操作。
+    -->
+    <section class="cp-panels">
+      <header class="cp-panels-head">
+        <div>
+          <span class="cp-eyebrow">ACCOUNT OVERVIEW · 账户与政策</span>
+          <h2>企业采购账户</h2>
+        </div>
+        <p>以下数据来自你的企业账户，可随时核对；金额与额度以结算页和账期账单为准。</p>
+      </header>
+      <div class="cp-panels-grid">
         <!-- 业务卡片 1: 企业信用账期 (真实授信状态) -->
-        <AppleGlassCard :max-tilt="8" :spotlight-size="320" class="glass-deal-item">
-          <div class="glass-deal-inner">
-            <div class="glass-deal-top">
-              <span class="glass-deal-tag">B2B CREDIT TERMS</span>
-              <span class="glass-deal-badge">{{ userHasCredit ? '授信已生效' : '30-60天免息' }}</span>
-            </div>
-            <h3 class="glass-deal-title">企业信用账期结算</h3>
-            <p class="glass-deal-desc">
-              {{ userHasCredit ? `当前总授信额度 ¥${creditLimit}，可用额度充足。支持先采购后付款与对公集中核销。` : '免抵押循环授信，最高可享 ¥500,000 企业账期额度，缓解资金周转压力，支持按月对账。' }}
-            </p>
-            <div class="glass-deal-footer">
-              <div class="glass-deal-price">
-                <span class="currency">¥</span>
-                <span class="amount">{{ userHasCredit ? creditLimit : '500,000' }}</span>
-                <span class="credit-sub">{{ userHasCredit ? '授信额度' : '最高可申' }}</span>
-              </div>
-              <button type="button" class="glass-deal-btn" @click="$router.push('/credit-term')">
-                {{ userHasCredit ? '查看账单' : '申请授信' }}
-              </button>
-            </div>
+        <article class="cp-panel">
+          <div class="cp-panel-top">
+            <span class="cp-panel-tag">CREDIT TERMS</span>
+            <span class="cp-panel-status" :class="userHasCredit ? 'ok' : 'idle'">
+              {{ userHasCredit ? '授信已生效' : '未开通' }}
+            </span>
           </div>
-        </AppleGlassCard>
+          <h3>企业账期额度</h3>
+          <p class="cp-panel-desc">
+            {{ userHasCredit
+              ? `可用额度 ¥${creditLimit}，支持先采购后付款与对公集中核销，按月出账。`
+              : '开通后可享循环授信，采购时直接使用账期结算，按月对账还款。' }}
+          </p>
+          <dl class="cp-panel-kv">
+            <div><dt>可用额度</dt><dd>{{ userHasCredit ? '¥' + creditLimit : '—' }}</dd></div>
+            <div><dt>结算方式</dt><dd>先货后款</dd></div>
+          </dl>
+          <button type="button" class="cp-panel-btn" @click="$router.push('/credit-term')">
+            {{ userHasCredit ? '查看账期账单' : '申请开通账期' }}
+          </button>
+        </article>
 
         <!-- 业务卡片 2: 真实后端秒杀活动 (动态提取自 acts 中的 flash_sale) -->
-        <AppleGlassCard :max-tilt="8" :spotlight-size="320" class="glass-deal-item">
-          <div class="glass-deal-inner">
-            <div class="glass-deal-top">
-              <span class="glass-deal-tag">FLASH SALE LIVE</span>
-              <span class="glass-deal-badge" :class="{ 'hot': !!activeFlashSale }">
-                {{ activeFlashSale ? (rateText(activeFlashSale.discountRate) + ' 折秒杀') : '限时抢购' }}
-              </span>
-            </div>
-            <h3 class="glass-deal-title">{{ activeFlashSale ? activeFlashSale.title : '行业大促特惠专场' }}</h3>
-            <p class="glass-deal-desc">
-              {{ activeFlashSale ? `距离秒杀结束剩余 ${remainText(activeFlashSale.endTime)}，全场现货火热抢购中。` : '精选工业备件、办公耗材与智能硬件阶梯满减，下单自动享受活动让利。' }}
-            </p>
-            <div class="glass-deal-footer">
-              <div class="glass-deal-price">
-                <Zap v-if="activeFlashSale" :size="20" class="inline-block text-amber-500 mr-1 align-middle" />
-                <span v-else class="currency">¥</span>
-                <span class="amount">{{ activeFlashSale ? (rateText(activeFlashSale.discountRate) + '折') : '满减' }}</span>
-                <span v-if="activeFlashSale" class="credit-sub">限时抢购</span>
-              </div>
-              <button type="button" class="glass-deal-btn" @click="handleFlashSaleClick">
-                立即抢购
-              </button>
-            </div>
+        <article class="cp-panel">
+          <div class="cp-panel-top">
+            <span class="cp-panel-tag">PRICE POLICY</span>
+            <span class="cp-panel-status" :class="activeFlashSale ? 'ok' : 'idle'">
+              {{ activeFlashSale ? '生效中' : '暂无' }}
+            </span>
           </div>
-        </AppleGlassCard>
+          <h3>{{ activeFlashSale ? activeFlashSale.title : '阶梯价格政策' }}</h3>
+          <p class="cp-panel-desc">
+            {{ activeFlashSale
+              ? `当前政策剩余 ${remainText(activeFlashSale.endTime)}，在有效期内下单自动适用，无需领券。`
+              : '按采购量分档计价，达到对应数量后结算页自动按阶梯单价计算。' }}
+          </p>
+          <dl class="cp-panel-kv">
+            <div><dt>优惠方式</dt><dd>{{ activeFlashSale ? rateText(activeFlashSale.discountRate) + ' 折' : '阶梯折扣' }}</dd></div>
+            <div><dt>适用范围</dt><dd>{{ activeFlashSale && activeFlashSale.indName ? activeFlashSale.indName + '行业' : '全场商品' }}</dd></div>
+          </dl>
+          <button type="button" class="cp-panel-btn" @click="activeFlashSale ? goDetail(activeFlashSale) : $router.push('/mall')">
+            查看适用商品
+          </button>
+        </article>
 
         <!-- 业务卡片 3: VIP 批发采购与会员积分抵扣 -->
-        <AppleGlassCard :max-tilt="8" :spotlight-size="320" class="glass-deal-item">
-          <div class="glass-deal-inner">
-            <div class="glass-deal-top">
-              <span class="glass-deal-tag">VIP WHOLESALE</span>
-              <span class="glass-deal-badge">全场通享</span>
-            </div>
-            <h3 class="glass-deal-title">VIP 批发采购与积分抵扣</h3>
-            <p class="glass-deal-desc">
-              企业 VIP 会员专享 95 折阶梯折扣，累计积分可全额冲抵货款，专属采购顾问一对一协同跟单。
-            </p>
-            <div class="glass-deal-footer">
-              <div class="glass-deal-price">
-                <span class="currency">折</span>
-                <span class="amount">9.5</span>
-                <span class="credit-sub">VIP 专属价</span>
-              </div>
-              <button type="button" class="glass-deal-btn" @click="$router.push('/membership')">
-                查看权益
-              </button>
-            </div>
+        <article class="cp-panel">
+          <div class="cp-panel-top">
+            <span class="cp-panel-tag">MEMBER TERMS</span>
+            <span class="cp-panel-status" :class="user.isVip ? 'ok' : 'idle'">
+              {{ user.isVip ? 'VIP 生效' : '未开通 VIP' }}
+            </span>
           </div>
-        </AppleGlassCard>
+          <h3>会员协议价与积分抵扣</h3>
+          <p class="cp-panel-desc">
+            VIP 企业账户享阶梯协议价，累计积分可按规则抵扣货款，专属顾问协同跟单。
+          </p>
+          <dl class="cp-panel-kv">
+            <div><dt>协议折扣</dt><dd>9.5 折</dd></div>
+            <div><dt>积分抵扣</dt><dd>可用</dd></div>
+          </dl>
+          <button type="button" class="cp-panel-btn" @click="$router.push('/membership')">查看会员条款</button>
+        </article>
 
         <!-- 业务卡片 4: 每日签到（会员激励：连续天数徽标 + 本月签到日历 + 幂等签到） -->
-        <AppleGlassCard :max-tilt="8" :spotlight-size="320" class="glass-deal-item ck-card">
+        <article class="cp-panel ck-card">
+          <div class="cp-panel-top">
+            <span class="cp-panel-tag">POINTS REBATE</span>
+            <span class="cp-panel-status" :class="checkinState.signedToday ? 'ok' : 'idle'">{{ checkinBadgeText }}</span>
+          </div>
           <div class="glass-deal-inner ck-inner">
             <div class="ck-info">
-              <div class="glass-deal-top">
-                <span class="glass-deal-tag">DAILY CHECK-IN</span>
-                <span class="glass-deal-badge" :class="{ hot: !checkinState.signedToday }">{{ checkinBadgeText }}</span>
-              </div>
-              <h3 class="glass-deal-title">每日签到</h3>
+              <h3>每日签到返积分</h3>
               <p class="glass-deal-desc ck-note">{{ checkinNote }}</p>
               <!-- 7 天签到积分阶梯（可视化）：后端 checkinPointsFor 档位为 10 分起步、连签每日 +5、第 7 天起封顶 40，
                    此处仅做前端展示，档位与断签/幂等口径全部沿用后端 -->
@@ -157,7 +175,7 @@
                   <span class="amount">{{ signedThisMonth }}</span>
                   <span class="credit-sub">本月已签</span>
                 </div>
-                <button type="button" class="glass-deal-btn" :disabled="checkinState.signedToday || checkinLoading" @click="doCheckin">
+                <button type="button" class="cp-panel-btn" :disabled="checkinState.signedToday || checkinLoading" @click="doCheckin">
                   {{ checkinState.signedToday ? '已签到' : '立即签到' }}
                 </button>
               </div>
@@ -174,7 +192,7 @@
               </div>
             </div>
           </div>
-        </AppleGlassCard>
+        </article>
       </div>
     </section>
 
@@ -304,8 +322,8 @@
     <!--
       邀请好友（从「注册有礼」卡片进入）：
       复用个人中心同一个 InviteLinkCard —— 专属链接不可篡改、二维码与链接同源、
-      支持复制/下载/重新生成/有效期与次数限制。身份规则由服务端决定：
-      任何角色在前台生成的邀请，被邀请人注册后都是普通用户（买家）。
+      支持复制/下载/重新生成/有效期与次数限制身份规则由服务端决定：
+      任何角色在前台生成的邀请，被邀请人注册后都是普通用户（买家）
     -->
     <a-modal
       v-model:open="inviteOpen"
@@ -317,7 +335,7 @@
       class="invite-modal"
     >
       <p class="invite-modal-hint">
-        分享专属链接或二维码，好友通过你的邀请注册后，系统自动记录邀请关系并发放「注册有礼」积分。
+        分享专属链接或二维码，好友通过你的邀请注册后，系统自动记录邀请关系并发放「注册有礼」积分
       </p>
       <InviteLinkCard :size="168" />
     </a-modal>
@@ -350,17 +368,14 @@ import { resolveStorageUrl } from '../utils/storageUrl'
 
 import BeamPanel from '../components/ui/BeamPanel.vue'
 import Meteors from '../components/ui/Meteors.vue'
-import DotPattern from '../components/ui/DotPattern.vue'
 import NumberTicker from '../components/ui/NumberTicker.vue'
 import AnimatedShinyText from '../components/ui/AnimatedShinyText.vue'
 import AnimatedIcon from '../components/ui/AnimatedIcon.vue'
 import { ArrowRight } from 'lucide-vue-next'
-import ShimmerButton from '../components/ui/ShimmerButton.vue'
 
 // 引入 21st.dev Apple UI 风格组件
 import AppleDynamicIsland from '../components/ui/AppleDynamicIsland.vue'
 import AppleCardsCarousel from '../components/ui/AppleCardsCarousel.vue'
-import AppleGlassCard from '../components/ui/AppleGlassCard.vue'
 import AppleDock from '../components/ui/AppleDock.vue'
 import InviteLinkCard from '../components/invite/InviteLinkCard.vue'
 
@@ -370,10 +385,10 @@ const user = useUserStore()
 const membership = useMembershipStore()
 
 const TABS = [
-  { key: 'all', label: '全部' },
-  { key: 'coupon', label: '领券' },
-  { key: 'promo', label: '限时促销' },
-  { key: 'incentive', label: '积分激励' }
+  { key: 'all', label: '全部政策' },
+  { key: 'coupon', label: '采购券' },
+  { key: 'promo', label: '价格政策' },
+  { key: 'incentive', label: '积分返利' }
 ]
 const tab = ref('all')
 const acts = ref([])
@@ -388,6 +403,23 @@ const couponCount = computed(() => acts.value.filter(c => c.type === 'coupon' &&
 const activeFlashSale = computed(() => acts.value.find(c => c.type === 'flash_sale'))
 const userHasCredit = computed(() => creditOverview.value && creditOverview.value.creditStatus === 'APPROVED')
 const creditLimit = computed(() => (creditOverview.value && creditOverview.value.availableLimit) || '500,000')
+
+// ===== 企业视角汇总：企业客户关心的是"能省多少、账期多少、有多少待办"，不是"有几场大促" =====
+/** 已生效的政策条数（仅统计可用的采购券与价格政策） */
+const activePolicyCount = computed(() =>
+  acts.value.filter(c => ['coupon', 'full_reduce', 'discount', 'flash_sale'].includes(c.type)).length)
+/** 本月可节省金额：把券面额与满减额相加，作为采购预算参考口径 */
+const monthSaving = computed(() => {
+  let sum = 0
+  for (const c of acts.value) {
+    if (c.type === 'coupon' || c.type === 'full_reduce') sum += Number(c.benefitAmount) || 0
+  }
+  return Math.round(sum)
+})
+/** 账期可用额度（已授信时取真实可用额度） */
+const creditAvailable = computed(() => userHasCredit.value ? creditLimit.value : '未开通')
+/** 待办：可领券 + 今日未签到 */
+const todoCount = computed(() => couponCount.value + (checkinState.value.signedToday ? 0 : 1))
 
 // ========== 每日签到（会员激励）：checkinStatus 拉取本月记录，checkin 幂等签到 ==========
 const CK_WEEK = ['日', '一', '二', '三', '四', '五', '六']
@@ -481,7 +513,7 @@ const carouselProducts = computed(() => {
       originalPrice: p.originalPrice ?? p.marketPrice ?? null,
       sales: p.sales,
       stock: p.stock,
-      content: p.description || `本商品为平台官方认证直发正品。严格遵循工业与商业采购质量检测标准，支持企业大批量直采、增值税专用发票（13%）开具及 30-60 天企业信用账期月结。`,
+      content: p.description || `本商品为平台官方认证直发正品严格遵循工业与商业采购质量检测标准，支持企业大批量直采、增值税专用发票（13%）开具及 30-60 天企业信用账期月结`,
       features: [
         `现货储备：${p.stock} 件即时发货`,
         `企业采购：${p.sales} 单履约`,
@@ -499,14 +531,14 @@ const carouselProducts = computed(() => {
       isPlaceholder: true,
       category: '智能工业互联',
       title: '高精度工业网关与边缘采集终端',
-      tagline: '毫秒级工业现场多总线协议采集，IP68 防护，低功耗稳定运行。',
+      tagline: '毫秒级工业现场多总线协议采集，IP68 防护，低功耗稳定运行',
       badge: 'B2B 专供',
       src: 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1000&auto=format&fit=crop',
       price: '1,280',
       originalPrice: '1,580',
       sales: 128,
       stock: 450,
-      content: '针对智能工厂、仓储自动化及能源监测研发的工业级数采网关，支持 Modbus、MQTT 及 OPC-UA 协议。',
+      content: '针对智能工厂、仓储自动化及能源监测研发的工业级数采网关，支持 Modbus、MQTT 及 OPC-UA 协议',
       features: ['IP68 严苛工业防护设计', '内置双路千兆网口与 4G/5G 模块', '支持企业信用账期 30 天免息', '原厂三年联保'],
       buttonText: '立即采购下单'
     },
@@ -515,14 +547,14 @@ const carouselProducts = computed(() => {
       isPlaceholder: true,
       category: '企业生产力装备',
       title: '极速雷电 4 多屏图形工作站扩展坞',
-      tagline: '单线拓展三屏 4K 60Hz 视界，航天级铝合金一体散热机身。',
+      tagline: '单线拓展三屏 4K 60Hz 视界，航天级铝合金一体散热机身',
       badge: '大宗热销',
       src: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=1000&auto=format&fit=crop',
       price: '899',
       originalPrice: '1,199',
       sales: 342,
       stock: 800,
-      content: '面向设计院、软件研发及数字工作室的高性能扩展核心，提供满血 40Gbps 吞吐与 100W PD 闪充。',
+      content: '面向设计院、软件研发及数字工作室的高性能扩展核心，提供满血 40Gbps 吞吐与 100W PD 闪充',
       features: ['双雷电 4 满血高速接口', '智能温控主动导热', '支持企业对公批量采购', '开具增值税专用发票'],
       buttonText: '立即采购下单'
     },
@@ -531,14 +563,14 @@ const carouselProducts = computed(() => {
       isPlaceholder: true,
       category: '商业办公生态',
       title: '人体工学自适应双电机静音升降桌',
-      tagline: '德国 TÜV 认证安全气压与防撞传感器，全行程超静音双电机。',
+      tagline: '德国 TÜV 认证安全气压与防撞传感器，全行程超静音双电机',
       badge: '特惠直降',
       src: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?q=80&w=1000&auto=format&fit=crop',
       price: '2,199',
       originalPrice: '2,699',
       sales: 215,
       stock: 120,
-      content: '全钢架承重结构，四档智能高度记忆，专为长时间企业办公打造的健康工位解决方案。',
+      content: '全钢架承重结构，四档智能高度记忆，专为长时间企业办公打造的健康工位解决方案',
       features: ['超静音双电机平稳驱动', '阻碍即停防夹手安全机制', '10 年官方质保上门安装', '支持企业账期批量采购'],
       buttonText: '立即采购下单'
     }
@@ -730,10 +762,10 @@ const inviteOpen = ref(false)
 const inviteTitle = ref('邀请好友注册')
 
 /**
- * 打开邀请弹窗。
+ * 打开邀请弹窗
  *
  * <p>必须登录：邀请码绑定在邀请人账号下，未登录无法生成；
- * 未登录时引导去登录并回跳活动页，避免弹出空卡片。
+ * 未登录时引导去登录并回跳活动页，避免弹出空卡片
  */
 function openInvite(c) {
   if (!logged()) return requireLogin()
@@ -1546,5 +1578,238 @@ onUnmounted(() => clearInterval(timer))
   .glass-deal-title {
     font-size: 1.05rem;
   }
+}
+
+/* =====================================================
+   企业采购视图（2026-12 改版）
+
+   改版背景：原页面是营销页语言——大标题、胶囊按钮、3D 倾斜玻璃卡、
+   "火热抢购""爆款"之类措辞，读起来像在逛消费电商；
+   企业客户要的是能核对的数字和明确的主操作，所以统一换成：
+   扁平面板 + 左值右按钮 + 业务口径文案。
+   ===================================================== */
+
+/* ---- 页头 ---- */
+.cp-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--ll-brand-gold-strong, #80601F);
+}
+.cp-hero {
+  align-items: flex-end;
+  padding: 28px 4px 20px;
+}
+.cp-hero h1 {
+  font-size: clamp(26px, 3.2vw, 34px);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.cp-hero p {
+  margin-top: 10px;
+  max-width: 560px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ll-muted, #64748B);
+}
+.cp-hero-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.cp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(19, 35, 58, .14);
+  background: var(--ll-card, #fff);
+  color: var(--ll-ink, #13233A);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .18s ease, color .18s ease, transform .18s ease;
+}
+.cp-btn:hover { border-color: rgba(30, 110, 184, .5); color: var(--ll-brand-blue, #1E6EB8); transform: translateY(-1px); }
+.cp-btn.primary {
+  background: var(--ll-brand-blue, #1E6EB8);
+  border-color: var(--ll-brand-blue, #1E6EB8);
+  color: #fff;
+}
+.cp-btn.primary:hover { color: #fff; filter: brightness(1.05); }
+.cp-btn-count {
+  padding: 0 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .22);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 汇总条 ---- */
+.cp-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 22px;
+}
+.cp-sum-item {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--ll-border, #e5e7eb);
+  background: var(--ll-card, #fff);
+}
+.cp-sum-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: var(--ll-muted, #64748B);
+}
+.cp-sum-value {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ll-ink, #13233A);
+}
+.cp-sum-value i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ll-muted, #64748B); }
+.cp-sum-value.muted { font-size: 15px; font-weight: 600; color: var(--ll-muted, #64748B); }
+
+/* ---- 采购面板 ---- */
+.cp-panels {
+  margin: 0 0 28px;
+  padding: 22px 24px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--ll-border, #e5e7eb);
+  background: var(--ll-card, #fff);
+}
+.cp-panels-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.cp-panels-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--ll-ink, #13233A);
+}
+.cp-panels-head p {
+  margin: 0;
+  max-width: 520px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ll-muted, #64748B);
+}
+
+.cp-panels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.cp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 12px;
+  border: 1px solid var(--ll-border, #e5e7eb);
+  background: var(--ll-card-soft, #fbfcfe);
+  min-width: 0;
+}
+.cp-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cp-panel-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  color: var(--ll-brand-gold-strong, #80601F);
+}
+.cp-panel-status {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cp-panel-status.ok { background: rgba(16, 185, 129, .12); color: #047857; }
+.cp-panel-status.idle { background: rgba(19, 35, 58, .06); color: var(--ll-muted, #64748B); }
+
+.cp-panel h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  color: var(--ll-ink, #13233A);
+}
+.cp-panel-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ll-muted, #64748B);
+}
+.cp-panel-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--ll-card, #fff);
+  border: 1px solid var(--ll-border, #e5e7eb);
+}
+.cp-panel-kv dt { font-size: 10.5px; color: var(--ll-muted, #64748B); }
+.cp-panel-kv dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ll-ink, #13233A);
+}
+.cp-panel-btn {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 1px solid rgba(30, 110, 184, .35);
+  background: transparent;
+  color: var(--ll-brand-blue, #1E6EB8);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease;
+}
+.cp-panel-btn:hover { background: var(--ll-brand-blue, #1E6EB8); color: #fff; }
+.cp-panel-btn:disabled { opacity: .5; cursor: not-allowed; }
+.cp-panel-btn:disabled:hover { background: transparent; color: var(--ll-brand-blue, #1E6EB8); }
+
+/* 签到面板横跨两列，内部沿用原有的阶梯与日历布局 */
+.cp-panel.ck-card { grid-column: 1 / -1; }
+.cp-panel.ck-card .ck-inner { display: flex; gap: 24px; align-items: flex-start; }
+.cp-panel.ck-card .ck-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+
+@media (max-width: 900px) {
+  .cp-summary { grid-template-columns: repeat(2, 1fr); }
+  .cp-panels-grid { grid-template-columns: 1fr; }
+  .cp-panel.ck-card .ck-inner { flex-direction: column; }
+}
+@media (max-width: 560px) {
+  .cp-hero { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .cp-hero-links { width: 100%; }
+  .cp-btn { flex: 1; justify-content: center; }
+  .cp-panels { padding: 16px; }
+  .cp-panel-kv { grid-template-columns: 1fr; }
 }
 </style>

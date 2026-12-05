@@ -134,11 +134,18 @@ class LocalToolRoutingTest(unittest.TestCase):
     def setUp(self):
         self._handlers = dict(tools.LOCAL_HANDLERS)
         self._defs = list(tools.LOCAL_TOOL_DEFS)
+        self._validators = dict(tools._TOOL_VALIDATORS)
+        self._names = set(tools._TOOL_NAMES)
 
     def tearDown(self):
-        tools.LOCAL_HANDLERS.clear()
-        tools.LOCAL_HANDLERS.update(self._handlers)
-        tools.LOCAL_TOOL_DEFS[:] = self._defs
+        with tools._REGISTRY_LOCK:
+            tools.LOCAL_HANDLERS.clear()
+            tools.LOCAL_HANDLERS.update(self._handlers)
+            tools.LOCAL_TOOL_DEFS[:] = self._defs
+            tools._TOOL_VALIDATORS.clear()
+            tools._TOOL_VALIDATORS.update(self._validators)
+            tools._TOOL_NAMES.clear()
+            tools._TOOL_NAMES.update(self._names)
 
     def test_local_tool_never_forwards_to_java(self):
         tools.register_local_tool(KB_TOOL_DEF, make_kb_search(_FakeKB(HITS)))
@@ -151,7 +158,7 @@ class LocalToolRoutingTest(unittest.TestCase):
 
     def test_string_arguments_are_parsed(self):
         tools.register_local_tool(KB_TOOL_DEF, make_kb_search(_FakeKB(HITS)))
-        out = tools.execute_tool(_NAME, json.dumps({"query": "退货", "topK": "3"}))
+        out = tools.execute_tool(_NAME, json.dumps({"query": "退货", "topK": 3}))
         self.assertTrue(out["ok"])
 
     def test_registering_over_a_backend_tool_is_refused(self):

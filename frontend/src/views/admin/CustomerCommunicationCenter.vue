@@ -11,7 +11,7 @@
       <div class="hero-copy">
         <div class="hero-kicker"><span class="hero-kicker-dot"></span> SUPPORT OPERATIONS · LANLINKSHOPPING</div>
         <h2>把每一次客户对话，变成更好的服务</h2>
-        <p>统一收件箱、人工跟进与受控知识沉淀。先解决问题，再审核学习；让客服能力持续进步，同时保持业务边界清晰。</p>
+        <p>统一收件箱、人工跟进与受控知识沉淀先解决问题，再审核学习；让客服能力持续进步，同时保持业务边界清晰</p>
         <div class="hero-actions">
           <span><i class="hero-mini-dot"></i> 人工审核后才发布</span>
           <span><i class="hero-mini-dot muted-dot"></i> 脱敏与权限控制</span>
@@ -29,7 +29,7 @@
 
     <a-alert class="privacy-alert" type="info" show-icon
       message="沟通数据保护与学习边界"
-      description="网站客服会话保存前进行常见个人信息与凭据脱敏。对话只能生成待审核候选，必须人工核验后才能发布为知识条目；不会自动训练模型，也不读取客户订单、钱包或账户资料。" />
+      description="网站客服会话保存前进行常见个人信息与凭据脱敏对话只能生成待审核候选，必须人工核验后才能发布为知识条目；不会自动训练模型，也不读取客户订单、钱包或账户资料" />
 
     <a-row :gutter="[16,16]" class="stat-grid">
       <a-col :xs="12" :lg="6">
@@ -51,7 +51,7 @@
         <a-card class="workflow-card" hoverable @click="go('admin-communications-inbox')">
           <div class="workflow-icon navy"><MessageOutlined /></div>
           <h3>会话工作台</h3>
-          <p>筛选未分配、待回复和已解决会话；在单个会话中回复、添加内部备注、认领与调整优先级。</p>
+          <p>筛选未分配、待回复和已解决会话；在单个会话中回复、添加内部备注、认领与调整优先级</p>
           <a-button type="link" @click.stop="go('admin-communications-inbox')">打开工作台 <RightOutlined /></a-button>
         </a-card>
       </a-col>
@@ -59,7 +59,7 @@
         <a-card class="workflow-card" hoverable @click="go('admin-communications-learning')">
           <div class="workflow-icon amber"><BulbOutlined /></div>
           <h3>对话学习审核</h3>
-          <p>从客户问题和人工回答中提取脱敏候选，检查关键词、回答事实、重复意图和安全范围，再决定发布或驳回。</p>
+          <p>从客户问题和人工回答中提取脱敏候选，检查关键词、回答事实、重复意图和安全范围，再决定发布或驳回</p>
           <a-button type="link" @click.stop="go('admin-communications-learning')">查看候选 <RightOutlined /></a-button>
         </a-card>
       </a-col>
@@ -67,7 +67,7 @@
         <a-card class="workflow-card" hoverable @click="go('admin-support-learning')">
           <div class="workflow-icon pale"><ExperimentOutlined /></div>
           <h3>学习沙盒</h3>
-          <p>对新问法和候选回答进行隔离试跑。沙盒预检通过不等于自动发布，正式知识依然需要人工审核。</p>
+          <p>对新问法和候选回答进行隔离试跑沙盒预检通过不等于自动发布，正式知识依然需要人工审核</p>
           <a-button type="link" @click.stop="go('admin-support-learning')">进入沙盒 <RightOutlined /></a-button>
         </a-card>
       </a-col>
@@ -75,7 +75,7 @@
         <a-card class="workflow-card" hoverable @click="go('admin-communications-ai-config')">
           <div class="workflow-icon purple"><RobotOutlined /></div>
           <h3>AI 渠道与密钥配置</h3>
-          <p>配置外部大模型 API Key 与端点，自主测试延迟；发放与管理平台 API 密钥，实时测试意图识别。</p>
+          <p>配置外部大模型 API Key 与端点，自主测试延迟；发放与管理平台 API 密钥，实时测试意图识别</p>
           <a-button type="link" @click.stop="go('admin-communications-ai-config')">配置 AI 与密钥 <RightOutlined /></a-button>
         </a-card>
       </a-col>
@@ -95,10 +95,10 @@
           <template v-else-if="column.key==='last'"><span class="last-preview">{{ record.lastMessagePreview || '暂无摘要' }}</span><div class="muted small">{{ record.lastMessageAt || record.createdAt }}</div></template>
           <template v-else-if="column.key==='action'"><a-button size="small" @click="openConversation(record)">处理会话</a-button></template>
         </template>
-        <template #emptyText><a-empty description="暂时没有客户会话"><template #description><span>网站客服收到客户咨询后，会自动在这里建立会话。</span></template></a-empty></template>
+        <template #emptyText><a-empty description="暂时没有客户会话"><template #description><span>网站客服收到客户咨询后，会自动在这里建立会话</span></template></a-empty></template>
       </a-table>
     </a-card>
-    <div class="page-foot"><span class="status-dot"></span> 客户沟通服务连接正常性以接口响应为准；此处仅展示当前账号有权访问的数据。</div>
+    <div class="page-foot"><span class="status-dot"></span> 客户沟通服务连接正常性以接口响应为准；此处仅展示当前账号有权访问的数据</div>
   </div>
 </template>
 
@@ -137,7 +137,7 @@ async function load() {
     Object.assign(stats,overview || {})
     recent.value = page?.records || []
   } catch {
-    message.error('沟通中心数据加载失败，请检查管理员权限或后端服务。')
+    message.error('沟通中心数据加载失败，请检查管理员权限或后端服务')
   } finally { loading.value = false }
 }
 onMounted(load)

@@ -254,7 +254,7 @@
                     <Camera :size="13" class="inline-block mr-1 align-middle" />
                     {{ currentWaybill.waybill.podAuditStatus === 'rejected' ? '重新上传盖章回单' : '上传现场签收凭据 (e-POD)' }}
                   </a-button>
-                  <span class="epod-guide-tip">工业交付要求加盖买方单位公章/收货章，并留存货物完好照片，作为结算与防货损凭据。</span>
+                  <span class="epod-guide-tip">工业交付要求加盖买方单位公章/收货章，并留存货物完好照片，作为结算与防货损凭据</span>
                 </div>
               </div>
 
@@ -287,7 +287,7 @@
               </div>
               <div class="pending-title">工厂仓储调度备货中</div>
               <div class="pending-desc">
-                {{ detail?.order?.payStatus === 1 ? '订单已完成支付核销，商户工厂正在调拨出库、打包装箱并安排货运车辆。发货后将在此生成全景矢量动态航线。' : '完成订单支付后，商户将启动仓储履约程序。' }}
+                {{ detail?.order?.payStatus === 1 ? '订单已完成支付核销，商户工厂正在调拨出库、打包装箱并安排货运车辆发货后将在此生成全景矢量动态航线' : '完成订单支付后，商户将启动仓储履约程序' }}
               </div>
             </div>
           </a-card>
@@ -349,7 +349,7 @@
             @succeeded="onWalletSucceeded"
             @failed="onWalletFailed"
           />
-          <p v-else class="wallet-prepare-hint">点击下方「立即支付」后将唤起 {{ payMethodDisplayName(selectedPayMethod) }} 钱包。</p>
+          <p v-else class="wallet-prepare-hint">点击下方「立即支付」后将唤起 {{ payMethodDisplayName(selectedPayMethod) }} 钱包</p>
         </div>
 
         <!-- Stripe 卡槽（纯银行卡，含 3DS2） -->
@@ -368,14 +368,14 @@
           <QrCode :size="20" class="text-sky-500 mr-2 flex-shrink-0" />
           <div class="gateway-tip">
             <strong>{{ selectedPayMethod === 'alipay' ? '支付宝' : '微信支付' }}安全网关直连</strong>
-            <p>点击确认支付后将唤起{{ selectedPayMethod === 'alipay' ? '支付宝收银台' : '微信扫码二维码' }}完成交易核验。</p>
+            <p>点击确认支付后将唤起{{ selectedPayMethod === 'alipay' ? '支付宝收银台' : '微信扫码二维码' }}完成交易核验</p>
           </div>
         </div>
 
         <!--
           与 MyOrders.vue 同源问题：Apple Pay / Google Pay 未接入原生钱包按钮，
-          选这两个方式实际走 Stripe 卡表单。原文案声称"Express Checkout 引擎 + 生物识别"
-          是不存在的功能承诺，且该分支被上面的 v-if 吃掉、永不渲染。
+          选这两个方式实际走 Stripe 卡表单原文案声称"Express Checkout 引擎 + 生物识别"
+          是不存在的功能承诺，且该分支被上面的 v-if 吃掉、永不渲染
         -->
 
         <!-- 确认支付大按钮 -->
@@ -419,7 +419,7 @@
           </div>
         </a-form-item>
         <a-alert type="info" show-icon :message="t('商户初审与验货流程')"
-                 :description="t('商户初审通过后进入平台复核，平台复核通过后原路出款；退货退款需先寄回商品、仓库验货合格后再进入平台复核。')" />
+                 :description="t('商户初审通过后进入平台复核，平台复核通过后原路出款；退货退款需先寄回商品、仓库验货合格后再进入平台复核')" />
       </a-form>
     </a-modal>
 
@@ -466,7 +466,7 @@
           show-icon
           style="margin-bottom: 16px;"
           message="工业大宗交付法律存证提示"
-          description="按大宗商品交收合规要求，请务必核实纸质签收单上盖有买方企业公章/收货专用章，并拍摄现场货物开箱验收照片。提交后将进入商户/平台验签流程。"
+          description="按大宗商品交收合规要求，请务必核实纸质签收单上盖有买方企业公章/收货专用章，并拍摄现场货物开箱验收照片提交后将进入商户/平台验签流程"
         />
         <a-row :gutter="16">
           <a-col :xs="24" :sm="12">
@@ -801,7 +801,7 @@ async function onWalletSucceeded(status){
         payOpen.value = false
         load().catch(() => {})
       } else {
-        message.warning('钱包已扣款，但平台尚未确认到账（状态同步中）。请稍后刷新，勿重复支付。')
+        message.warning('钱包已扣款，但平台尚未确认到账（状态同步中）请稍后刷新，勿重复支付')
         setTimeout(() => { load().catch(() => {}) }, 1500)
       }
     } else if(result.processing){
@@ -839,7 +839,7 @@ async function payWith(channel){
     } else if(['apple_pay', 'google_pay'].includes(channel)){
       /*
        * 钱包渠道：只做预下单并把 clientSecret 交给 Express Checkout 按钮，
-       * 真正的扣款由用户点钱包按钮触发（见 onWalletSucceeded）。
+       * 真正的扣款由用户点钱包按钮触发（见 onWalletSucceeded）
        */
       const vo = await paymentApi.create(route.params.orderNo, 'stripe')
       if(vo?.mock){
@@ -925,7 +925,7 @@ function cancel(){
   Modal.confirm({
     title: '确认取消该订单？',
     content: `订单 ${route.params.orderNo} 取消后不可恢复`
-      + (isTerm ? '；该订单为账期支付，取消将同步释放占用的授信额度。' : '。'),
+      + (isTerm ? '；该订单为账期支付，取消将同步释放占用的授信额度' : ''),
     okText: '确认取消',
     okType: 'danger',
     cancelText: '再想想',
@@ -947,7 +947,7 @@ function cancel(){
 function confirmReceipt(){
   Modal.confirm({
     title:'确认已收到货？',
-    content:`订单 ${route.params.orderNo} 将标记为「已完成」，在途运单同步签收。请确认商品已验收无误。`,
+    content:`订单 ${route.params.orderNo} 将标记为「已完成」，在途运单同步签收请确认商品已验收无误`,
     okText:'确认收货',cancelText:'再等等',
     onOk:async()=>{try{await orderApi.confirmReceipt(route.params.orderNo);message.success('确认收货成功，交易完成');await load()}catch(e){/* 拦截器已提示 */}}
   })
@@ -1151,11 +1151,11 @@ async function drawPayQr(){
   if(payCanvasRef.value) await renderQrToCanvas(payCanvasRef.value,payQr.value,{width:200,errorCorrectionLevel:'Q'})
 }
 /**
- * 生成扫码支付二维码。
+ * 生成扫码支付二维码
  *
  * 后端约定：微信 Native 的二维码串在 `payInfo.codeUrl`（见 PayCreateVO 注释），
- * 不在顶层 `codeUrl`。历史实现读错字段，真实码永远取不到、只能退化成演示码。
- * 渠道未配置时明确提示，不再生成可扫的假码误导用户。
+ * 不在顶层 `codeUrl`历史实现读错字段，真实码永远取不到、只能退化成演示码
+ * 渠道未配置时明确提示，不再生成可扫的假码误导用户
  */
 async function payWithScan(){
   if(payLoading.value)return
@@ -1198,11 +1198,11 @@ onMounted(() => {
 })
 
 /**
- * 站内消息深链落点：`/orders/:orderNo?tab=refund|logistics`。
+ * 站内消息深链落点：`/orders/:orderNo?tab=refund|logistics`
  *
  * <p>消息卡片上的「查看退款进度 / 查看物流轨迹」会带该 query 跳进来；
- * 这里在数据渲染完成后滚到对应卡片，避免用户跳过来还要自己往下找。
- * 用 scrollIntoView 而不是新增 tab，是为了不改动订单详情既有结构。
+ * 这里在数据渲染完成后滚到对应卡片，避免用户跳过来还要自己往下找
+ * 用 scrollIntoView 而不是新增 tab，是为了不改动订单详情既有结构
  */
 watch(
   () => [detail.value?.order?.orderNo, route.query.tab],

@@ -1,15 +1,15 @@
 <script setup>
 /**
- * 运营后台：商家入驻邀约码。
+ * 运营后台：商家入驻邀约码
  *
  * <p>与「前台邀请链接」的区别：
  * <ul>
  *   <li>前台邀请（任何登录角色）→ 被邀请人注册后是<b>普通用户</b>；</li>
  *   <li>本页（仅平台运营）→ 生成入驻邀约码，被邀请人在商家入驻表单里填写该码，
- *       <b>提交资质并通过审核后</b>才成为商户，注册接口不会直接给商户身份。</li>
+ *       <b>提交资质并通过审核后</b>才成为商户，注册接口不会直接给商户身份</li>
  * </ul>
  *
- * <p>权限：路由 meta.admin=true + 后端 403 双拦截；非运营即使直接访问 URL 也会被路由守卫挡回首页。
+ * <p>权限：路由 meta.admin=true + 后端 403 双拦截；非运营即使直接访问 URL 也会被路由守卫挡回首页
  */
 import { computed, onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
@@ -29,7 +29,7 @@ async function load() {
   error.value = ''
   try {
     // 复用前台组件的数据源：运营调用 /invite/link 拿到的仍是 buyer 邀请，
-    // 所以这里必须显式走运营专属端点生成 merchant_apply 码。
+    // 所以这里必须显式走运营专属端点生成 merchant_apply 码
     link.value = await inviteApi.issueMerchantApplyCode(undefined, false)
   } catch (e) {
     error.value = e?.message || '生成入驻邀约码失败'
@@ -64,8 +64,8 @@ onMounted(load)
       <div>
         <h2>商家入驻邀约</h2>
         <p class="hint">
-          生成专属入驻邀约码，发送给目标商家。对方在「商家入驻」表单选择「邀约入驻」并填写该码，
-          提交资质、<strong>审核通过后</strong>才会获得商户身份。
+          生成专属入驻邀约码，发送给目标商家对方在「商家入驻」表单选择「邀约入驻」并填写该码，
+          提交资质、<strong>审核通过后</strong>才会获得商户身份
         </p>
       </div>
       <div class="uses-input">

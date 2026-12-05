@@ -43,7 +43,7 @@ let loadSeq = 0
 let lastKey = null
 
 // 缩略图在消费侧异步生成：列表里还有在途原件时自动再拉一次，
-// 否则审核人要手动刷新页面才看得到刚上传材料的预览。轮数封顶，避免长驻定时器。
+// 否则审核人要手动刷新页面才看得到刚上传材料的预览轮数封顶，避免长驻定时器
 const THUMB_POLL_MS = 5000
 const THUMB_POLL_MAX_ROUNDS = 8
 let thumbTimer = null

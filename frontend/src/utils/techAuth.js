@@ -1,6 +1,6 @@
 import { useUserStore } from '../store/user'
 
-/** 等技术服务页面的登录态恢复完成；游客返回 logged=false，不抛错。 */
+/** 等技术服务页面的登录态恢复完成；游客返回 logged=false，不抛错 */
 export async function ensureTechUser() {
   const user = useUserStore()
   if (!user.logged) {

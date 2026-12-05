@@ -177,7 +177,7 @@ class TestGatewayFallbackApi(unittest.TestCase):
             "stream": False
         }
         with patch.dict(os.environ, {"LLM_BACKEND": "mock"}):
-            resp = self.client.post("/v1/chat/completions", json=payload, headers=self.auth_header)
+            resp = self.client.post("/v1/chat/completions", json=payload, headers={**self.auth_header, "Cache-Control": "no-cache"})
             self.assertEqual(resp.status_code, 200)
 
             # 验证响应头
@@ -200,7 +200,7 @@ class TestGatewayFallbackApi(unittest.TestCase):
             "stream": True
         }
         with patch.dict(os.environ, {"LLM_BACKEND": "mock"}):
-            resp = self.client.post("/v1/chat/completions", json=payload, headers=self.auth_header)
+            resp = self.client.post("/v1/chat/completions", json=payload, headers={**self.auth_header, "Cache-Control": "no-cache"})
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.headers.get("X-Lanlink-Fallback"), "heuristic")
 

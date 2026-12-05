@@ -31,7 +31,7 @@ class TechComplianceGuardTest {
 
     @Test
     void acceptsPlainObjectiveDescription() {
-        assertDoesNotThrow(() -> guard.validate("需求描述", "希望寻找耐高温导热材料，预算 30-80 万，周期三个月。"));
+        assertDoesNotThrow(() -> guard.validate("需求描述", "希望寻找耐高温导热材料，预算 30-80 万，周期三个月"));
         assertDoesNotThrow(() -> guard.validate("标题", null));
         assertDoesNotThrow(() -> guard.validate("标题", "   "));
     }

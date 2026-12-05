@@ -4,11 +4,11 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">HOSTING · PATENT / AGENCY / SAAS</span>
-        <h1>{{ isEn ? 'Hosting is the entry point. A deal is the outcome.' : '托管是入口，成交才是结果。' }}</h1>
+        <h1>{{ isEn ? 'Hosting is the entry point. A deal is the outcome.' : '托管是入口，成交才是结果' }}</h1>
         <p>
           {{ isEn
             ? 'Choose patent activation, agency hosting or SaaS tooling. Every engagement is tracked with milestones, service records and next actions.'
-            : '选择沉睡专利盘活、知识产权机构托管或 SaaS 工具托管；每一次托管都有里程碑、服务记录与下一步动作。' }}
+            : '选择沉睡专利盘活、知识产权机构托管或 SaaS 工具托管；每一次托管都有里程碑、服务记录与下一步动作' }}
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="scrollToForm">
@@ -27,7 +27,7 @@
         :title="isEn ? 'Three hosting lanes' : '三类托管，按需选择'"
         :desc="isEn
           ? 'Patent activation focuses on licensing/assignment; agency hosting on service delivery; SaaS on monitoring and alerts.'
-          : '专利托管聚焦许可/转让与盘活；机构托管聚焦服务交付与验收；SaaS 托管聚焦监控、预警与数据服务。'"
+          : '专利托管聚焦许可/转让与盘活；机构托管聚焦服务交付与验收；SaaS 托管聚焦监控、预警与数据服务'"
       />
       <div class="tech-bento">
         <button
@@ -52,7 +52,7 @@
         :title="isEn ? 'Productized hosting services' : '产品化托管服务'"
         :desc="isEn
           ? 'Transparent scope, deliverables and fee mode. Custom engagements are quoted after diagnosis.'
-          : '范围、交付物与收费模式透明；复杂项目在诊断后单独报价。'"
+          : '范围、交付物与收费模式透明；复杂项目在诊断后单独报价'"
       >
         <template #action>
           <SegmentedControl v-model="activeTab" :options="tabOptions" :aria-label="isEn ? 'Hosting type' : '托管类型'" />
@@ -84,7 +84,7 @@
       <div v-else class="tech-empty">
         <Layers :size="42" :stroke-width="1.4" aria-hidden="true" />
         <b>{{ isEn ? 'No products in this lane yet' : '该类型暂无公开服务' }}</b>
-        <span>{{ isEn ? 'Switch the tab or contact a broker for a custom scope.' : '切换类型，或联系技术经纪人定制服务范围。' }}</span>
+        <span>{{ isEn ? 'Switch the tab or contact a broker for a custom scope.' : '切换类型，或联系技术经纪人定制服务范围' }}</span>
       </div>
     </section>
 
@@ -94,7 +94,7 @@
         :title="isEn ? 'Apply for hosting' : '提交托管申请'"
         :desc="isEn
           ? 'The application creates a tracked project. Ownership and annuity checks are completed before activation.'
-          : '提交后生成可跟踪的陪跑项目；平台先完成权属与年费核查，再激活托管协议。'"
+          : '提交后生成可跟踪的陪跑项目；平台先完成权属与年费核查，再激活托管协议'"
       />
       <div class="tech-form-card">
         <a-form layout="vertical">
@@ -130,7 +130,7 @@
                 retainers follow the selected fee mode. No real payment is collected in this demo.
               </span>
               <span v-else>
-                专利盘活按成交后 15–25% 分成；SaaS 订阅与机构年费按所选费用模式执行。演示环境不收取真实费用。
+                专利盘活按成交后 15–25% 分成；SaaS 订阅与机构年费按所选费用模式执行演示环境不收取真实费用
               </span>
             </div>
           </div>
@@ -147,7 +147,7 @@
       <TechSectionHead
         eyebrow="MY HOSTING"
         :title="isEn ? 'My hosting records' : '我的托管记录'"
-        :desc="isEn ? 'Track activation, service records and next review.' : '跟踪托管激活、服务记录与下一次复盘。'"
+        :desc="isEn ? 'Track activation, service records and next review.' : '跟踪托管激活、服务记录与下一次复盘'"
       >
         <template #action>
           <button v-if="user.logged" type="button" class="tech-link" @click="loadMine">
@@ -158,7 +158,7 @@
       <div v-if="!user.logged" class="tech-empty">
         <Layers :size="42" :stroke-width="1.4" aria-hidden="true" />
         <b>{{ isEn ? 'Sign in to track hosting' : '登录后查看托管记录' }}</b>
-        <span>{{ isEn ? 'Hosting applications and service records live in the workspace.' : '托管申请与服务记录会进入交易工作台。' }}</span>
+        <span>{{ isEn ? 'Hosting applications and service records live in the workspace.' : '托管申请与服务记录会进入交易工作台' }}</span>
         <button type="button" class="tech-btn tech-btn-primary tech-mt" @click="go('/login')">{{ isEn ? 'Sign in' : '去登录' }}</button>
       </div>
       <a-spin v-else :spinning="mineLoading">
@@ -193,7 +193,7 @@
         <div v-else-if="!mineLoading" class="tech-empty">
           <Layers :size="42" :stroke-width="1.4" aria-hidden="true" />
           <b>{{ isEn ? 'No hosting records yet' : '还没有托管记录' }}</b>
-          <span>{{ isEn ? 'Submit the first application above.' : '在上方提交第一条托管申请。' }}</span>
+          <span>{{ isEn ? 'Submit the first application above.' : '在上方提交第一条托管申请' }}</span>
         </div>
       </a-spin>
     </section>
@@ -249,7 +249,7 @@ const lanes = computed(() => [
     span: 'span-4',
     icon: markRaw(ArchiveRestore),
     title: isEn.value ? 'Dormant patent activation' : '沉睡专利盘活',
-    desc: isEn.value ? 'Ownership checks, profiling, licensing/assignment design and buyer matching.' : '权属核查、技术画像、许可/转让方案与买家匹配。',
+    desc: isEn.value ? 'Ownership checks, profiling, licensing/assignment design and buyer matching.' : '权属核查、技术画像、许可/转让方案与买家匹配',
     cta: isEn.value ? 'Activate a patent' : '盘活一件专利'
   },
   {
@@ -257,7 +257,7 @@ const lanes = computed(() => [
     span: 'span-4',
     icon: markRaw(Building2),
     title: isEn.value ? 'IP agency hosting' : '知识产权机构托管',
-    desc: isEn.value ? 'Curated agencies, milestone acceptance and traceable service records.' : '严选服务机构，按里程碑验收，服务记录可追踪。',
+    desc: isEn.value ? 'Curated agencies, milestone acceptance and traceable service records.' : '严选服务机构，按里程碑验收，服务记录可追踪',
     cta: isEn.value ? 'Host a service' : '托管一项服务'
   },
   {
@@ -265,7 +265,7 @@ const lanes = computed(() => [
     span: 'span-4',
     icon: markRaw(Cloud),
     title: isEn.value ? 'SaaS tool hosting' : 'SaaS 工具托管',
-    desc: isEn.value ? 'Patent monitoring, annuity alerts, competitor tracking and FTO screening.' : '专利监控、年费预警、竞品动态与 FTO 初筛。',
+    desc: isEn.value ? 'Patent monitoring, annuity alerts, competitor tracking and FTO screening.' : '专利监控、年费预警、竞品动态与 FTO 初筛',
     cta: isEn.value ? 'Start monitoring' : '开通监控'
   }
 ])

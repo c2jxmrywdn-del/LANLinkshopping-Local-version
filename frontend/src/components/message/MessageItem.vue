@@ -40,11 +40,11 @@
 import { computed } from 'vue'
 
 /**
- * 单条站内消息的统一外壳。
+ * 单条站内消息的统一外壳
  *
- * <p>只负责「外壳」：未读态、标题、类型标签、时间、关联单号、已读按钮。
+ * <p>只负责「外壳」：未读态、标题、类型标签、时间、关联单号、已读按钮
  * 正文与业务动作由父级通过默认插槽 / `actions` 插槽注入，
- * 这样订单、促销、系统等不同业务可以各自渲染，而不必复制一套外壳样式。
+ * 这样订单、促销、系统等不同业务可以各自渲染，而不必复制一套外壳样式
  */
 const props = defineProps({
   item: { type: Object, required: true },
@@ -56,8 +56,8 @@ defineEmits(['read'])
 
 const isUnread = computed(() => props.item?.readFlag === 0)
 
-const TYPE_NAME = { price: '价格', order: '订单', promotion: '促销', system: '系统' }
-const TYPE_COLOR = { price: 'gold', order: 'blue', promotion: 'magenta', system: 'default' }
+const TYPE_NAME = { price: '价格', order: '订单', promotion: '促销', system: '系统', TECH: '工单', tech: '工单' }
+const TYPE_COLOR = { price: 'gold', order: 'blue', promotion: 'magenta', system: 'default', TECH: 'cyan', tech: 'cyan' }
 const tagName = computed(() => TYPE_NAME[props.item?.type] || props.item?.type || '通知')
 const tagColor = computed(() => TYPE_COLOR[props.item?.type] || 'default')
 

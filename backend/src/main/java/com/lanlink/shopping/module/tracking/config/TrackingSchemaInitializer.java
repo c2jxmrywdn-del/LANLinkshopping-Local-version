@@ -113,7 +113,7 @@ public class TrackingSchemaInitializer implements ApplicationRunner {
         addColumnIfNotExists("t_logistics_alert", "ticket_id",
                 "BIGINT NULL COMMENT '桥接客服工单ID(TrackingTicketBridge 回写，P3)'");
 
-        log.info("[tracking-schema] 自建物流跟踪数据模型初始化完成。");
+        log.info("[tracking-schema] 自建物流跟踪数据模型初始化完成");
     }
 
     private void addColumnIfNotExists(String tableName, String columnName, String columnDef) {

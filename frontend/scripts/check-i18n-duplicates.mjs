@@ -89,7 +89,7 @@ if (start < 0 || end < 0) {
 }
 
 // zh-en-extra.js 冲突检测：同键不同值 = 失败（后键静默覆盖前键，属真缺陷）；
-// 同键同值冗余仅 warning 不失败——该文件存在大量历史同值冗余，避免既有项炸 CI。
+// 同键同值冗余仅 warning 不失败——该文件存在大量历史同值冗余，避免既有项炸 CI
 const extraFile = path.resolve(frontendRoot, 'src/i18n/zh-en-extra.js')
 const extraSource = fs.readFileSync(extraFile, 'utf8')
 const extraStart = extraSource.indexOf('export const UI_ZH_EN_EXTRA = {')

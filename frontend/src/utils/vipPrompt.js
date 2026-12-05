@@ -2,7 +2,7 @@
 // ① 可关闭引导位（入口 2/3/6）点「×」后写 localStorage `ll_vip_prompt_{slot}`，7 天冷却不再强推；
 // ② 引导类入口（2/3/5/6）每次会话累计曝光 ≤2（sessionStorage 计数），
 //    超出上限只放行优先级更高者（结算 > 订单回执 > 商品详情 > 签到 toast）；
-// ③ 导航类常驻入口（首页/用户中心/商城角标/会员中心）是页面信息结构，不计曝光、不走本工具。
+// ③ 导航类常驻入口（首页/用户中心/商城角标/会员中心）是页面信息结构，不计曝光、不走本工具
 const KEY_PREFIX = 'll_vip_prompt_'
 const SESSION_KEY = 'll_vip_prompt_exposed'
 const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
@@ -40,8 +40,8 @@ function exposedSlots() {
 export function sessionExposureCount() { return exposedSlots().length }
 
 /**
- * 尝试占用一次曝光：未冷却且（会话未达上限，或本次优先级高于全部已曝光入口）时放行。
- * 放行即写入会话计数；调用方应在真实渲染后调用（组件挂载即渲染的场合在 mounted 里调）。
+ * 尝试占用一次曝光：未冷却且（会话未达上限，或本次优先级高于全部已曝光入口）时放行
+ * 放行即写入会话计数；调用方应在真实渲染后调用（组件挂载即渲染的场合在 mounted 里调）
  */
 export function tryExposePrompt(slot) {
   if (isPromptDismissed(slot)) return false

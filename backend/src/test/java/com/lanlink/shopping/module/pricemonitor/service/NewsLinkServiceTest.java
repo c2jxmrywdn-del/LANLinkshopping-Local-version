@@ -143,4 +143,28 @@ class NewsLinkServiceTest {
         assertEquals(link.get("searchUrl"), link.get("url"));
         assertNull(link.get("sourceUrl"));
     }
+
+    /**
+     * Bing 新闻 RSS 的 link 是 apiclick 跳转页。直接当原文链接会让用户先看到重定向壳，
+     * 也无法溯源到真实媒体；必须解包成源站地址。
+     */
+    @Test
+    void bingNewsRedirectIsUnwrappedToRealArticleUrl() {
+        String redirect = "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=6b134df1"
+                + "&url=https%3a%2f%2fnews.10jqka.com.cn%2ffield%2f20261204%2f682565494.shtml"
+                + "&c=11750070865489484310&mkt=en-us";
+        Map<String, Object> link = linkService.linkOf(news("11月下旬钢材社会库存监测旬报", "螺纹钢 - BingNews", redirect));
+
+        assertEquals("article", link.get("linkType"));
+        assertEquals("https://news.10jqka.com.cn/field/20261204/682565494.shtml", link.get("url"));
+    }
+
+    @Test
+    void googleRedirectIsUnwrappedToo() {
+        String redirect = "https://www.google.com/url?q=https%3A%2F%2Fwww.cinic.org.cn%2Fhy%2Fjs%2F1665013.html&sa=D";
+        Map<String, Object> link = linkService.linkOf(news("钢市走势", "行业观察", redirect));
+
+        assertEquals("article", link.get("linkType"));
+        assertEquals("https://www.cinic.org.cn/hy/js/1665013.html", link.get("url"));
+    }
 }

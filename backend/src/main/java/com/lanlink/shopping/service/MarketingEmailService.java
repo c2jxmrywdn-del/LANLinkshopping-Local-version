@@ -71,7 +71,7 @@ public class MarketingEmailService {
         Map<String, UserProfile> profilesByEmail = loadProfilesByEmail();
         String subject = normalizeSubject(campaign.getSubject());
         String body = campaign.getText().trim()
-                + "\n\n---\n这是一封 LANLinkshopping 商业推广邮件。"
+                + "\n\n---\n这是一封 LANLinkshopping 商业推广邮件"
                 + "\n如不希望继续接收此类邮件，请通过以下链接退订：\n"
                 + campaign.getUnsubscribeUrl().trim();
 

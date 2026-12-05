@@ -250,7 +250,7 @@ const mobileNavOpen = ref(false)
 const communicationMenuKey = 'admin-customer-communication'
 
 // 导航栏主题色：light (极简浅白 #FFFFFF) / navy (经典海军蓝 #1F3864，默认)
-// muted (#1B2434 低饱和深灰蓝) 已移除；历史保存值自动回退到 navy。
+// muted (#1B2434 低饱和深灰蓝) 已移除；历史保存值自动回退到 navy
 const savedSiderTheme = localStorage.getItem('ll_admin_sider_theme')
 const siderTheme = ref(savedSiderTheme === 'light' ? 'light' : 'navy')
 

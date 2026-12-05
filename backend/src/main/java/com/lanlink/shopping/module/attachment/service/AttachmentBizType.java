@@ -14,7 +14,9 @@ public enum AttachmentBizType {
     TECH_APPRAISAL_MATERIAL("tech-appraisal-material"),
     TECH_DEAL_DOCUMENT("tech-deal-document"),
     LOGISTICS_COA_DOC("logistics-coa-doc"),
-    LOGISTICS_EPOD_RECEIPT("logistics-epod-receipt");
+    LOGISTICS_EPOD_RECEIPT("logistics-epod-receipt"),
+    /** 技术解决方案服务工单附件（现场照片、设备文档等） */
+    TECH_WORK_ORDER("tech-work-order");
 
     private final String wireName;
 

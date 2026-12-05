@@ -116,7 +116,7 @@
         <div class="footer-left">
           <FileCheck :size="16" class="text-emerald-700 flex-shrink-0" aria-hidden="true" />
           <p class="footer-text">
-            <strong>国家金融监管合规承诺</strong>：严格落实央行《征信业务管理办法》与《个人信息保护法》。本平台不自建征信库、不转存企业征信底稿。所有授信评估均通过联邦学习/隐私安全屋由持牌机构直接核定，数据传输经国密算法脱敏防篡改。
+            <strong>国家金融监管合规承诺</strong>：严格落实央行《征信业务管理办法》与《个人信息保护法》本平台不自建征信库、不转存企业征信底稿所有授信评估均通过联邦学习/隐私安全屋由持牌机构直接核定，数据传输经国密算法脱敏防篡改
           </p>
         </div>
         <div class="footer-action">

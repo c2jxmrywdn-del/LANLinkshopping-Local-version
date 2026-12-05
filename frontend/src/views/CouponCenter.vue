@@ -4,8 +4,8 @@
     <header class="cc-hero">
       <DotPattern class="cc-dots" :width="18" :height="18" :cr="1.2" />
       <div class="cc-hero-copy">
-        <h1>领券中心<span class="cc-dot">。</span></h1>
-        <p>券池一站聚合，一键批量入账，<br class="cc-br" />结算时自动抵扣货款。</p>
+        <h1>领券中心<span class="cc-dot"></span></h1>
+        <p>券池一站聚合，一键批量入账，<br class="cc-br" />结算时自动抵扣货款</p>
       </div>
       <div class="cc-hero-side">
         <div class="cc-stats">

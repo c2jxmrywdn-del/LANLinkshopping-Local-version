@@ -82,9 +82,9 @@
 <script setup>
 /**
  * AnimatedIcon — 21st.dev 动画图标（上游 pqoqubbw/icons "lucide-animated"，MIT；
- * 源码存档 docs/ui-reference/pqoqubbw-icons/：ticket 左右撕开、zap pathLength 重绘等）。
+ * 源码存档 docs/ui-reference/pqoqubbw-icons/：ticket 左右撕开、zap pathLength 重绘等）
  * Vue 移植：上游用 motion 变体（default→hover），此处以等价 CSS 动画实现（hover 触发），
- * spring 手感用 cubic-bezier(.34,1.56,.64,1) 近似；svgAttrs 展开 lucide 标准属性。
+ * spring 手感用 cubic-bezier(.34,1.56,.64,1) 近似；svgAttrs 展开 lucide 标准属性
  */
 import { computed } from 'vue'
 

@@ -1,0 +1,29 @@
+{
+  "version": "capability-v2",
+  "eval_sha256": "269f1fc44d143379ce349c75ec27a653f629746513a5b72c5dfebf40e58db53e",
+  "totals": {
+    "train": 192,
+    "dev": 56,
+    "eval": 112
+  },
+  "categories": {
+    "train": {
+      "intent": 120,
+      "math": 24,
+      "reading": 24,
+      "tool": 24
+    },
+    "dev": {
+      "intent": 20,
+      "math": 12,
+      "reading": 12,
+      "tool": 12
+    },
+    "eval": {
+      "intent": 40,
+      "math": 24,
+      "reading": 24,
+      "tool": 24
+    }
+  }
+}

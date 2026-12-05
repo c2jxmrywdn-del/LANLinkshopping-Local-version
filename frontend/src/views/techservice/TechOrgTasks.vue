@@ -4,10 +4,10 @@
       <div class="tech-hero-grid" aria-hidden="true"></div>
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">ORG WORKBENCH · 机构工作台</span>
-        <h1>机构交付任务，一处接收、一处提交。</h1>
+        <h1>机构交付任务，一处接收、一处提交</h1>
         <p>
-          平台把评价、代理与交付任务派发到机构工作台；机构提交交付说明与过程材料，平台验收后进入履约评价。
-          验收结论由合作机构出具，平台只做过程留痕与交付验收。
+          平台把评价、代理与交付任务派发到机构工作台；机构提交交付说明与过程材料，平台验收后进入履约评价
+          验收结论由合作机构出具，平台只做过程留痕与交付验收
         </p>
         <div class="tech-hero-actions">
           <button type="button" class="tech-btn tech-btn-primary" @click="reload">刷新任务</button>
@@ -20,7 +20,7 @@
       <TechSectionHead
         eyebrow="MY TASKS"
         title="我的机构任务"
-        desc="仅展示分配给当前账号的任务；提交后由平台运营验收，驳回可补充材料后重新提交。"
+        desc="仅展示分配给当前账号的任务；提交后由平台运营验收，驳回可补充材料后重新提交"
       >
         <template #action>
           <button type="button" class="tech-link" @click="reload">刷新 →</button>
@@ -34,7 +34,7 @@
               <span class="tech-chip" :class="statusTone(t.status)">{{ statusLabel(t.status) }}</span>
             </div>
             <h3>{{ t.title }}</h3>
-            <p>{{ t.scope || '未填写任务范围，按平台派单说明执行。' }}</p>
+            <p>{{ t.scope || '未填写任务范围，按平台派单说明执行' }}</p>
             <div class="tech-card-meta">
               <span>{{ t.taskNo }}</span>
               <span v-if="t.projectId">项目 #{{ t.projectId }}</span>
@@ -66,7 +66,7 @@
         </div>
         <div v-else-if="!loading" class="tech-empty">
           <b>暂无机构任务</b>
-          <span>运营派单后会出现在这里；如长时间未收到任务，请联系平台运营。</span>
+          <span>运营派单后会出现在这里；如长时间未收到任务，请联系平台运营</span>
         </div>
       </a-spin>
     </section>
@@ -85,7 +85,7 @@
             placeholder="说明完成内容、交付物位置、关键结论与待确认事项"
           />
         </a-form-item>
-        <a-alert type="info" show-icon message="提交后会生成内容哈希用于过程留痕；平台验收不代表对结论的行政认可。" />
+        <a-alert type="info" show-icon message="提交后会生成内容哈希用于过程留痕；平台验收不代表对结论的行政认可" />
       </a-form>
     </a-modal>
   </TechPageShell>

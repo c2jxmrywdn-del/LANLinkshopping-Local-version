@@ -106,6 +106,30 @@ public class AttachmentService {
                 .toList();
     }
 
+    /**
+     * 按业务对象列出**已绑定**的材料，不做上传人过滤。
+     *
+     * <p>为什么需要它：{@link #list} 对非管理员一律按 ownerUserId 过滤，语义是"我传的材料"。
+     * 但有些业务域的可见方不止上传人——工单的接单专人不是上传人，却必须在现场看到
+     * 客户传的设备照片。<b>调用方必须自己先做完业务归属校验</b>（谁能看这个 bizId），
+     * 这个方法只负责取数。
+     */
+    public List<AttachmentView> listBoundOf(AttachmentBizType bizType, Long bizId) {
+        if (bizId == null) {
+            return List.of();
+        }
+        LambdaQueryWrapper<Attachment> query = Wrappers.<Attachment>lambdaQuery()
+                .eq(Attachment::getBizType, bizType.wireName())
+                .eq(Attachment::getBizId, bizId)
+                .eq(Attachment::getStatus, STATUS_BOUND)
+                .orderByDesc(Attachment::getAttachmentId);
+        Page<Attachment> page = new Page<>(1, LIST_LIMIT);
+        page.setSearchCount(false);
+        return attachmentMapper.selectList(page, query).stream()
+                .map(this::toView)
+                .toList();
+    }
+
     private AttachmentView toView(Attachment row) {
         String thumbStatus = row.getThumbStatus();
         boolean ready = AttachmentThumbStatus.READY.equals(thumbStatus)

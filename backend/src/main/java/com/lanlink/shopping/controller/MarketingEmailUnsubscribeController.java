@@ -32,7 +32,7 @@ public class MarketingEmailUnsubscribeController {
                 + "<title>退订营销邮件</title><body style=\"font-family:Arial,sans-serif;max-width:560px;"
                 + "margin:64px auto;padding:24px;color:#182433\">"
                 + "<h1>确认退订 LANLinkshopping 商业推广邮件</h1>"
-                + "<p>确认后，你将不再收到此账号的促销邮件；订单、安全和验证码邮件不受影响。</p>"
+                + "<p>确认后，你将不再收到此账号的促销邮件；订单、安全和验证码邮件不受影响</p>"
                 + "<form method=\"post\" action=\"/api/marketing-email/unsubscribe\">"
                 + "<input type=\"hidden\" name=\"userId\" value=\"" + userId + "\">"
                 + "<input type=\"hidden\" name=\"token\" value=\"" + escapeHtml(token) + "\">"
@@ -51,8 +51,8 @@ public class MarketingEmailUnsubscribeController {
                 + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
                 + "<title>退订成功</title><body style=\"font-family:Arial,sans-serif;max-width:560px;"
                 + "margin:64px auto;padding:24px;color:#182433\">"
-                + "<h1>退订成功</h1><p>已停止该账号的 LANLinkshopping 商业推广邮件。"
-                + "订单、安全与验证码邮件不受影响。</p></body></html>";
+                + "<h1>退订成功</h1><p>已停止该账号的 LANLinkshopping 商业推广邮件"
+                + "订单、安全与验证码邮件不受影响</p></body></html>";
         return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(html);
     }
 

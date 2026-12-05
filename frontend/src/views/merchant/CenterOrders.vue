@@ -4,8 +4,8 @@
       <div class="hero-copy">
         <div class="eyebrow"><span class="dot"></span> 商户中心</div>
         <h1>订单管理</h1>
-        <p>买家向您店铺下单的订单在此处理：待发货一键发货，退款申请随时跟踪。<br />
-          您自己作为买家采购的订单，请前往 <a class="bridge-link" @click="$router.push('/orders')">我的订单</a> 查看。</p>
+        <p>买家向您店铺下单的订单在此处理：待发货一键发货，退款申请随时跟踪<br />
+          您自己作为买家采购的订单，请前往 <a class="bridge-link" @click="$router.push('/orders')">我的订单</a> 查看</p>
       </div>
       <div class="hero-actions">
         <a-input-search v-model:value="keyword" placeholder="搜索订单号 / 商品名" allow-clear
@@ -27,8 +27,8 @@
       <a-alert v-if="!loading && rows.length === 0 && total === 0" type="info" show-icon class="empty-guide"
                :message="hasProducts ? '还没有买家向您下单' : '发布商品后，买家下单会出现在这里'"
                :description="hasProducts
-                 ? '订单由买家购买您的商品产生：买家在商城下单并支付后，您可在这里发货、跟踪物流与处理退款。'
-                 : '您的店铺还没有在售商品，商城订单暂时与您无关。先去发布商品并通过平台审核，买家购买后订单会自动出现在这里。'">
+                 ? '订单由买家购买您的商品产生：买家在商城下单并支付后，您可在这里发货、跟踪物流与处理退款'
+                 : '您的店铺还没有在售商品，商城订单暂时与您无关先去发布商品并通过平台审核，买家购买后订单会自动出现在这里'">
         <template #action>
           <a-button v-if="!hasProducts" size="small" type="primary"
                     @click="$router.push('/merchant/center/products')">去发布商品</a-button>

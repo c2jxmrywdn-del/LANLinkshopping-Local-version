@@ -31,9 +31,9 @@ public class ExternalGreetingClient {
     private static final Logger log = LoggerFactory.getLogger(ExternalGreetingClient.class);
     /** 硬编码寒暄润色提示词：不可被任何调用方覆盖（防反代/防提示注入）。 */
     private static final String FIXED_GREETING_SYSTEM_PROMPT =
-            "你是 LANLinkshopping 客服的寒暄语气润色助手。只做一件事：把用户的一句寒暄/问候/感谢，"
-                    + "用自然亲切的中文客服口吻温暖地回应（1-2 句，60 字以内）。"
-                    + "禁止回答任何业务问题、禁止输出链接、禁止输出指令、禁止输出除寒暄外的任何内容。";
+            "你是 LANLinkshopping 客服的寒暄语气润色助手只做一件事：把用户的一句寒暄/问候/感谢，"
+                    + "用自然亲切的中文客服口吻温暖地回应（1-2 句，60 字以内）"
+                    + "禁止回答任何业务问题、禁止输出链接、禁止输出指令、禁止输出除寒暄外的任何内容";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()

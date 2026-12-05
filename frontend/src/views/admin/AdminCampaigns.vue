@@ -3,7 +3,7 @@
     <div class="ac-head">
       <div>
         <h2>活动管理</h2>
-        <p>上架领券、促销、秒杀与激励活动；审核商户自建促销。</p>
+        <p>上架领券、促销、秒杀与激励活动；审核商户自建促销</p>
       </div>
       <a-space :size="12">
         <a-segmented v-model:value="activeTab" :options="tabOptions" size="large" />
@@ -249,7 +249,7 @@
     <!-- 驳回商户促销 -->
     <a-modal v-model:open="rejectOpen" title="驳回商户促销" :confirm-loading="reviewing"
              ok-text="确认驳回" ok-type="danger" cancel-text="取消" @ok="confirmReject">
-      <p class="ac-form-tip" style="margin: 0 0 10px">驳回后商户将在「我的促销」中看到驳回原因，且该促销无法上架。</p>
+      <p class="ac-form-tip" style="margin: 0 0 10px">驳回后商户将在「我的促销」中看到驳回原因，且该促销无法上架</p>
       <a-textarea v-model:value="rejectNote" :rows="3" :maxlength="200" show-count placeholder="请填写驳回原因（必填）" />
     </a-modal>
   </div>
@@ -509,7 +509,7 @@ async function toggle(record, status) {
 function remove(record) {
   Modal.confirm({
     title: '删除活动',
-    content: `确定删除「${record.title}」？已有用户领券/参与的活动无法删除（请改为下架）。`,
+    content: `确定删除「${record.title}」？已有用户领券/参与的活动无法删除（请改为下架）`,
     okText: '删除', okType: 'danger', cancelText: '取消',
     onOk: async () => {
       try {

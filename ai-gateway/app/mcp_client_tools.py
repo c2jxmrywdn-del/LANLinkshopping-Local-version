@@ -237,7 +237,7 @@ def _call_tool(server_key: str, tool_name: str, args: dict) -> dict:
     """tools/call 一条龙：握手（404 时重握手）→ 调用 → 折叠结果。"""
     url = _server_url(server_key)
     timeout = _call_timeout(server_key)
-    with httpx.Client(timeout=max(timeout, _HANDSHAKE_TIMEOUT) + 5) as c:
+    with httpx.Client(timeout=max(timeout, _HANDSHAKE_TIMEOUT) + 5, trust_env=False) as c:
         session = None
         for attempt in (1, 2):
             try:
@@ -289,7 +289,7 @@ def _register_one_server(server_key: str, url: str) -> None:
         if not _tcp_alive(url):
             raise ConnectionError("TCP 探测不可达")
         # tools/list 校验白名单交集（schema 以本地静态定义为准，server 只是可达性佐证）
-        with httpx.Client(timeout=_HANDSHAKE_TIMEOUT + 2) as c:
+        with httpx.Client(timeout=_HANDSHAKE_TIMEOUT + 2, trust_env=False) as c:
             sid = _open_session(c, url, _HANDSHAKE_TIMEOUT)
             payload, _ = _rpc_post(c, url, sid, {
                 "jsonrpc": "2.0", "id": 2, "method": "tools/list"}, _HANDSHAKE_TIMEOUT)
@@ -313,8 +313,7 @@ def _register_one_server(server_key: str, url: str) -> None:
             definition = _def_for(gw_name)
             if definition is None:
                 continue
-            TOOLBOX.register_local_tool(definition, _make_handler(server_key, gw_name))
-            TOOLBOX.register_mcp_tool_name(gw_name)
+            TOOLBOX.register_mcp_local_tool(definition, _make_handler(server_key, gw_name))
             registered += 1
         logger.info("[mcp-bridge] server=%s 注册 %d 个工具（%s）",
                     server_key, registered, url)
@@ -404,11 +403,7 @@ def _drop_server_tools(server_key: str) -> None:
     """
     names = _server_tool_names(server_key)
     for gw in names:
-        TOOLBOX.unregister_mcp_tool_name(gw)
-        TOOLBOX.LOCAL_TOOL_DEFS[:] = [
-            d for d in TOOLBOX.LOCAL_TOOL_DEFS if d["function"]["name"] != gw]
-        TOOLBOX.LOCAL_HANDLERS.pop(gw, None)
-        TOOLBOX._TOOL_NAMES.discard(gw)
+        TOOLBOX.unregister_local_tool(gw)
     if names:
         logger.warning("[mcp-bridge] server=%s unreachable, tools suppressed: %s",
                        server_key, ", ".join(names))

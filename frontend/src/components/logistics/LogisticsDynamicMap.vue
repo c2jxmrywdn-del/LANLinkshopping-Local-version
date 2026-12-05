@@ -350,7 +350,7 @@
 
           <span class="amap-error-text">{{ amapError }}</span>
 
-          <span class="amap-error-hint">可重试连接；图源持续不可用时将自动切换内置矢量应急底图（配置修复后刷新页面自动恢复高德图源）。</span>
+          <span class="amap-error-hint">可重试连接；图源持续不可用时将自动切换内置矢量应急底图（配置修复后刷新页面自动恢复高德图源）</span>
 
           <div class="amap-error-actions">
 
@@ -1999,15 +1999,15 @@ function fetchMapConfig() {
 
 /**
 
- * 高德失败统一收口（设计 A5 四出口）：停 loading → 蒙层可达（amapError 非空）+ warning 提示。
+ * 高德失败统一收口（设计 A5 四出口）：停 loading → 蒙层可达（amapError 非空）+ warning 提示
 
- * 卸载竞态（容器已销毁）仅复位 loading，不弹错、不写蒙层状态。
+ * 卸载竞态（容器已销毁）仅复位 loading，不弹错、不写蒙层状态
 
- * 蒙层提供「重试连接」与「降级使用内置中国矢量底图」两个出口；vector 应急兜底保留。
+ * 蒙层提供「重试连接」与「降级使用内置中国矢量底图」两个出口；vector 应急兜底保留
 
  */
 
-const AMAP_UNAVAILABLE_HINT = '高德图源不可用（未配置 Key 或加载超时）：请在部署环境 .env 配置 AMAP_KEY 与 AMAP_SECURITY_JS_CODE 后重启后端。'
+const AMAP_UNAVAILABLE_HINT = '高德图源不可用（未配置 Key 或加载超时）：请在部署环境 .env 配置 AMAP_KEY 与 AMAP_SECURITY_JS_CODE 后重启后端'
 
 function failAmap(reason) {
 
@@ -2121,7 +2121,7 @@ function clearRouteOverlays() {
 
  * 先设 window._AMapSecurityConfig（securityJsCode 来自后端 map-config 下发），
 
- * 再 AMapLoader.load({ key, version: '2.0', plugins })；失败经 failAmap 统一收口。
+ * 再 AMapLoader.load({ key, version: '2.0', plugins })；失败经 failAmap 统一收口
 
  */
 
@@ -2180,8 +2180,8 @@ async function initAMap() {
 
 
   // 出口②.1（已移除）：旧版曾用 JS Key 预检 REST 接口 v3/ip——REST 与 JS API 是两个平台，
-  // JS Key 调 REST 必报 USERKEY_PLAT_NOMATCH，导致有效 Key 被误判降级。JS 加载成败由
-  // AMapLoader 与渲染看门狗判定，不做跨平台预检。
+  // JS Key 调 REST 必报 USERKEY_PLAT_NOMATCH，导致有效 Key 被误判降级JS 加载成败由
+  // AMapLoader 与渲染看门狗判定，不做跨平台预检
 
 
 
@@ -2257,9 +2257,9 @@ async function initAMap() {
 
 
 
-    // 底图渲染看门狗（15 秒超时兜底）。渲染成功的判定=canvas 实际出现（每 600ms 轮询）——
+    // 底图渲染看门狗（15 秒超时兜底）渲染成功的判定=canvas 实际出现（每 600ms 轮询）——
     // 高德 JSAPI 2.0 在部分加载路径下不触发 complete 事件，此前依赖它导致已渲染成功的底图被误杀降级；
-    // canvas 出现即视为成功并清看门狗，超时仍未出现才降级内置矢量。
+    // canvas 出现即视为成功并清看门狗，超时仍未出现才降级内置矢量
 
     let amapRendered = false
 

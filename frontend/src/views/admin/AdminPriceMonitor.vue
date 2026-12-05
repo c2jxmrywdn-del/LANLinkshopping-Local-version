@@ -3,7 +3,7 @@
     <div class="ap-head">
       <div>
         <h2>价格监控</h2>
-        <p>全平台价格异动排行与行业行情基准，异常调价早发现。</p>
+        <p>全平台价格异动排行与行业行情基准，异常调价早发现</p>
       </div>
       <a-button :loading="refreshing" @click="refresh">
         <ThunderboltOutlined /> 刷新行业基准

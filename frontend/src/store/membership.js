@@ -5,9 +5,9 @@ import { useUserStore } from './user'
 
 // 双轨会员口径聚合（out/vip-subscription-design.md §3）：
 // 轨 A 等级折扣 = /membership/my 的 level.discountRate（有效订阅+成长值双条件，无订阅回落普通会员 1.000，
-//   见后端 MembershipService.levelForGrowth）；轨 B 消费身份 VIP 不在此判定，前端仅读权限位与倍数。
+//   见后端 MembershipService.levelForGrowth）；轨 B 消费身份 VIP 不在此判定，前端仅读权限位与倍数
 // 真实数据取不到（未登录/接口失败）时优雅回退 1.0：调用方据 hasDiscount 决定是否展示对比价，
-// 不再出现写死的 0.95 假折扣。
+// 不再出现写死的 0.95 假折扣
 const ACTIVE_STATUS = new Set(['active', 'valid', 'normal', 'running', 'paid', '1', '有效'])
 const INACTIVE_STATUS = new Set(['expired', 'finished', '2', '已过期', 'cancelled', 'canceled', 'refunded', '3', '0', '已取消'])
 // 状态归一沿用 MembershipCenter.normStatus 语义：空值/未知状态按有效处理
@@ -39,8 +39,8 @@ export const useMembershipStore = defineStore('membership', {
   },
   actions: {
     /**
-     * 拉取一次会员口径（幂等）。未登录时跳过请求（避免访客在公共页触发 401 跳转），
-     * 并挂一次性 watch：fetchMe 恢复登录态后自动补拉（MainLayout 挂载后才调 fetchMe）。
+     * 拉取一次会员口径（幂等）未登录时跳过请求（避免访客在公共页触发 401 跳转），
+     * 并挂一次性 watch：fetchMe 恢复登录态后自动补拉（MainLayout 挂载后才调 fetchMe）
      */
     async ensure() {
       if (this.checked) return

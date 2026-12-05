@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from PIL import Image
 
-ROOT = Path(r"D:/桌面/LANLinkShopping/Shopping")
+ROOT = Path(r"D:/Desktop/LANLinkShopping/Shopping")
 PUB = ROOT / "frontend/public/products"
 OUT = ROOT / "out/imgreplace"
 APPLY = "--apply" in sys.argv

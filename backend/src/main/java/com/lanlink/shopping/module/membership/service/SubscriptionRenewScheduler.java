@@ -83,7 +83,7 @@ public class SubscriptionRenewScheduler {
                     .set(UserSubscription::getUpdatedAt, now));
             if (updated > 0) {
                 sendOnce(s, "sub-downgrade:" + s.getSubId() + ":" + DAY.format(s.getEndTime().toLocalDate()),
-                        "订阅已到期", "您的会员订阅已到期失效。等级折扣权益已回落，重新开通订阅即可恢复。");
+                        "订阅已到期", "您的会员订阅已到期失效等级折扣权益已回落，重新开通订阅即可恢复");
             }
         }
     }
@@ -101,10 +101,10 @@ public class SubscriptionRenewScheduler {
             boolean auto = s.getAutoRenew() != null && s.getAutoRenew() != 0;
             if (auto) {
                 sendOnce(s, "sub-remind:" + s.getSubId() + ":" + endDate, "订阅即将到期，将自动续费",
-                        "您的会员订阅将于 " + endDate + " 到期，系统将按当前方案自动续费扣款，无需操作。");
+                        "您的会员订阅将于 " + endDate + " 到期，系统将按当前方案自动续费扣款，无需操作");
             } else {
                 sendOnce(s, "sub-remind:" + s.getSubId() + ":" + endDate, "订阅即将到期",
-                        "您的会员订阅将于 " + endDate + " 到期，到期后等级折扣权益将失效，续费即可保留权益。");
+                        "您的会员订阅将于 " + endDate + " 到期，到期后等级折扣权益将失效，续费即可保留权益");
             }
         }
     }

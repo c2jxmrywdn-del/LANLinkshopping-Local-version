@@ -51,7 +51,7 @@ onMounted(async () => {
       emitPersonalized(r.personalized)
     }
     // 推荐位曝光埋点：sourceType='recommend' 与有机流量隔离（平台看板按来源算 CTR，
-    // 共现/热度物化排除该来源）。analytics 门控在 trackPage 内，未授权时静默跳过。
+    // 共现/热度物化排除该来源）analytics 门控在 trackPage 内，未授权时静默跳过
     const seen = new Set()
     items.value.forEach(p => {
       if (!p?.prodId || seen.has(p.prodId)) return

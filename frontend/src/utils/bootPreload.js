@@ -2,7 +2,7 @@ import { homeApi } from '../api'
 
 /**
  * 应用首屏空闲期公共配置预热管道（Bootstrap Preload Pipeline）
- * 利用 requestIdleCallback 在浏览器空闲时非阻塞预热高频字典与常用接口数据。
+ * 利用 requestIdleCallback 在浏览器空闲时非阻塞预热高频字典与常用接口数据
  */
 export function warmUpPublicConfigs() {
   if (typeof window === 'undefined') return

@@ -1,15 +1,15 @@
--- 与 schema.sql 一致：显式声明客户端字符集，避免 docker-entrypoint 用 latin1 执行时写入乱码。
+-- 与 schema.sql 一致：显式声明客户端字符集，避免 docker-entrypoint 用 latin1 执行时写入乱码
 SET NAMES utf8mb4;
 -- =====================================================
 -- LANLinkshopping 账号中心扩展脚本（个人信息 + 系统设置）
--- 与 schema.sql 相辅相成：schema.sql 建电商核心 11 张表，本脚本建账号中心相关表。
+-- 与 schema.sql 相辅相成：schema.sql 建电商核心 11 张表，本脚本建账号中心相关表
 --
 -- 【幂等承诺】与 schema.sql 一致：只做建库 CREATE DATABASE IF NOT EXISTS、
 --   建表 CREATE TABLE IF NOT EXISTS、条件加列（information_schema 判断）、
---   不包含任何 DROP / TRUNCATE / DELETE。可被反复执行，已产生数据不受影响。
+--   不包含任何 DROP / TRUNCATE / DELETE可被反复执行，已产生数据不受影响
 --
 -- 【加载方式】application-dev.yml 的 spring.sql.init.schema-locations
---   已追加 classpath:sql/account.sql，启动后端时自动执行（排在 schema.sql 之后）。
+--   已追加 classpath:sql/account.sql，启动后端时自动执行（排在 schema.sql 之后）
 -- =====================================================
 
 CREATE DATABASE IF NOT EXISTS lanlink_shopping DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_general_ci;

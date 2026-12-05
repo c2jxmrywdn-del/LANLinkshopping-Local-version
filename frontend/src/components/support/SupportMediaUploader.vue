@@ -167,7 +167,7 @@ function ensureConsent() {
   return new Promise((resolve) => {
     Modal.confirm({
       title: '上传附件前请确认',
-      content: '附件仅用于本次咨询的识别与答复，超过 30 天后自动删除；你可随时在发送前移除。请勿上传身份证、银行卡、密码等敏感信息。',
+      content: '附件仅用于本次咨询的识别与答复，超过 30 天后自动删除；你可随时在发送前移除请勿上传身份证、银行卡、密码等敏感信息',
       okText: '同意并继续',
       cancelText: '取消',
       onOk: () => {
@@ -402,8 +402,8 @@ function clearSent() {
 }
 
 /**
- * 已确认上传、可用于本次提问的媒体编号（READY / UPLOADED）。
- * 后端 mediaNo 是形如 "SM20261108123456AB12CD" 的字符串单号，故按字符串数组提交。
+ * 已确认上传、可用于本次提问的媒体编号（READY / UPLOADED）
+ * 后端 mediaNo 是形如 "SM20261108123456AB12CD" 的字符串单号，故按字符串数组提交
  */
 function readyMediaIds() {
   return items.value
@@ -428,7 +428,7 @@ function readyTranscripts() {
 
 /**
  * P2 图像/文件理解产物（按附件顺序）：图片理解摘要与文档解析预览，供父组件
- * 在消息气泡内与附件就近展示——识别结果不止进 AI 理解链，用户也能直接看到。
+ * 在消息气泡内与附件就近展示——识别结果不止进 AI 理解链，用户也能直接看到
  */
 function readyMediaInsights() {
   return items.value

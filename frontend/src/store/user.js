@@ -21,7 +21,7 @@ export const useUserStore = defineStore('user', {
   actions: {
     /**
      * 登录：密码通过后若服务端要求两步验证（require2fa），不建立会话、不写 ll_user，
-     * 返回原始数据（含 loginTicket），由登录页引导输入动态码后调 login2fa。
+     * 返回原始数据（含 loginTicket），由登录页引导输入动态码后调 login2fa
      */
     async login(payload) {
       const data = await authApi.login(payload)
@@ -47,16 +47,16 @@ export const useUserStore = defineStore('user', {
         setAnalyticsUser(this.user && this.user.userId)
       } catch (e) {
         /*
-         * 会话失效必须同时清掉内存与快照。
+         * 会话失效必须同时清掉内存与快照
          *
          * 原实现只把 this.user 置 null，localStorage.ll_user 原样留着；
          * 路由守卫 readUser() 在 store 为空时会回落到该快照，于是：
          *   快照说「已登录」→ 守卫放行受保护页 → 页面接口全部 401 → 踢回登录页
-         *   → 用户点后退/重进该 URL，快照仍说「已登录」→ 再次放行 → 再全 401。
-         * 表现为「进得去但什么都加载不出来」的循环。
+         *   → 用户点后退/重进该 URL，快照仍说「已登录」→ 再次放行 → 再全 401
+         * 表现为「进得去但什么都加载不出来」的循环
          *
          * 注意只在「明确的未授权」时清快照：网络抖动/后端 5xx 不应把用户踢下线
-         * （那会让一次短暂故障变成所有人重新登录）。401 由 request.js 统一带出来。
+         * （那会让一次短暂故障变成所有人重新登录）401 由 request.js 统一带出来
          */
         const status = e?.response?.status
         const bizCode = e?.response?.data?.code
@@ -75,7 +75,7 @@ export const useUserStore = defineStore('user', {
         localStorage.setItem('ll_user', JSON.stringify(this.user))
       }
     },
-    /** 并发拉取站内信未读与商家咨询 IM 未读，任一失败不影响另一个。
+    /** 并发拉取站内信未读与商家咨询 IM 未读，任一失败不影响另一个
      *  IM 端点按角色分流：买家 /chat/unread，商户 /merchant/center/chat/unread（管理员无 IM 渠道，403 静默） */
     async refreshUnread() {
       if (!this.user) return

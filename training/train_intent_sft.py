@@ -17,6 +17,8 @@
   python train_intent_sft.py --base Qwen/Qwen2.5-7B-Instruct
 """
 import argparse
+import hashlib
+import importlib.metadata
 import json
 from pathlib import Path
 
@@ -36,10 +38,57 @@ def load_rows(path):
 
 
 def to_chat(row):
-    """system/user 与生产完全一致，assistant 只输出 {"intent": "<code>"}。"""
+    """意图行沿用生产 prompt；能力行直接保留 messages/tools。"""
+    if "messages" in row:
+        converted = {"messages": row["messages"]}
+        if "tools" in row:
+            converted["tools"] = row["tools"]
+        return converted
     return {"messages": prompt.build_messages(row["question"])
             + [{"role": "assistant",
                 "content": json.dumps({"intent": row["intent"]}, ensure_ascii=False)}]}
+
+
+def build_sft_config(args, *, bf16: bool, fields: set[str]) -> dict:
+    if "assistant_only_loss" not in fields:
+        raise SystemExit("当前 trl 不支持 assistant_only_loss，拒绝用全序列 loss 训练")
+    cfg = dict(output_dir=args.out,
+               num_train_epochs=args.epochs,
+               max_steps=args.steps,
+               per_device_train_batch_size=args.batch,
+               gradient_accumulation_steps=args.grad_accum,
+               learning_rate=args.lr,
+               lr_scheduler_type="cosine",
+               warmup_ratio=0.03,
+               optim="paged_adamw_8bit",
+               bf16=bf16,
+               gradient_checkpointing=True,
+               logging_steps=5,
+               save_strategy="epoch" if args.steps < 0 else "no",
+               report_to="none",
+               assistant_only_loss=True)
+    if "max_length" in fields:
+        cfg["max_length"] = args.max_seq_len
+    elif "max_seq_length" in fields:
+        cfg["max_seq_length"] = args.max_seq_len
+    else:
+        raise SystemExit("当前 trl 的 SFTConfig 既无 max_length 也无 max_seq_length，请检查版本")
+    return cfg
+
+
+def write_run_manifest(out_dir, args, train_path, dev_path, versions) -> None:
+    target = Path(out_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    manifest = {
+        "args": {key: str(value) if isinstance(value, Path) else value
+                 for key, value in vars(args).items()},
+        "assistant_only_loss": True,
+        "train_sha256": hashlib.sha256(Path(train_path).read_bytes()).hexdigest(),
+        "dev_sha256": hashlib.sha256(Path(dev_path).read_bytes()).hexdigest() if Path(dev_path).exists() else None,
+        "versions": versions,
+    }
+    (target / "run_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main():
@@ -95,26 +144,7 @@ def main():
     # trl 1.x 改名了若干参数（tokenizer→processing_class、max_seq_length→max_length、
     # evaluation_strategy→eval_strategy）；按实际安装的签名自适应，避免版本漂移导致返工
     fields = set(SFTConfig.__dataclass_fields__)
-    cfg = dict(output_dir=args.out,
-               num_train_epochs=args.epochs,
-               max_steps=args.steps,
-               per_device_train_batch_size=args.batch,
-               gradient_accumulation_steps=args.grad_accum,
-               learning_rate=args.lr,
-               lr_scheduler_type="cosine",
-               warmup_ratio=0.03,
-               optim="paged_adamw_8bit",
-               bf16=torch.cuda.is_bf16_supported(),
-               gradient_checkpointing=True,
-               logging_steps=5,
-               save_strategy="epoch" if args.steps < 0 else "no",
-               report_to="none")
-    if "max_length" in fields:
-        cfg["max_length"] = args.max_seq_len
-    elif "max_seq_length" in fields:
-        cfg["max_seq_length"] = args.max_seq_len
-    else:
-        raise SystemExit("当前 trl 的 SFTConfig 既无 max_length 也无 max_seq_length，请检查版本")
+    cfg = build_sft_config(args, bf16=torch.cuda.is_bf16_supported(), fields=fields)
     if ds_eval:
         eval_key = "eval_strategy" if "eval_strategy" in fields else "evaluation_strategy"
         cfg[eval_key] = "epoch"
@@ -129,6 +159,13 @@ def main():
     adapter_dir = args.out
     model.save_pretrained(adapter_dir)
     tokenizer.save_pretrained(adapter_dir)
+    versions = {}
+    for package in ("torch", "transformers", "peft", "trl", "unsloth", "datasets", "accelerate", "bitsandbytes"):
+        try:
+            versions[package] = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            versions[package] = "not-installed"
+    write_run_manifest(adapter_dir, args, train_path, dev_path, versions)
     print("adapter ->", adapter_dir)
     if args.merge:
         merged = adapter_dir + "-merged"

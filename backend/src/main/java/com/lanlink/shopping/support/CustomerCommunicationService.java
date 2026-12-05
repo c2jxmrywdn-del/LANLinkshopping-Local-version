@@ -40,9 +40,9 @@ public class CustomerCommunicationService {
     private static final Pattern CREDENTIAL_VALUE = Pattern.compile(
             "(?i)(password|passwd|pwd|密码|token|secret|api[_ -]?key|access[_ -]?token)\\s*[:=：]\\s*[^\\s,;，；]+");
     private static final Pattern PERSONAL_FIELD_VALUE = Pattern.compile(
-            "(?i)(手机号|联系电话|电话号码|电子邮箱|邮箱|身份证号码|身份证号|身份证|银行卡号|银行卡|订单号|收件人|联系人|客户姓名|姓名|账号|账户)(?:\\s*(?:是|为|[:：=])\\s*|\\s+)[^\\s，,。；;]{3,100}");
+            "(?i)(手机号|联系电话|电话号码|电子邮箱|邮箱|身份证号码|身份证号|身份证|银行卡号|银行卡|订单号|收件人|联系人|客户姓名|姓名|账号|账户)(?:\\s*(?:是|为|[:：=])\\s*|\\s+)[^\\s，,；;]{3,100}");
     private static final Pattern ADDRESS_FIELD_VALUE = Pattern.compile(
-            "(?i)(收货地址|详细地址|公司地址|家庭住址|家庭地址|住址|我的地址)(?:\\s*(?:是|为|[:：=])\\s*|\\s+)[^，,。；;\\n]{3,100}");
+            "(?i)(收货地址|详细地址|公司地址|家庭住址|家庭地址|住址|我的地址)(?:\\s*(?:是|为|[:：=])\\s*|\\s+)[^，,；;\\n]{3,100}");
     private static final Pattern PERSON_NAME_VALUE = Pattern.compile(
             "(?i)(我叫|我的名字是|开户名|收件人姓名)\\s*(?:是|为|[:：=])?\\s*[\\p{IsHan}A-Za-z·.]{2,32}");
     private static final Pattern PRIVATE_KEY = Pattern.compile(
@@ -86,7 +86,7 @@ public class CustomerCommunicationService {
         String question = sanitize(rawQuestion, 300);
         String answer = sanitize(rawAnswer, 1000);
         if (!StringUtils.hasText(question)) question = "（空问题）";
-        if (!StringUtils.hasText(answer)) answer = "您好！客服暂时无法响应，请稍后重试。";
+        if (!StringUtils.hasText(answer)) answer = "您好！客服暂时无法响应，请稍后重试";
         String category = classify(question);
         String conversationNo = "CS" + LocalDateTime.now().format(NO_TIME)
                 + UUID.randomUUID().toString().replace("-", "").substring(0, 6).toUpperCase();
@@ -223,10 +223,10 @@ public class CustomerCommunicationService {
 
     @Transactional
     public void sendAgentMessage(Long id, User admin, String rawContent, boolean internalNote, HttpServletRequest request) {
-        if (admin == null || admin.getUserId() == null) throw new IllegalArgumentException("管理员登录状态已失效，请重新登录。");
+        if (admin == null || admin.getUserId() == null) throw new IllegalArgumentException("管理员登录状态已失效，请重新登录");
         String content = sanitize(rawContent, 2000);
-        if (!StringUtils.hasText(content)) throw new IllegalArgumentException("消息内容不能为空。");
-        if (rawContent != null && rawContent.length() > 2000) throw new IllegalArgumentException("单条消息不能超过 2000 字。");
+        if (!StringUtils.hasText(content)) throw new IllegalArgumentException("消息内容不能为空");
+        if (rawContent != null && rawContent.length() > 2000) throw new IllegalArgumentException("单条消息不能超过 2000 字");
         ensureConversationExists(id);
         String senderName = StringUtils.hasText(admin.getNickname()) ? admin.getNickname() : "平台运营";
         insertMessage(id, internalNote ? "note" : "agent", admin.getUserId(), senderName, content, internalNote);
@@ -243,7 +243,7 @@ public class CustomerCommunicationService {
     @Transactional
     public void updateStatus(Long id, User admin, String status, HttpServletRequest request) {
         if (!List.of("open", "waiting_agent", "waiting_customer", "resolved").contains(status == null ? "" : status)) {
-            throw new IllegalArgumentException("会话状态不合法。");
+            throw new IllegalArgumentException("会话状态不合法");
         }
         ensureConversationExists(id);
         jdbc.update("UPDATE t_support_conversation SET status = ?, updated_at = NOW() WHERE id = ?", status, id);
@@ -253,7 +253,7 @@ public class CustomerCommunicationService {
     @Transactional
     public void updatePriority(Long id, User admin, String priority, HttpServletRequest request) {
         if (!List.of("low", "normal", "high", "urgent").contains(priority == null ? "" : priority)) {
-            throw new IllegalArgumentException("优先级不合法。");
+            throw new IllegalArgumentException("优先级不合法");
         }
         ensureConversationExists(id);
         jdbc.update("UPDATE t_support_conversation SET priority = ?, updated_at = NOW() WHERE id = ?", priority, id);
@@ -262,7 +262,7 @@ public class CustomerCommunicationService {
 
     @Transactional
     public void assignToMe(Long id, User admin, HttpServletRequest request) {
-        if (admin == null || admin.getUserId() == null) throw new IllegalArgumentException("管理员登录状态已失效，请重新登录。");
+        if (admin == null || admin.getUserId() == null) throw new IllegalArgumentException("管理员登录状态已失效，请重新登录");
         ensureConversationExists(id);
         String name = StringUtils.hasText(admin.getNickname()) ? admin.getNickname() : "平台运营";
         jdbc.update("UPDATE t_support_conversation SET assigned_admin_user_id = ?, assigned_admin_name = ?, updated_at = NOW() WHERE id = ?",
@@ -279,57 +279,57 @@ public class CustomerCommunicationService {
 
     @Transactional
     public Long createLearningCandidate(Long conversationId, User admin, LearnRequest request, HttpServletRequest httpRequest) {
-        if (request == null) throw new IllegalArgumentException("学习候选参数缺失。");
+        if (request == null) throw new IllegalArgumentException("学习候选参数缺失");
         if (!StringUtils.hasText(request.entryId()) || request.entryId().length() > 64
                 || !ENTRY_ID.matcher(request.entryId().trim()).matches()) {
-            throw new IllegalArgumentException("候选条目 ID 仅支持小写字母、数字和连字符。");
+            throw new IllegalArgumentException("候选条目 ID 仅支持小写字母、数字和连字符");
         }
         if (request.questionMessageId() == null || request.answerMessageId() == null
                 || request.keywords() == null || request.keywords().isEmpty() || request.keywords().size() > 16) {
-            throw new IllegalArgumentException("请选择一个客户问题、一个客服回答，并提供 1 至 16 个关键词。");
+            throw new IllegalArgumentException("请选择一个客户问题、一个客服回答，并提供 1 至 16 个关键词");
         }
         ensureConversationExists(conversationId);
         Map<String, Object> question = getMessage(conversationId, request.questionMessageId());
         Map<String, Object> answer = getMessage(conversationId, request.answerMessageId());
         if (!"customer".equals(question.get("senderType")) || !"agent".equals(answer.get("senderType"))) {
-            throw new IllegalArgumentException("学习样本必须由同一会话中的客户问题与人工客服回答组成。");
+            throw new IllegalArgumentException("学习样本必须由同一会话中的客户问题与人工客服回答组成");
         }
 
         String safeQuestion = sanitize(String.valueOf(question.get("content")), 300);
         String safeAnswer = sanitize(String.valueOf(answer.get("content")), 1000);
         if (!answers.isEligibleForKnowledgeLearning(safeQuestion)) {
-            throw new IllegalArgumentException("该问题未通过电商范围或安全检查，不能进入学习候选。");
+            throw new IllegalArgumentException("该问题未通过电商范围或安全检查，不能进入学习候选");
         }
         List<String> keywords = request.keywords().stream()
                 .filter(StringUtils::hasText).map(k -> sanitize(k.trim(), 80))
                 .filter(StringUtils::hasText).distinct().toList();
         if (keywords.isEmpty() || keywords.size() > 16 || keywords.stream().anyMatch(k -> k.length() > 80 || k.contains("<") || k.contains(">"))) {
-            throw new IllegalArgumentException("关键词不符合安全要求。");
+            throw new IllegalArgumentException("关键词不符合安全要求");
         }
         if (!answers.candidateKeywordsMatch(safeQuestion, keywords)) {
-            throw new IllegalArgumentException("至少一个关键词必须能匹配脱敏后的客户问题。");
+            throw new IllegalArgumentException("至少一个关键词必须能匹配脱敏后的客户问题");
         }
         if (answers.hasKeywordConflict(keywords)) {
-            throw new IllegalArgumentException("候选关键词与现有知识条目存在完全重复项，请缩小关键词并在沙盒中重新测试。");
+            throw new IllegalArgumentException("候选关键词与现有知识条目存在完全重复项，请缩小关键词并在沙盒中重新测试");
         }
         if (!StringUtils.hasText(safeAnswer) || PRIVATE_KEY.matcher(safeAnswer).find()
                 || CREDENTIAL_VALUE.matcher(safeAnswer).find()) {
-            throw new IllegalArgumentException("候选回答为空或包含疑似凭据，无法创建学习候选。");
+            throw new IllegalArgumentException("候选回答为空或包含疑似凭据，无法创建学习候选");
         }
         if (answers.hasStaticEntryId(request.entryId().trim())) {
-            throw new IllegalArgumentException("该条目 ID 已存在于正式静态知识库，请使用新的 ID。");
+            throw new IllegalArgumentException("该条目 ID 已存在于正式静态知识库，请使用新的 ID");
         }
         Long duplicateId = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM t_support_learning_candidate WHERE entry_id = ?",
                 Long.class, request.entryId().trim());
         if (duplicateId != null && duplicateId > 0) {
-            throw new IllegalArgumentException("该候选条目 ID 已存在，请先检查对应候选记录。");
+            throw new IllegalArgumentException("该候选条目 ID 已存在，请先检查对应候选记录");
         }
         final String keywordsJson;
         try {
             keywordsJson = objectMapper.writeValueAsString(keywords);
         } catch (JsonProcessingException e) {
-            throw new IllegalArgumentException("无法生成候选关键词。");
+            throw new IllegalArgumentException("无法生成候选关键词");
         }
 
         KeyHolder holder = new GeneratedKeyHolder();
@@ -351,7 +351,7 @@ public class CustomerCommunicationService {
             return ps;
         }, holder);
         Number key = holder.getKey();
-        if (key == null) throw new IllegalStateException("创建学习候选失败。");
+        if (key == null) throw new IllegalStateException("创建学习候选失败");
         auditService.record(admin.getUserId(), "SUPPORT_LEARNING_CANDIDATE_CREATED",
                 "从会话 ID " + conversationId + " 创建候选知识 ID " + key.longValue(), httpRequest);
         return key.longValue();
@@ -491,14 +491,14 @@ public class CustomerCommunicationService {
     @Transactional
     public void reviewLearningCandidate(Long id, User admin, String decision, String note,
                                         String answerText, List<String> keywords, HttpServletRequest request) {
-        if (admin == null || admin.getUserId() == null) throw new IllegalArgumentException("管理员登录状态已失效，请重新登录。");
+        if (admin == null || admin.getUserId() == null) throw new IllegalArgumentException("管理员登录状态已失效，请重新登录");
         if (!"publish".equals(decision) && !"reject".equals(decision)) {
-            throw new IllegalArgumentException("审核操作不合法。");
+            throw new IllegalArgumentException("审核操作不合法");
         }
         String reviewNote = sanitize(note, 500);
         List<Map<String, Object>> candidateRows = jdbc.queryForList(
                 "SELECT id, entry_id, question_text, answer_text, keywords_json FROM t_support_learning_candidate WHERE id = ? AND status = 'pending'", id);
-        if (candidateRows.isEmpty()) throw new IllegalArgumentException("候选不存在或已审核，请刷新列表。");
+        if (candidateRows.isEmpty()) throw new IllegalArgumentException("候选不存在或已审核，请刷新列表");
 
         // 如果审核人调整了关键词，更新关键词
         if (keywords != null && !keywords.isEmpty()) {
@@ -522,7 +522,7 @@ public class CustomerCommunicationService {
                 ? "" : candidateRows.get(0).get("answer_text"));
         String finalAnswer = StringUtils.hasText(answerText) ? sanitize(answerText.trim(), 1000) : existingAnswer;
         if ("publish".equals(decision) && finalAnswer.isBlank()) {
-            throw new IllegalArgumentException("候选回答为空（自动沉淀候选），请先补充回答内容再发布。");
+            throw new IllegalArgumentException("候选回答为空（自动沉淀候选），请先补充回答内容再发布");
         }
         String newStatus = "publish".equals(decision) ? "published" : "rejected";
         String reviewerName = StringUtils.hasText(admin.getNickname()) ? admin.getNickname() : "平台运营";
@@ -535,7 +535,7 @@ public class CustomerCommunicationService {
         // Compare-and-set the pending state. A second administrator can win the race
         // after the initial SELECT; never report success or audit a transition that did not occur.
         if (updated != 1) {
-            throw new IllegalArgumentException("候选已被其他管理员处理，请刷新列表后确认最新状态。");
+            throw new IllegalArgumentException("候选已被其他管理员处理，请刷新列表后确认最新状态");
         }
         auditService.record(admin.getUserId(), "published".equals(newStatus) ? "SUPPORT_KNOWLEDGE_PUBLISHED" : "SUPPORT_KNOWLEDGE_REJECTED",
                 "候选知识 ID " + id + "（" + String.valueOf(candidateRows.get(0).get("entry_id")) + "）审核结果：" + newStatus, request);
@@ -572,7 +572,7 @@ public class CustomerCommunicationService {
             return outboundModelConfigService.generateAiDraft(question);
         }
         Map<String, Object> out = new HashMap<>();
-        out.put("suggestedAnswer", "您好！感谢您的咨询。我们已为您记录该问题，并会尽快完善答复。");
+        out.put("suggestedAnswer", "您好！感谢您的咨询我们已为您记录该问题，并会尽快完善答复");
         out.put("suggestedKeywords", List.of("咨询", "客服"));
         out.put("source", "fallback");
         return out;
@@ -601,7 +601,7 @@ public class CustomerCommunicationService {
                        content AS content, internal_note AS internalNote
                   FROM t_support_message WHERE conversation_id = ? AND id = ?
                 """, conversationId, messageId);
-        if (rows.isEmpty()) throw new IllegalArgumentException("所选消息不属于当前会话或已不存在。");
+        if (rows.isEmpty()) throw new IllegalArgumentException("所选消息不属于当前会话或已不存在");
         return rows.get(0);
     }
 

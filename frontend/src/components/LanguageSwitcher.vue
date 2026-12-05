@@ -24,7 +24,7 @@ import { useSettingsStore } from '../store/settings'
 //  dark  —— 深色顶栏（前台 MainLayout）内的行内控件，白字 + 青色滑块
 //  light —— 浅色头部（后台 AdminLayout）内的行内控件，深字 + 品牌蓝滑块
 // 说明：过渡动画页与登录/注册页不再提供手动切换入口（语言由多维特征自动识别），
-//      故原 float 浮层形态已移除；仅保留登录进入主系统后的两态控件。
+//      故原 float 浮层形态已移除；仅保留登录进入主系统后的两态控件
 const props = defineProps({
   variant: { type: String, default: 'dark' } // dark | light
 })

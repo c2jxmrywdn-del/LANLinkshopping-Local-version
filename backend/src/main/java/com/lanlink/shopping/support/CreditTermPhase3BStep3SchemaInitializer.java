@@ -46,7 +46,7 @@ public class CreditTermPhase3BStep3SchemaInitializer implements ApplicationRunne
         addColumnIfNotExists("t_logistics_settlement", "pay_method", "VARCHAR(32) DEFAULT NULL COMMENT '支付方式 direct直付 / credit_guarantee账期担保'");
         addColumnIfNotExists("t_logistics_settlement", "credit_bill_id", "BIGINT DEFAULT NULL COMMENT '关联账期账单ID'");
 
-        log.info("[credit-step3-schema] Phase 3B Step 3 极速账期与业财物流联动数据模型初始化完成。");
+        log.info("[credit-step3-schema] Phase 3B Step 3 极速账期与业财物流联动数据模型初始化完成");
     }
 
     private void addColumnIfNotExists(String tableName, String columnName, String columnDefinition) {

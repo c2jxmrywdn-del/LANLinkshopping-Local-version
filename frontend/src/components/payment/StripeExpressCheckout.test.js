@@ -2,16 +2,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createApp, h, ref, nextTick } from 'vue'
 
 /**
- * Express Checkout（Apple Pay / Google Pay）挂载契约。
+ * Express Checkout（Apple Pay / Google Pay）挂载契约
  *
  * 缺陷形态（修复前）：钱包选项被伪装成卡表单，页面上还写着"由 Express Checkout 引擎驱动、
- * 支持 Touch ID / Face ID"，但全仓没有任何钱包实现，属于虚假功能承诺。
+ * 支持 Touch ID / Face ID"，但全仓没有任何钱包实现，属于虚假功能承诺
  *
  * 修复后：只在 Stripe 报告该设备有可用钱包时才渲染按钮；没有 clientSecret 时不挂载；
- * 不支持时给出"请改用银行卡"的可行动说明。
+ * 不支持时给出"请改用银行卡"的可行动说明
  *
  * 测试方式与 StripeCardElement.test.js 一致：用 createApp 直接挂载，不依赖
- * @vue/test-utils（该依赖不在 package.json 里）。
+ * @vue/test-utils（该依赖不在 package.json 里）
  */
 const { getStripeElementsMock } = vi.hoisted(() => ({ getStripeElementsMock: vi.fn() }))
 vi.mock('../../utils/stripeLoader', () => ({ getStripeElements: getStripeElementsMock }))

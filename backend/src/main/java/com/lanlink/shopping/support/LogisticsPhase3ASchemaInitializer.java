@@ -59,7 +59,7 @@ public class LogisticsPhase3ASchemaInitializer implements ApplicationRunner {
         // 4. 幂等创建复合索引 idx_waybill_watchdog (status, update_time)
         addIndexIfNotExists("t_logistics_waybill", "idx_waybill_watchdog", "(status, update_time)");
 
-        log.info("[logistics-phase3a-schema] Phase 3A 索引与数据模型初始化完成。");
+        log.info("[logistics-phase3a-schema] Phase 3A 索引与数据模型初始化完成");
     }
 
     private void addColumnIfNotExists(String table, String column, String definition) {

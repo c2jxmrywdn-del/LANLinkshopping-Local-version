@@ -39,9 +39,9 @@ import { computed } from 'vue'
 import { PlusOutlined } from '@ant-design/icons-vue'
 
 /**
- * 阶梯批发价编辑区（P1-17）：发布/编辑表单共用的动态行编辑器。
+ * 阶梯批发价编辑区（P1-17）：发布/编辑表单共用的动态行编辑器
  * 数据契约：tierPriceJson = [{minQty, price}, ...]，minQty 严格递增、price 递减或相等、≥1 条；
- * 行内即时校验（数量正整数、单价两位小数且 ≤ 商品单价），排序归一与终检在后端 encodeContract。
+ * 行内即时校验（数量正整数、单价两位小数且 ≤ 商品单价），排序归一与终检在后端 encodeContract
  */
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },

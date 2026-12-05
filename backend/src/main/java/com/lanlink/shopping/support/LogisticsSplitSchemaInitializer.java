@@ -70,7 +70,7 @@ public class LogisticsSplitSchemaInitializer implements ApplicationRunner {
         addColumnIfNotExists("t_logistics_trace", "city", "VARCHAR(32) COMMENT '城市'");
         addColumnIfNotExists("t_logistics_trace", "hub_type", "VARCHAR(16) DEFAULT 'hub' COMMENT 'warehouse/hub/transfer/terminal/client'");
 
-        log.info("[logistics-schema] 工业物流发货与多包裹拆单数据模型初始化完成。");
+        log.info("[logistics-schema] 工业物流发货与多包裹拆单数据模型初始化完成");
     }
 
     private void addColumnIfNotExists(String tableName, String columnName, String columnDef) {

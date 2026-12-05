@@ -80,19 +80,19 @@ public class SupportAnswerService {
     private static final Pattern PURE_GREETING = Pattern.compile(
             "^(?:(?:你好|您好|哈喽|哈啰|嗨|嘿|在吗|在不在|在么|有人吗|早上好|中午好|下午好|晚上好|"
                     + "hi|hello|hey|good morning|good afternoon|good evening)"
-                    + "[\\s!！?？。.，,、～~·啊呀嘛呗哦呢哈]*)+$", Pattern.CASE_INSENSITIVE);
+                    + "[\\s!！?？.，,、～~·啊呀嘛呗哦呢哈]*)+$", Pattern.CASE_INSENSITIVE);
     /** 自我介绍 / 能力说明类提问，走自我介绍应答。 */
     private static final Pattern SELF_INTRO = Pattern.compile(
             "^(?:你叫什么(?:名字)?|你叫啥|你是谁|你是什么(?:人|东西|客服|机器人|智能体)?|"
                     + "介绍(?:一下)?(?:你)?自己|你能做什么|你会什么|你能帮(?:我)?(?:做)?什么|"
                     + "你有什么(?:功能|用|作用|本事)|你能回答什么|你都会什么|"
                     + "who are you|what(?:'s| is) your name|what can you do)"
-                    + "[\\s!！?？。.，,、～~·啊呀嘛呗哦呢]*$", Pattern.CASE_INSENSITIVE);
+                    + "[\\s!！?？.，,、～~·啊呀嘛呗哦呢]*$", Pattern.CASE_INSENSITIVE);
     private static final String DEFAULT_GREETING =
-            "您好！我是 LANLinkshopping 专属智能客服，很高兴为您服务。请问有什么可以帮您？";
+            "您好！我是 LANLinkshopping 专属智能客服，很高兴为您服务请问有什么可以帮您？";
     private static final String DEFAULT_SELF_INTRO =
             "您好！我是 LANLinkshopping 专属智能客服，可解答平台账号注册与登录、商品浏览、购物车与订单、"
-                    + "商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置等电商问题。请问您想了解哪一方面？";
+                    + "商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置等电商问题请问您想了解哪一方面？";
 
     private final ObjectMapper objectMapper;
     private final Resource knowledgeBaseResource;

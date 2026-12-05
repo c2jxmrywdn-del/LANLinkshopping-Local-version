@@ -12,17 +12,17 @@ class SentenceBoundaryDetectorTest {
     void testBasicSentenceSplitting() {
         SentenceBoundaryDetector detector = new SentenceBoundaryDetector();
 
-        List<String> s1 = detector.append("您好，我是专属智能客服。");
+        List<String> s1 = detector.append("您好，我是专属智能客服");
         assertEquals(1, s1.size());
-        assertEquals("您好，我是专属智能客服。", s1.get(0));
+        assertEquals("您好，我是专属智能客服", s1.get(0));
 
         List<String> s2 = detector.append("请问有什么可以");
         assertTrue(s2.isEmpty());
 
-        List<String> s3 = detector.append("帮助您的呢？欢迎咨询平台业务。");
+        List<String> s3 = detector.append("帮助您的呢？欢迎咨询平台业务");
         assertEquals(2, s3.size());
         assertEquals("请问有什么可以帮助您的呢？", s3.get(0));
-        assertEquals("欢迎咨询平台业务。", s3.get(1));
+        assertEquals("欢迎咨询平台业务", s3.get(1));
 
         String tail = detector.finish();
         assertNull(tail);
@@ -44,9 +44,9 @@ class SentenceBoundaryDetectorTest {
     @Test
     void testFirstSentenceSpeed() {
         SentenceBoundaryDetector detector = new SentenceBoundaryDetector();
-        List<String> s1 = detector.append("订单已发货。");
+        List<String> s1 = detector.append("订单已发货");
         assertEquals(1, s1.size());
-        assertEquals("订单已发货。", s1.get(0));
+        assertEquals("订单已发货", s1.get(0));
     }
 
     /**
@@ -59,7 +59,7 @@ class SentenceBoundaryDetectorTest {
     @Test
     void testUrlAndPortAreNotSplitOnWeakPunctuation() {
         SentenceBoundaryDetector detector = new SentenceBoundaryDetector();
-        List<String> result = detector.append("详情请访问 https://example.com:8080/order 查看。");
+        List<String> result = detector.append("详情请访问 https://example.com:8080/order 查看");
 
         // 整句应作为一个片段（或至少不在 `https:` / `:8080` 处断开）
         for (String s : result) {
@@ -74,7 +74,7 @@ class SentenceBoundaryDetectorTest {
     @Test
     void testAmountThousandSeparatorIsNotSplit() {
         SentenceBoundaryDetector detector = new SentenceBoundaryDetector();
-        List<String> result = detector.append("该商品售价为 $1,299.99，下单立减。");
+        List<String> result = detector.append("该商品售价为 $1,299.99，下单立减");
 
         assertTrue(result.stream().anyMatch(s -> s.contains("$1,299.99")),
                 "金额应保持完整，实际: " + result);
@@ -84,9 +84,9 @@ class SentenceBoundaryDetectorTest {
     @Test
     void testChineseCommaStillSplits() {
         SentenceBoundaryDetector detector = new SentenceBoundaryDetector();
-        List<String> result = detector.append("您好，欢迎咨询平台业务。");
+        List<String> result = detector.append("您好，欢迎咨询平台业务");
 
         assertFalse(result.isEmpty());
-        assertEquals("您好，欢迎咨询平台业务。", result.get(0));
+        assertEquals("您好，欢迎咨询平台业务", result.get(0));
     }
 }

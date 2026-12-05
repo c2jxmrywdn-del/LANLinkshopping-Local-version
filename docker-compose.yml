@@ -1,3 +1,5 @@
+name: shopping
+
 # 统一日志轮转，避免长期运行把宿主磁盘写满（本地开发稳定性）。
 x-logging: &default-logging
   driver: json-file
@@ -80,15 +82,33 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        set -e
-        for f in /src/*.gguf; do
-          b=$$(basename "$$f")
-          if [ ! -f "/models/$$b" ]; then
+        set -eu
+        required='Qwen2.5-7B-Instruct-Q4_K_M.gguf Qwen2.5-VL-7B-Instruct-Q4_K_M.gguf mmproj-F16.gguf'
+        set -- /src/*.gguf
+        [ -e "$$1" ] || { echo '[model-init] no GGUF files in source' >&2; exit 1; }
+        for model in $$required; do
+          [ -s "/src/$$model" ] || { echo "[model-init] missing or empty: $$model" >&2; exit 1; }
+        done
+        for f in "$$@"; do
+          b=$${f##*/}
+          if [ ! -s "/models/$$b" ] || ! cmp -s "$$f" "/models/$$b"; then
+            tmp="/models/.$$b.$$$$.tmp"
+            trap 'rm -f "$$tmp"' EXIT HUP INT TERM
             echo "[model-init] importing $$b ..."
-            cp "$$f" "/models/$$b"
+            cp "$$f" "$$tmp"
+            [ -s "$$tmp" ] && cmp -s "$$f" "$$tmp" || {
+              echo "[model-init] copy verification failed: $$b" >&2; exit 1;
+            }
+            mv "$$tmp" "/models/$$b"
+            trap - EXIT HUP INT TERM
           fi
         done
-        echo "[model-init] volume models:"; ls -lh /models
+        for model in $$required; do
+          [ -s "/models/$$model" ] && cmp -s "/src/$$model" "/models/$$model" || {
+            echo "[model-init] target verification failed: $$model" >&2; exit 1;
+          }
+        done
+        echo '[model-init] volume models:'; ls -lh /models
     logging: *default-logging
 
   llama-cpp:
@@ -100,9 +120,10 @@ services:
     depends_on:
       llama-model-init:
         condition: service_completed_successfully
-    # 内存上限 6g：模型 mmap 页缓存会计入 cgroup（文本+VL 两个 GGUF 合计可到 ~8GB）；
-    # 6g 足以缓存单模型并留出排队/推理余量，超出部分由内核回收（页缓存可回收，不会 OOM）。
-    mem_limit: 6g
+    # 内存上限 7g：模型 mmap 页缓存会计入 cgroup（文本+VL 两个 GGUF 合计可到 ~8GB）；
+    # 40K 上下文时 Q4_K_M 权重 4.36GB + q8_0 KV 约 1.12GB，6g 会把页缓存压得过紧、
+    # 长文预填更容易出现回收抖动；7g 仍低于 25.5GB 物理内存，不会触发 OOM。
+    mem_limit: 7g
     command: ["--models-preset", "/preset/router-preset.ini", "--host", "0.0.0.0", "--port", "8123", "--models-max", "1"]
     volumes:
       - llama-models:/models:ro
@@ -115,7 +136,7 @@ services:
         reservations:
           devices:
             - driver: nvidia
-              count: all
+              device_ids: ['${LANLINK_GPU_DEVICE:-0}']
               capabilities: [gpu]
     healthcheck:
       # ubuntu 基础镜像自带 bash；/dev/tcp 探测 HTTP，无需额外安装 curl/wget
@@ -150,7 +171,11 @@ services:
     ports:
       - "127.0.0.1:9000:9000"
     volumes:
-      - minio-data:/data
+      # bitnami 镜像的入口脚本固定以 /bitnami/minio/data 启动（见镜像内
+      # /opt/bitnami/scripts/minio/run.sh 的 MINIO_DATA_DIR）。历史配置把命名卷
+      # 挂在 /data，实际数据一直写在临时匿名卷里，容器重建/匿名卷清理后桶与
+      # 商品图全部丢失（表现为商品详情页图片 403、mc ls 为空）。
+      - minio-data:/bitnami/minio/data
     healthcheck:
       test: ["CMD", "mc", "ready", "local"]
       interval: 10s
@@ -161,7 +186,8 @@ services:
   # 一次性初始化（规划 A1 + security-hardening-plan.md P1-3）：建桶 + 匿名最小化（仅 products/* 的
   # GetObject，不授 ListBucket）+ 全量镜像存量商品图 + 幂等创建专用最小权限应用账号 lanlink-app。
   # （frontend/public/products：顶层 379 张 + ind/ 子目录 98 张 webp，CREDITS.json 一并镜像）。
-  # 幂等可重跑：mb --ignore-existing / mirror --overwrite / policy create||true / user add||true；
+  # 幂等可重跑：mb --ignore-existing / mirror --overwrite / policy create / user add 均为 upsert；
+  # 任一鉴权、权限、镜像或校验失败都会以非零退出，禁止把未初始化状态误报为成功。
   # 键保留相对路径（1.webp / ind/A1.webp），与库内 key 形态及前端回退路径一一对应。
   minio-init:
     image: bitnamilegacy/minio-client:latest
@@ -177,6 +203,7 @@ services:
       # 按用途拆分的两条最小权限策略（可选启用，见 minio-webhook-vite-hardening.md）
       - ./docker/minio/lanlink-products-rw-policy.json:/products-policy.json:ro
       - ./docker/minio/lanlink-support-rw-policy.json:/support-policy.json:ro
+      - ./docker/minio/support-media-ilm.json:/ilm.json:ro
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
@@ -191,35 +218,59 @@ services:
       - |
         set -e
         mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc admin info local >/dev/null
         mc mb --ignore-existing local/products
         # 匿名只读：仅允许 products/* 的 GetObject，不授予 ListBucket，避免桶内对象被枚举
         mc anonymous set-json /policy.json local/products
         # 容量硬上限：防止本地磁盘被图片/日志写满；当前演示数据远低于上限
-        mc quota set local/products --size 10Gi || echo "[minio-init] quota not supported by this mc build"
+        mc quota set local/products --size 10Gi
         # 客服多模态媒体桶：私有（禁止匿名读），读取一律经后端 /support/media/** 中转。
         # 35 天 ILM 是应用 30 天软删 + 7 天缓冲之后的第二道保险。
         mc mb --ignore-existing local/support-media
-        mc anonymous set none local/support-media || echo "[minio-init] support-media anonymous none skipped"
-        mc ilm rule add --expire-days 35 local/support-media || echo "[minio-init] support-media ilm rule skipped"
+        mc anonymous set none local/support-media
+        # 固定规则 ID 并替换整套规则，避免重复初始化不断累积随机 ID 的过期规则。
+        mc ilm rule import local/support-media < /ilm.json
+        # mirror 可能吞掉部分源文件权限错误，先逐个读取源文件，再逐文件核验远端内容。
+        find /images -type f -exec mc cat {} + >/dev/null
         mc mirror --overwrite /images local/products/     # 幂等增量同步（含 ind/ 子目录）
+        # mirror 的元数据判断无法发现同大小损坏对象，逐文件比对内容并在不一致时强制修复。
+        find /images -type f -exec sh -c '
+          for f do
+            rel=$${f#/images/}
+            tmp=$$(mktemp) || exit 1
+            trap '\''rm -f "$$tmp"'\'' EXIT HUP INT TERM
+            if ! mc cat "local/products/$$rel" > "$$tmp" || ! cmp -s "$$f" "$$tmp"; then
+              echo "[minio-init] repairing product object: $$rel" >&2
+              mc cp --overwrite "$$f" "local/products/$$rel" || exit 1
+              if ! mc cat "local/products/$$rel" > "$$tmp" || ! cmp -s "$$f" "$$tmp"; then
+                echo "[minio-init] object verification failed: $$rel" >&2
+                exit 1
+              fi
+            fi
+            rm -f "$$tmp"
+            trap - EXIT HUP INT TERM
+          done
+        ' sh {} +
         # 专用最小权限应用账号（P1-3）：root 只留在初始化与运维，后端走 lanlink-app 读写对象。
         # 不授 ListBucket——exists() 走 HeadObject；列举类运维动作走 root/mc。
-        mc admin policy create local lanlink-app-policy /app-policy.json || echo "[minio-init] policy lanlink-app-policy already exists"
-        mc admin user add local "$$LANLINK_S3_ACCESS_KEY" "$$LANLINK_S3_SECRET_KEY" || echo "[minio-init] user already exists (secret unchanged on rerun; rotate via mc admin user set)"
-        mc admin policy attach local lanlink-app-policy --user "$$LANLINK_S3_ACCESS_KEY" || echo "[minio-init] policy attach skipped"
+        mc admin policy create local lanlink-app-policy /app-policy.json
+        # user add 会同步更新已存在用户的密钥；重跑即以 .env 中的当前凭据为准。
+        mc admin user add local "$$LANLINK_S3_ACCESS_KEY" "$$LANLINK_S3_SECRET_KEY"
+        mc admin policy attach local lanlink-app-policy --user "$$LANLINK_S3_ACCESS_KEY"
         # 可选的按用途拆分（默认不创建）：设置了对应 *_ACCESS_KEY 才建用户，
         # 后端当前仍用 lanlink-app 单账号，切换步骤见 docs/architecture-audit/_parts/minio-webhook-vite-hardening.md。
         if [ -n "$$LANLINK_S3_PRODUCTS_ACCESS_KEY" ]; then
-          mc admin policy create local lanlink-products-rw-policy /products-policy.json || echo "[minio-init] policy lanlink-products-rw-policy already exists"
-          mc admin user add local "$$LANLINK_S3_PRODUCTS_ACCESS_KEY" "$$LANLINK_S3_PRODUCTS_SECRET_KEY" || echo "[minio-init] products user already exists"
-          mc admin policy attach local lanlink-products-rw-policy --user "$$LANLINK_S3_PRODUCTS_ACCESS_KEY" || echo "[minio-init] products policy attach skipped"
+          mc admin policy create local lanlink-products-rw-policy /products-policy.json
+          mc admin user add local "$$LANLINK_S3_PRODUCTS_ACCESS_KEY" "$$LANLINK_S3_PRODUCTS_SECRET_KEY"
+          mc admin policy attach local lanlink-products-rw-policy --user "$$LANLINK_S3_PRODUCTS_ACCESS_KEY"
         fi
         if [ -n "$$LANLINK_S3_SUPPORT_ACCESS_KEY" ]; then
-          mc admin policy create local lanlink-support-rw-policy /support-policy.json || echo "[minio-init] policy lanlink-support-rw-policy already exists"
-          mc admin user add local "$$LANLINK_S3_SUPPORT_ACCESS_KEY" "$$LANLINK_S3_SUPPORT_SECRET_KEY" || echo "[minio-init] support user already exists"
-          mc admin policy attach local lanlink-support-rw-policy --user "$$LANLINK_S3_SUPPORT_ACCESS_KEY" || echo "[minio-init] support policy attach skipped"
+          mc admin policy create local lanlink-support-rw-policy /support-policy.json
+          mc admin user add local "$$LANLINK_S3_SUPPORT_ACCESS_KEY" "$$LANLINK_S3_SUPPORT_SECRET_KEY"
+          mc admin policy attach local lanlink-support-rw-policy --user "$$LANLINK_S3_SUPPORT_ACCESS_KEY"
         fi
-        echo "[minio-init] objects:"; mc ls --recursive local/products | wc -l
+        echo "[minio-init] objects:"
+        mc ls --recursive --summarize local/products
     logging: *default-logging
 
   # ============================================================
@@ -645,6 +696,8 @@ services:
       # 对象存储与消息队列就绪后再起后端（out/storage-mq-plan.md B1）
       minio:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
       rabbitmq:
         condition: service_healthy
     healthcheck:
@@ -875,7 +928,9 @@ services:
     build:
       context: ./ai-gateway
       dockerfile: Dockerfile
-    image: lanlink-ai-gateway:latest
+    # 2026-12-04：运行镜像需与工作区 app 同步（llm.py 长文超时修复 + jsonschema 依赖）。
+    # 该 tag 由 ai-gateway/Dockerfile.hotfix 基于旧镜像增量构建，不重跑全量依赖。
+    image: ${AI_GATEWAY_IMAGE:-lanlink-ai-gateway:hotfix-20261204}
     container_name: lanlink-ai-gateway
     logging: *default-logging
     # 仅绑回环：网关自带 API Key 鉴权；后端容器经本网络以容器名访问
@@ -941,7 +996,7 @@ services:
       LLAMA_MODEL_VL: qwen2.5-vl
       LLAMA_MODEL_CPU_ASSIST: qwen2.5-7b-cpu-assist
       HARDWARE_LONG_TEXT_CHARS: "6000"
-      HARDWARE_GPU_MARGIN_MB: "200"
+      HARDWARE_GPU_MARGIN_MB: "250"
       HARDWARE_VRAM_TEXT_MB: "6700"
       HARDWARE_VRAM_CPU_ASSIST_MB: "6050"
       HARDWARE_SWITCH_COOLDOWN_SEC: "120"

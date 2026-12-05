@@ -128,7 +128,7 @@
             </div>
           </div>
           <div v-if="!data?.recentAlerts?.length" class="empty-tip text-emerald-600">
-            <ShieldCheck :size="16" class="inline mr-1" />当前在途运单全部准时流转，无异常停滞。
+            <ShieldCheck :size="16" class="inline mr-1" />当前在途运单全部准时流转，无异常停滞
           </div>
         </div>
       </div>

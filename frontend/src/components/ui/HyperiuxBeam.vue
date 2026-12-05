@@ -15,15 +15,15 @@
 
 <script setup>
 /**
- * Hyperiux Border Beam（移植自 21st.dev @hyperiux 的 border-beam，MIT）。
+ * Hyperiux Border Beam（移植自 21st.dev @hyperiux 的 border-beam，MIT）
  * 源码逻辑取自其公开预览 bundle：
  *  - 角向扫光：conic-gradient 亮带 + 三层 mask（角向窗 ∩ 边框环）；
  *  - 彩色边缘：多枚 radial-gradient 椭圆光斑叠加，12s hue-rotate 循环；
  *  - 光晕层：blur 后置于卡片背后，默认 0.35；
  *  - 参数：size(md) / colorVariant(colorful|sunset|mono) / theme(light|dark|auto)
- *          / duration / active / borderRadius / beamWidth / strength。
+ *          / duration / active / borderRadius / beamWidth / strength
  *  说明：原组件含 line/sm/pulse-inner/pulse-outside 等尺寸变体，
- *        此处移植截图使用的默认 md 变体，其余变体本页未使用。
+ *        此处移植截图使用的默认 md 变体，其余变体本页未使用
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 

@@ -35,6 +35,14 @@ log = logging.getLogger("rag.engine")
 GRAPH_FIELD_SEP = "<SEP>"
 
 
+class EmbeddingUnavailableError(RuntimeError):
+    """Embedding 上游不可用或维度不符（通常是 Ollama 未启动 / 模型被换）。
+
+    单独建一个异常类型，是为了让 HTTP 层能回 503（上游依赖故障）而不是
+    500（本服务内部错误），运维看一眼状态码就知道该去查哪儿。
+    """
+
+
 class RagEngine:
     """进程内单例。"""
 
@@ -43,6 +51,12 @@ class RagEngine:
         self._init_lock = asyncio.Lock()
         self._write_lock = asyncio.Lock()
         self._vector_backend = "unknown"
+        # Embedding 探活缓存：(检查通过的时间戳, 是否通过)。
+        # 每条查询都打一次 embedding 上游会多一跳，但完全不检查又会让
+        # 「Ollama 停了」表现为检索静默返回空。折中：TTL 内复用结果。
+        self._embed_ready_at: float = 0.0
+        self._embed_ready: bool = False
+        self._embed_last_error: str | None = None
 
     def _resolve_vector_backend(self) -> str:
         """决定向量存储后端，并做前置校验。
@@ -287,15 +301,78 @@ class RagEngine:
         注意：**不要给本服务加 `--workers N`**。LightRAG 的存储是进程内
         全量覆盖写，多 worker 会互相覆盖丢数据。要扩容得先换外部存储。
         """
+        # 先确认 embedding 上游可用且维度正确。
+        #
+        # 为什么必须在查询前查：ai-gateway 在 Ollama 掉线时会**静默**把
+        # embedding 降级成 256 维的 tfidf-hash 兜底，而本服务的索引是 1024 维。
+        # 结果是 KNN 一条也检索不到，最后表现为「答未找到相关内容」——看起来像
+        # 知识库没数据，实际是上游模型没起来。这里把静默降级变成显式错误。
+        await self._assert_embedding_ready()
+
         async with self._write_lock:
-            return await rag.aquery(
-                question,
-                mode=mode,
-                top_k=k,
-                chunk_top_k=k,
-                # 没有 rerank 模型就明确关掉，避免每请求一条 WARNING
-                enable_rerank=False,
-            )
+            try:
+                answer = await rag.aquery(
+                    question,
+                    mode=mode,
+                    top_k=k,
+                    chunk_top_k=k,
+                    # 没有 rerank 模型就明确关掉，避免每请求一条 WARNING
+                    enable_rerank=False,
+                )
+            except TypeError as e:
+                # RAG-Anything 的 VLM 增强路径（query.py 的
+                # `aquery_vlm_enhanced` → `_process_image_paths_for_vlm`）会先取
+                # 一份 `only_need_prompt=True` 的检索结果；检索为空时该值是 None，
+                # 而它对 None 直接做正则匹配，抛
+                # `TypeError: expected string or bytes-like object, got 'NoneType'`。
+                #
+                # 这属于「无上下文」而非服务故障，不该冒泡成 500。降级为纯文本
+                # 查询再试一次，仍为空就按空结果返回，让调用方回退既有 RAG。
+                if "NoneType" not in str(e):
+                    raise
+                log.warning("VLM 增强查询因检索为空而失败，降级为纯文本查询: %s", e)
+                answer = await rag.aquery(
+                    question,
+                    mode=mode,
+                    top_k=k,
+                    chunk_top_k=k,
+                    enable_rerank=False,
+                    vlm_enhanced=False,
+                )
+
+        if answer is None or not str(answer).strip():
+            # 返回空串而不是抛异常：Java 侧 `RagServiceClient.query` 对空答案
+            # 返回 null 并回退到既有知识库，这是预期的降级路径。
+            log.warning("RAG 检索无可用上下文 question=%r mode=%s topK=%s", question[:80], mode, k)
+            return ""
+        return str(answer)
+
+    async def _assert_embedding_ready(self, ttl_seconds: float = 60.0) -> None:
+        """确认 embedding 上游可用且维度与索引一致（结果缓存 ttl_seconds）。
+
+        只探一条短文本，代价约几十毫秒；缓存避免高频查询反复打上游。
+        失败抛 `EmbeddingUnavailableError`，由 HTTP 层转成 503。
+        """
+        now = time.monotonic()
+        if self._embed_ready and (now - self._embed_ready_at) < ttl_seconds:
+            return
+        try:
+            vectors = await models.embed_texts(["ping"])
+            dim = len(vectors[0]) if len(vectors) else 0
+            if dim != settings.embed_dim:
+                raise RuntimeError(f"维度 {dim} != 期望 {settings.embed_dim}")
+        except Exception as e:  # noqa: BLE001 - 统一包装成可读的上游故障
+            self._embed_ready = False
+            self._embed_last_error = str(e)
+            self._embed_ready_at = now
+            raise EmbeddingUnavailableError(
+                "Embedding 上游不可用："
+                f"{e}。常见原因：Ollama 容器未启动（bge-m3 不可用），"
+                f"网关退回 256 维 tfidf 兜底，与本服务 {settings.embed_dim} 维索引不匹配。"
+            ) from e
+        self._embed_ready = True
+        self._embed_last_error = None
+        self._embed_ready_at = now
 
     # ------------------------------------------------------------------ 删除
 

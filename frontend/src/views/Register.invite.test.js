@@ -20,7 +20,7 @@ vi.mock('ant-design-vue', () => ({
 
 import Register from './Register.vue'
 
-// 仓库未安装 @vue/test-utils；这里用 createApp + 轻量桩挂载真实编译后的页面。
+// 仓库未安装 @vue/test-utils；这里用 createApp + 轻量桩挂载真实编译后的页面
 const ACardStub = defineComponent({
   props: ['title'],
   setup(props, { slots }) {

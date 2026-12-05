@@ -1,9 +1,9 @@
-/** 过宽词不能拿来判断「这条资讯影不影响本商品」。 */
+/** 过宽词不能拿来判断「这条资讯影不影响本商品」 */
 const HINT_STOP = new Set(['价格', '行情', '市场', '行业', '商品', '采购', '供应', '供给', '需求', '政策', '订单', '公司', '中国'])
 
 /**
- * 行业名上的补充词，和因子画像里的行业词典对齐。
- * 商品全名（如「硅酸盐水泥」）对不上资讯里的「水泥」时，靠这些词补上。
+ * 行业名上的补充词，和因子画像里的行业词典对齐
+ * 商品全名（如「硅酸盐水泥」）对不上资讯里的「水泥」时，靠这些词补上
  */
 const INDUSTRY_HINTS = [
   ['建筑', ['水泥', '钢材', '建材', '螺纹钢', '混凝土', '管材', '基建']],
@@ -22,7 +22,7 @@ const INDUSTRY_HINTS = [
 
 function absorb(bag, raw) {
   const text = String(raw || '').trim()
-  // 只收短词（品牌、规格、短标题）。长标题靠下面的行业词命中，避免「普通」「盐水」这类切词误伤。
+  // 只收短词（品牌、规格、短标题）长标题靠下面的行业词命中，避免「普通」「盐水」这类切词误伤
   if (text.length >= 2 && text.length <= 6 && !HINT_STOP.has(text)) bag.add(text)
   const runs = text.match(/[\u4e00-\u9fff]+/g) || []
   for (const run of runs) {
@@ -30,7 +30,7 @@ function absorb(bag, raw) {
   }
 }
 
-/** 当前商品能被哪些词命中：标题、品牌、规格、行业名，外加行业同义词。 */
+/** 当前商品能被哪些词命中：标题、品牌、规格、行业名，外加行业同义词 */
 export function productHints(product, trend) {
   const bag = new Set()
   absorb(bag, product?.title)
@@ -48,7 +48,7 @@ export function productHints(product, trend) {
   return [...bag].filter((word) => word.length >= 2 && !HINT_STOP.has(word))
 }
 
-/** 资讯标题、摘要或标签里出现商品词，才算会影响这件商品。 */
+/** 资讯标题、摘要或标签里出现商品词，才算会影响这件商品 */
 export function storyAffectsProduct(story, product, trend) {
   const hints = productHints(product, trend)
   if (!hints.length || !story) return false

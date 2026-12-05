@@ -76,6 +76,6 @@ class UploadPathGuardrailTest {
                 .filter(o -> LEGACY.stream().noneMatch(o::startsWith))
                 .toList();
         assertTrue(unexpected.isEmpty(),
-                () -> "上传路径必须经 common/storage 抽象。违规文件清单：\n" + String.join("\n", unexpected));
+                () -> "上传路径必须经 common/storage 抽象违规文件清单：\n" + String.join("\n", unexpected));
     }
 }

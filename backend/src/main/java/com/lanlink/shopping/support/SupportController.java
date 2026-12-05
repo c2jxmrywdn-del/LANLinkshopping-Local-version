@@ -330,7 +330,7 @@ public class SupportController {
                 : request.getRemoteAddr();
 
         if (!guard.allowRequest(clientIp)) {
-            SupportAiAnswerService.sendSimulatedStream(emitter, "当前咨询量较大，请稍后重试。", "LIMIT");
+            SupportAiAnswerService.sendSimulatedStream(emitter, "当前咨询量较大，请稍后重试", "LIMIT");
             return emitter;
         }
 

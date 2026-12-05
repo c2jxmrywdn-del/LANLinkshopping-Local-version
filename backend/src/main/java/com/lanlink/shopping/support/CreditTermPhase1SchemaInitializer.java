@@ -56,7 +56,7 @@ public class CreditTermPhase1SchemaInitializer implements ApplicationRunner {
             log.warn("[credit-schema] 回填存量账单本金略过: {}", e.getMessage());
         }
 
-        log.info("[credit-schema] 企业账期合规与利息分项数据模型初始化完成。");
+        log.info("[credit-schema] 企业账期合规与利息分项数据模型初始化完成");
     }
 
     private void addColumnIfNotExists(String tableName, String columnName, String columnDef) {

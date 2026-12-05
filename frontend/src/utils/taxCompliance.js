@@ -1,14 +1,14 @@
 /**
- * 完税记录上报规则（纯函数，便于单测与前后端口径统一）。
+ * 完税记录上报规则（纯函数，便于单测与前后端口径统一）
  *
  * 业务口径：
  *  - 入驻首季：以季度为单位提交近 3 个月（3 份）完税记录；
  *  - 入驻之后：每月上报上一自然月的完税记录；
  *  - 上报截止：次月 15 日 23:59:59（即最多延期 15 天）；
- *  - 逾期仍未上报即视为违约（状态 overdue）。
+ *  - 逾期仍未上报即视为违约（状态 overdue）
  *
  * 上传时间去哪儿取：后端落盘文件名为 `{userId}_{毫秒时间戳}.{ext}`，
- * 因此可直接从 URL 解析出上传时刻，无需额外字段即可判定按时/延期/逾期。
+ * 因此可直接从 URL 解析出上传时刻，无需额外字段即可判定按时/延期/逾期
  */
 
 export const GRACE_DAYS = 15
@@ -97,7 +97,7 @@ export function splitTaxProofUrls(raw) {
  * 某所属期的有效上传：
  *  1) 优先按文件名中显式写入的所属期匹配（月度上报新数据，最准确）；
  *  2) 兼容历史数据（文件名无所属期）：上传时刻落在「次月 1 日 ~ 再次月 1 日」区间内，
- *     取最早一次作为该期的上报记录。
+ *     取最早一次作为该期的上报记录
  */
 export function uploadForPeriod(period, urls = []) {
   const explicit = urls
@@ -118,7 +118,7 @@ export function uploadForPeriod(period, urls = []) {
 }
 
 /**
- * 单期上报状态。
+ * 单期上报状态
  * status: on_time（按时） | late（延期但已交） | pending（待上报） | overdue（逾期未交）
  */
 export function monthlyStatus(period, urls = [], now = new Date()) {

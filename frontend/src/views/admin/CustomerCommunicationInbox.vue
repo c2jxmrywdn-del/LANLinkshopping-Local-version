@@ -30,10 +30,10 @@
           <template v-else-if="column.key==='unread'"><a-badge :count="record.unreadCount || 0" :show-zero="false" /></template>
           <template v-else-if="column.key==='action'"><a-button type="primary" ghost size="small" @click="open(record)">打开会话</a-button></template>
         </template>
-        <template #emptyText><a-empty description="此队列暂无会话"><template #description><span>客户从网站专属客服提交问题后，会在这里生成对话记录。</span></template></a-empty></template>
+        <template #emptyText><a-empty description="此队列暂无会话"><template #description><span>客户从网站专属客服提交问题后，会在这里生成对话记录</span></template></a-empty></template>
       </a-table>
     </a-card>
-    <div class="footer-note">沟通记录经过常见个人信息脱敏；该列表不展示账号、订单或钱包明细。优先级与状态调整均会留下审计记录。</div>
+    <div class="footer-note">沟通记录经过常见个人信息脱敏；该列表不展示账号、订单或钱包明细优先级与状态调整均会留下审计记录</div>
   </div>
 </template>
 <script setup>
@@ -87,7 +87,7 @@ async function load() {
     const result = await adminApi.communicationConversations({queue:queue.value,q:query.value.trim() || undefined,status:status.value,page:page.value,size:size.value})
     records.value = result?.records || []
     total.value = Number(result?.total || 0)
-  } catch { message.error('会话列表加载失败，请稍后重试。') }
+  } catch { message.error('会话列表加载失败，请稍后重试') }
   finally { loading.value = false }
 }
 function changeQueue(v) { queue.value=v; page.value=1; load() }

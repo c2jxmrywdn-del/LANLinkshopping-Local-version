@@ -5,20 +5,20 @@
  *  1. 自适应解码/渲染路径选择：
  *     - CPU 负载 < 30%  → soft（软路径）：JS/CSS 通用渲染，不提升合成层，兼容性优先；
  *     - CPU 负载持续 > 50% → hard（硬路径）：GPU 合成层加速（translateZ/will-change/矩阵变换），
- *       将栅格化与合成卸载到 GPU，降低 CPU 占用。
+ *       将栅格化与合成卸载到 GPU，降低 CPU 占用
  *  2. 帧率自适应 + 渲染节流 + 离屏优化 + 动画并发上限：
  *     - 统一 rAF 调度器按 tier 缩放帧率（full 60fps / reduced 30fps / suspended 15fps）；
  *     - 离屏元素（IntersectionObserver）跳过渲染；
- *     - 辅助类（auxiliary）动画并发执行数量受 maxConcurrentAux 限制。
+ *     - 辅助类（auxiliary）动画并发执行数量受 maxConcurrentAux 限制
  *  3. 资源监控 + 熔断降级：
  *     - 主线程任务排队（longtask）单次 > 200ms 或帧间隙 > 200ms → 降级一档；
  *     - JS 堆占用连续攀升 → 降级一档；
  *     - 三级阶梯 full → reduced（降帧率/关特效）→ suspended（暂停非核心动效）；
- *     - 负载回落后自动逐级恢复（带迟滞，防抖动）。
+ *     - 负载回落后自动逐级恢复（带迟滞，防抖动）
  *
  * 说明：浏览器不直接暴露真实 CPU 百分比，此处以「调度窗口内 JS 忙时占比 +
  * longtask 占比 + 帧间隙」推导负载估计值（0~1），阈值语义与需求一致；
- * 亦可通过 reportExternalLoad() 注入外部 CPU 采样（如性能面板/宿主上报）覆盖。
+ * 亦可通过 reportExternalLoad() 注入外部 CPU 采样（如性能面板/宿主上报）覆盖
  */
 
 export const PERF_TIER = { FULL: 'full', REDUCED: 'reduced', SUSPENDED: 'suspended' }
@@ -234,7 +234,7 @@ function loop() {
 }
 
 /**
- * 注册一个动态效果任务。
+ * 注册一个动态效果任务
  * @param {{id?:string, priority?:'core'|'auxiliary', fps?:number, tick:Function, element?:Element}} desc
  * @returns {Function} dispose
  */
@@ -284,8 +284,8 @@ export function requestFrame(cb, { fps = 60, priority = 'auxiliary', element } =
  * 视频元素解码路径治理：
  *  - soft：不提升合成层，走浏览器默认兼容路径；
  *  - hard：提升为独立合成层 + GPU 栅格化卸载（硬件加速解码/合成），
- *    并保留音高（preservesPitch）避免额外重采样计算。
- *  同时绑定视口可见性：离屏自动暂停解码（省 CPU/内存）。
+ *    并保留音高（preservesPitch）避免额外重采样计算
+ *  同时绑定视口可见性：离屏自动暂停解码（省 CPU/内存）
  */
 export function attachVideoDecode(el) {
   if (!el) return () => {}
@@ -321,7 +321,7 @@ export function attachVideoDecode(el) {
 }
 
 /**
- * Canvas 渲染循环治理：fps 节流 + 离屏跳帧 + 分级降帧/暂停。
+ * Canvas 渲染循环治理：fps 节流 + 离屏跳帧 + 分级降帧/暂停
  */
 export function attachCanvasLoop(el, draw, { fps = 60, priority = 'auxiliary' } = {}) {
   return registerAnimation({

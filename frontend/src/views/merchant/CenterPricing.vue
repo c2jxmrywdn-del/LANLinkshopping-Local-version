@@ -3,7 +3,7 @@
     <div class="pp-head">
       <div>
         <h2>价格监控</h2>
-        <p>对标行业行情基准，波动早知道，调价有依据。</p>
+        <p>对标行业行情基准，波动早知道，调价有依据</p>
       </div>
       <a-select v-model:value="selectedProd" style="min-width: 240px" show-search
                 option-filter-prop="label" placeholder="选择监控商品" @change="loadDetail">
@@ -72,7 +72,7 @@
                 <a type="danger" @click="removeAlert(a.id)">取消</a>
               </div>
             </div>
-            <p class="alert-hint" v-else>暂无订阅；命中后站内消息通知。</p>
+            <p class="alert-hint" v-else>暂无订阅；命中后站内消息通知</p>
           </div>
         </div>
       </div>

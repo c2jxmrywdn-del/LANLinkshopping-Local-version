@@ -6,7 +6,7 @@ import { hasCookieConsent } from '../utils/cookieConsent'
 export const supportApi = {
   // mediaIds：随提问提交的客服媒体编号（后端 P1 生效前会被忽略，不会报错）
   async ask(question, visitorToken, persistConversation = false, mediaIds = []) {
-    const unavailable = '您好！客服暂时无法响应，请稍后重试。'
+    const unavailable = '您好！客服暂时无法响应，请稍后重试'
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 25000)
     try {
@@ -49,7 +49,7 @@ export const supportApi = {
     onError,
     signal
   } = {}) {
-    const fallback = '您好！感谢您的咨询。当前客服仅能解答 LANLinkshopping 专属知识库已收录的电商相关问题。'
+    const fallback = '您好！感谢您的咨询当前客服仅能解答 LANLinkshopping 专属知识库已收录的电商相关问题'
     try {
       const response = await fetch('/api/support/ask-stream', {
         method: 'POST',
@@ -170,7 +170,7 @@ export const supportApi = {
   }
 }
 
-// 人工客服工单：用户在「设置 → 人工客服」提交留言并查看回复；运营在工作台处理。
+// 人工客服工单：用户在「设置 → 人工客服」提交留言并查看回复；运营在工作台处理
 export const supportTicketApi = {
   // 用户侧
   submit: (payload) => request.post('/support-ticket/submit', payload),
@@ -185,7 +185,7 @@ export const supportTicketApi = {
 export const kbApi = {
   stats: () => request.get('/admin/kb/stats'),
   // 向量库重灌/外部抓取/RAG 测试台：涉及 bge-m3 嵌入 + 本地 7B 推理，放宽 axios 超时，
-  // 避免默认 15s 超时被误判为"系统繁忙"而弹出全屏排队遮罩。
+  // 避免默认 15s 超时被误判为"系统繁忙"而弹出全屏排队遮罩
   ingest: (source) => request.post('/admin/kb/ingest', null, { params: { source }, timeout: 180000 }),
   ask: (payload) => request.post('/admin/kb/ask', payload, { timeout: 180000 }),
   // 外部资讯自动抓取（RSS → 市场资讯 → 向量库）；limit 控制单次抓取条数
@@ -202,7 +202,7 @@ export const kbApi = {
   //  2. 后端用 `HTTP 200 + body.code=503` 表达"rag-service 不可用"，
   //     request.js 已把业务码挂到 `err.bizCode`，页面据此判断而非看 HTTP 状态；
   //  3. 写入要过 LightRAG 的实体抽取（LLM 调用），单篇可能几十秒，
-  //     超时给到 330s；查询 180s 与现有 kbApi.ask 一致。
+  //     超时给到 330s；查询 180s 与现有 kbApi.ask 一致
   multimodalHealth: () => request.get('/admin/kb/multimodal/health', { silent: true, timeout: 20000 }),
   multimodalIngest: (payload) => request.post('/admin/kb/multimodal/ingest', payload, { timeout: 330000 }),
   multimodalQuery: (payload) => request.post('/admin/kb/multimodal/query', payload, { timeout: 180000 })
@@ -342,8 +342,8 @@ export const paymentApi = {
   query: (orderNo) => request.get(`/payment/query/${orderNo}`),
   // 我的交易记录
   my: () => request.get('/payment/my'),
-  // ⚠️ legacy：P0-C 退款出款收口后，此端点直接调出款会被守卫拦截（无平台复核凭证 403 / 凭证已用 409）。
-  // 管理端退款请改用下方 refundReviewApi（先平台复核通过，服务端在复核事务内出款）。
+  // ⚠️ legacy：P0-C 退款出款收口后，此端点直接调出款会被守卫拦截（无平台复核凭证 403 / 凭证已用 409）
+  // 管理端退款请改用下方 refundReviewApi（先平台复核通过，服务端在复核事务内出款）
   refund: (orderNo, amount, reason) => request.post('/payment/refund', { orderNo, amount, reason }),
   // 平台对公收款账户（公开只读；未配置时返回空对象）
   corporateBank: () => request.get('/payment/corporate-bank'),
@@ -352,7 +352,7 @@ export const paymentApi = {
 }
 
 // ===== 退款平台复核（P0-C：退款出款唯一运营入口，仅平台运营 admin:all） =====
-// 两步走：商户初审（链A 由商户端完成 / 链B 由 RMA 流程推进）→ 平台复核通过（服务端原路出款）或驳回。
+// 两步走：商户初审（链A 由商户端完成 / 链B 由 RMA 流程推进）→ 平台复核通过（服务端原路出款）或驳回
 export const refundReviewApi = {
   // 链A 普通订单（t_order.refund_status）：payload = { amount?, remark? } / { reason? }
   approveOrder: (orderNo, payload) => request.post(`/admin/refund/review/order/${orderNo}/approve`, payload || {}),
@@ -453,8 +453,8 @@ export const logisticsApi = {
 
 // ===== 自建物流跟踪（P3）：轨迹时间轴 / 轨迹地图 / 客服异常件看板 =====
 // traces 消费既有 GET /logistics/trace/{waybillId}（返回 LogisticsTrace[]，按 traceTime 升序），
-// 时间轴/地图组件内部自行倒排。看板两组接口后端并行实现中：silent 让页面自管提示
-// （404 时界面展示"待接入"占位，避免拦截器先弹"请求的资源不存在"）。
+// 时间轴/地图组件内部自行倒排看板两组接口后端并行实现中：silent 让页面自管提示
+// （404 时界面展示"待接入"占位，避免拦截器先弹"请求的资源不存在"）
 export const trackingApi = {
   traces: (waybillId) => request.get(`/logistics/trace/${waybillId}`),
   exceptions: () => request.get('/admin/logistics/exception', { silent: true }),
@@ -719,7 +719,7 @@ export const trafficApi = {
   diagnosis: (days = 30) => request.get('/merchant/traffic/diagnosis', { params: { days } }),
   // trackPage 是唯一上报入口（含 analytics 授权门控+会话+设备信息）；裸 track 已移除——绕过门控属负价值
   trackPage: (event) => {
-    // 页面行为分析属于可选 Cookie 范畴；用户未同意时不创建分析会话或上报行为。
+    // 页面行为分析属于可选 Cookie 范畴；用户未同意时不创建分析会话或上报行为
     if (!hasCookieConsent('analytics')) return Promise.resolve({ skipped: true })
     return request.post('/merchant/traffic/events',{
       ...event,
@@ -730,7 +730,7 @@ export const trafficApi = {
   },
   // P0-7 运行时错误上报（运维遥测，不做 Cookie 授权门控）：复用同一 traffic events
   // 端点，sourceType=frontend_error 由后端 TrafficService 校验后落 t_traffic_event；
-  // silent 通道：失败不弹错、不跳登录，由调用方（utils/errorReport）兜底吞掉。
+  // silent 通道：失败不弹错、不跳登录，由调用方（utils/errorReport）兜底吞掉
   reportError: (report) => request.post('/merchant/traffic/events',{
     eventType:'ERROR',
     sourceType:'frontend_error',
@@ -744,7 +744,7 @@ export const trafficApi = {
 }
 
 // 流量会话标识：行为分析与错误上报共用同一会话（便于按 sessionId 关联）；
-// 未授权 analytics 的访客也会因错误上报创建会话（随机 UUID，非 PII）。
+// 未授权 analytics 的访客也会因错误上报创建会话（随机 UUID，非 PII）
 function trafficSessionId(){
   const key='ll_traffic_session'
   let sid=sessionStorage.getItem(key)
@@ -975,12 +975,12 @@ export const designApi = {
 }
 
 // ===== Vercel Workflow 服务（商品批量导入等长任务）=====
-// 独立 Next.js 应用（仓库内 workflow/ 子目录），基址由 VITE_WORKFLOW_URL 配置。
-// 该服务用浏览器原生 fetch 调用，不复用 Spring Boot 的 axios request（不同域、无 Cookie）。
+// 独立 Next.js 应用（仓库内 workflow/ 子目录），基址由 VITE_WORKFLOW_URL 配置
+// 该服务用浏览器原生 fetch 调用，不复用 Spring Boot 的 axios request（不同域、无 Cookie）
 const WORKFLOW_BASE = import.meta.env.VITE_WORKFLOW_URL || 'http://localhost:3000'
-// 导入接口鉴权（审计 P1-4）：workflow 侧 WORKFLOW_IMPORT_TOKEN 的同一值。
+// 导入接口鉴权（审计 P1-4）：workflow 侧 WORKFLOW_IMPORT_TOKEN 的同一值
 // 本地开发写在 frontend/.env.local；生产由 nginx 反代注入 X-Import-Token，
-// 此时这里保持为空即可（服务端会补头）。
+// 此时这里保持为空即可（服务端会补头）
 const WORKFLOW_IMPORT_TOKEN = import.meta.env.VITE_WORKFLOW_IMPORT_TOKEN || ''
 const workflowHeaders = () => ({
   ...(WORKFLOW_IMPORT_TOKEN ? { 'X-Import-Token': WORKFLOW_IMPORT_TOKEN } : {}),
@@ -1013,7 +1013,7 @@ export const i18nApi = {
 
 // ===== 技术服务（技术交流 / 供需对接 / 成果鉴定 / 专利托管 / 交易陪跑）=====
 // 公开浏览统一走 /tech/public/**（后端 AuthInterceptor 白名单），
-// 申请与工作台走 /tech/**（登录 + CSRF，见 csrfPolicy.js）。
+// 申请与工作台走 /tech/**（登录 + CSRF，见 csrfPolicy.js）
 export const techApi = {
   overview: () => request.get('/tech/public/overview'),
   experts: (params) => request.get('/tech/public/experts', { params }),
@@ -1029,6 +1029,9 @@ export const techApi = {
   posts: (params) => request.get('/tech/public/posts', { params }),
   post: (id) => request.get(`/tech/public/posts/${id}`),
   createDemand: (payload) => request.post('/tech/demands', payload),
+  // 技术经纪人抢单（技术服务板块专用；与产线工单互不相通）
+  brokerClaimable: () => request.get('/tech/demands/claimable'),
+  brokerClaim: (demandId) => request.post(`/tech/demands/${demandId}/broker-claim`),
   myDemands: () => request.get('/tech/demands/my'),
   createConsultation: (payload) => request.post('/tech/consultations', payload),
   myConsultations: () => request.get('/tech/consultations/my'),
@@ -1110,11 +1113,11 @@ export const techAdminApi = {
   updatePilotBooking: (no, payload) => request.post(`/admin/tech-service/pilot-bookings/${no}/status`, payload)
 }
 
-// 业务材料附件（商户资质 + 技术服务材料）。
+// 业务材料附件（商户资质 + 技术服务材料）
 // 出站地址一律用后端返回的中转 URL：桶是匿名只读的，前端不得拼桶域名，
-// 也不得走 utils/storageUrl.js 那套归一（它的语义是"指向公开桶"，与材料中转相反）。
-// 上传放宽到 120s：默认 15s 会掐断大文件（与聊天媒体同一处理）。
-// 买家评价：读接口挂在 /product/detail/**（公开浏览），写接口走 /order/{no}/review（需登录 + CSRF）。
+// 也不得走 utils/storageUrl.js 那套归一（它的语义是"指向公开桶"，与材料中转相反）
+// 上传放宽到 120s：默认 15s 会掐断大文件（与聊天媒体同一处理）
+// 买家评价：读接口挂在 /product/detail/**（公开浏览），写接口走 /order/{no}/review（需登录 + CSRF）
 // 订单维度评价（t_order_review 新链路）读走 /product/detail/{id}/order-reviews*，
 // 写走 /order/{no}/order-review，商家侧 /merchant/order-reviews（CSRF 对 GET 天然豁免）
 export const reviewApi = {
@@ -1165,6 +1168,25 @@ export const attachmentApi = {
   list: (params) => request.get('/attachment/list', { params }),
   bind: (payload) => request.post('/attachment/bind', payload),
   remove: (no) => request.delete(`/attachment/${no}`)
+}
+
+// 技术解决方案服务工单：客户提交 → 后台发布 → 专人抢单 → 对接 → 验收
+export const techWorkOrderApi = {
+  create: (payload) => request.post('/tech/work-orders', payload),
+  mine: (params) => request.get('/tech/work-orders/mine', { params }),
+  detail: (orderId) => request.get(`/tech/work-orders/${orderId}`),
+  byNo: (orderNo, config) => request.get(`/tech/work-orders/by-no/${encodeURIComponent(orderNo)}`, { silent: true, ...config }),
+  notes: (orderId) => request.get(`/tech/work-orders/${orderId}/notes`, { silent: true }),
+  addNote: (orderId, content) => request.post(`/tech/work-orders/${orderId}/notes`, { content }),
+  cancel: (orderId) => request.post(`/tech/work-orders/${orderId}/cancel`),
+  claimable: () => request.get('/tech/work-orders/claimable'),
+  claim: (orderId, payload) => request.post(`/tech/work-orders/${orderId}/claim`, payload),
+  assigned: () => request.get('/tech/work-orders/assigned'),
+  // 运营后台
+  adminList: (params) => request.get('/admin/tech-service/work-orders', { params }),
+  adminDetail: (orderId) => request.get(`/admin/tech-service/work-orders/${orderId}`),
+  publish: (orderId, payload) => request.post(`/admin/tech-service/work-orders/${orderId}/publish`, payload),
+  advance: (orderId, status) => request.post(`/admin/tech-service/work-orders/${orderId}/advance`, { status })
 }
 
 // RMA 逆向物流退货退款与质检验货 (P2)

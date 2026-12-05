@@ -50,11 +50,11 @@ import { locale } from '../../i18n'
 import { UI_ZH_EN_EXTRA } from '../../i18n/zh-en-extra'
 
 /**
- * 商户商品 SKU 多规格编辑器（规格维度 + 笛卡尔积组合矩阵）。
+ * 商户商品 SKU 多规格编辑器（规格维度 + 笛卡尔积组合矩阵）
  *
  * 契约：GET /product/my/sku/{prodId} → SkuTreeView；POST /product/my/sku/{prodId}/save
- * 请求体即后端 SkuTreeSaveRequest：{ specs:[{name,values:[String]}], skus:[{values:[{specIndex,valueIndex}],price,stock,skuCode}] }。
- * 组合生成抽到 ./skuCombos.js 纯函数（单测覆盖）；本组件只做交互与回填。
+ * 请求体即后端 SkuTreeSaveRequest：{ specs:[{name,values:[String]}], skus:[{values:[{specIndex,valueIndex}],price,stock,skuCode}] }
+ * 组合生成抽到 ./skuCombos.js 纯函数（单测覆盖）；本组件只做交互与回填
  */
 const props = defineProps({ prodId: { type: [String, Number], required: true } })
 
@@ -113,9 +113,9 @@ const comboText = (c) => comboTextOf(specs.value, c)
 
 const emptyRow = () => ({ price: undefined, stock: 0, skuCode: '' })
 
-// 组合变化时补全缺失行（副作用放在 watch，comboRows 保持纯只读投影）。
-// 默认 pre flush：watcher 在组件重渲染前执行，故新行在渲染前已就位；save 路径另有兜底。
-// 键为内容键（维度下标 + 值文本）：删除同维其它值不会让幸存组合换行，价格/编码不会串号。
+// 组合变化时补全缺失行（副作用放在 watch，comboRows 保持纯只读投影）
+// 默认 pre flush：watcher 在组件重渲染前执行，故新行在渲染前已就位；save 路径另有兜底
+// 键为内容键（维度下标 + 值文本）：删除同维其它值不会让幸存组合换行，价格/编码不会串号
 watch(combos, (list) => {
   const store = skuRows.value || {}
   let changed = false
@@ -177,9 +177,9 @@ async function load() {
       return { name: s.name || '', values: vals.map(v => v.value), valueIdByText }
     })
     specs.value = loadedSpecs
-    // 已存 SKU 按 specValueIds（valueId 升序逗号串）回填 —— 这是无歧义键。
+    // 已存 SKU 按 specValueIds（valueId 升序逗号串）回填 —— 这是无歧义键
     // 规格值文本可以合法包含 ';' 或 ':'（后端只校验空白/长度/合规），故用展示文本
-    // specText 作键时两个不同组合可能塌缩成同一键，静默串价/串库存/串编码。
+    // specText 作键时两个不同组合可能塌缩成同一键，静默串价/串库存/串编码
     const byValueIds = new Map()
     const byText = new Map()
     ;(tree.skus || []).forEach(k => {
@@ -201,7 +201,7 @@ async function load() {
     loaded.value = true
   } catch (e) {
     // 静默降级：编辑态商品可能尚无 SKU（后端返回空树），异常不阻断商品编辑主流程；
-    // 但 loaded 保持 false，Save 被禁用，避免把「加载失败」误当「无规格」而清空数据。
+    // 但 loaded 保持 false，Save 被禁用，避免把「加载失败」误当「无规格」而清空数据
     console.warn('[SkuEditor] load failed', e)
   } finally {
     loading.value = false

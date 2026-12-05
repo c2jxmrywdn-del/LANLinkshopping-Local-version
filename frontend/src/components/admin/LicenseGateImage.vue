@@ -67,11 +67,11 @@ import { SafetyCertificateOutlined } from '@ant-design/icons-vue'
 import { merchantApi } from '../../api'
 
 /**
- * 营业执照门控查看器：人机验证 → 单次票据 → 服务端斜排水印 PNG。
+ * 营业执照门控查看器：人机验证 → 单次票据 → 服务端斜排水印 PNG
  *
  * 后端语义（LicenseViewGateService）：票据 5 分钟 TTL、绑定当前运营账号与商户、
  * 单次使用——一次验证一次查看；弹窗重开/图挂载失败都会回到验证闸门重新走一遍，
- * 不做票据复用，避免把一次性凭证变成可分享的直链。
+ * 不做票据复用，避免把一次性凭证变成可分享的直链
  */
 const props = defineProps({
   /** 运营端必传；商户自助模式（selfService）下由服务端解析本人商户，前端不传 */
@@ -86,10 +86,10 @@ const props = defineProps({
   /** 透传给水印 img 的额外样式（如双屏核验的旋转） */
   imgStyle: { type: Object, default: () => ({}) },
   /**
-   * 商户自助查看模式：接口换成 `/merchant/license-*`（merId 由服务端按登录账号解析）。
+   * 商户自助查看模式：接口换成 `/merchant/license-*`（merId 由服务端按登录账号解析）
    *
    * <p>为什么不让商户端也传 merId：那等于把"看谁的执照"交给前端决定，
-   * 只要改一个数字就能越权查看同行执照。自助模式下一律由服务端解析本人商户。
+   * 只要改一个数字就能越权查看同行执照自助模式下一律由服务端解析本人商户
    */
   selfService: { type: Boolean, default: false }
 })
