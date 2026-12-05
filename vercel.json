@@ -3,25 +3,31 @@
   "services": {
     "ai-gateway": {
       "root": "ai-gateway",
+      "framework": "fastapi",
       "entrypoint": "app.main:app"
     },
     "asr-service": {
       "root": "asr-service",
+      "framework": "fastapi",
       "entrypoint": "app.main:app"
     },
     "frontend": {
-      "root": "frontend"
+      "root": "frontend",
+      "framework": "vite"
     },
     "ocr-service": {
       "root": "ocr-service",
+      "framework": "fastapi",
       "entrypoint": "app.main:app"
     },
     "rag-service": {
       "root": "rag-service",
+      "framework": "fastapi",
       "entrypoint": "app.main:app"
     },
     "workflow": {
-      "root": "workflow"
+      "root": "workflow",
+      "framework": "nextjs"
     }
   },
   "rewrites": [
