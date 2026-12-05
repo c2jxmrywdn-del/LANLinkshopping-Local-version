@@ -2,7 +2,7 @@
 
 # LANLinkshopping
 
-### 聚合型一体多元化解决方案 · 现代化工业级 B2B 电商全栈中台平台
+### 聚合型一体多元化解决方案 · 现代化工业级 B2B 服务全栈中台平台
 
 **Spring Boot 3.5.3 + Vue 3 (Vite 6) + Redis Stack HNSW + MinIO S3 + RabbitMQ 4.1 + 本地双大模型编排 + Dify 工作流 + Apple UI 交互规范**
 
