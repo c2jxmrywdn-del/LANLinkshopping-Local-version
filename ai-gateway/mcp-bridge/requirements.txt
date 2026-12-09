@@ -6,4 +6,4 @@
 # 2.x 核心改用 httpx2，但桥是独立镜像，不与网关既有 httpx 生态形成双包。
 mcp>=2.3,<3
 mcp-server-fetch>=2026.6.4
-uvicorn>=0.31
+uvicorn>=0.55.0
