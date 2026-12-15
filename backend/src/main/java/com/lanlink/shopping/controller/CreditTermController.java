@@ -100,35 +100,35 @@ public class CreditTermController {
     // ==================== 管理端 ====================
 
     @GetMapping("/admin/accounts")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<List<CreditAccount>> adminAccounts(@RequestParam(required = false) String status) { return R.ok(service.adminAccounts(status)); }
 
     @PostMapping("/admin/accounts/{id}/review")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<CreditAccount> review(@PathVariable Long id, @Valid @RequestBody ReviewDTO dto) {
         return R.ok("审核完成", service.review(id, dto.getStatus(), dto.getApprovedLimit(), dto.getTermDays(), dto.getRemark()));
     }
 
     @GetMapping("/admin/adjustments")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<List<Map<String, Object>>> adminAdjustments(@RequestParam(required = false) String status) {
         return R.ok(service.adminAdjustments(status));
     }
 
     @PostMapping("/admin/adjustments/{id}/review")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<CreditAdjustRequest> reviewAdjust(@PathVariable Long id, @Valid @RequestBody AdjustReviewDTO dto) {
         return R.ok("调额审核完成", service.reviewAdjustment(id, dto.getStatus(), dto.getApprovedLimit(), dto.getTermDays(), dto.getRemark()));
     }
 
     @GetMapping("/admin/repayments")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<List<Map<String, Object>>> adminRepayments(@RequestParam(required = false) String status) {
         return R.ok(service.adminRepayments(status));
     }
 
     @PostMapping("/admin/repayments/{id}/confirm")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<CreditRepayment> confirmRepayment(@PathVariable Long id, @Valid @RequestBody TransferConfirmDTO dto) {
         return R.ok(dto.isApproved() ? "转账已核销入账" : "转账登记已驳回",
                 service.confirmTransferRepayment(id, dto.isApproved(), dto.getRemark()));

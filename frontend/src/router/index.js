@@ -36,6 +36,9 @@ async function hydrateSession(){
   }
 }
 function hasPerms(user,perms){if(!perms||!perms.length)return true;const owned=(user&&user.identity&&user.identity.permissions)||[];if(owned.includes('admin:all'))return true;return perms.every(p=>owned.includes(p))}
+const OPERATOR_ROLE_CODES=['admin','support','finance','auditor','techops']
+function isPlatformOperator(user){return !!(user&&OPERATOR_ROLE_CODES.includes(user.roleCode))}
+function adminLandingFor(user){return ({admin:'admin-dash',support:'admin-communications',finance:'admin-payments',auditor:'admin-audit',techops:'admin-tech-service'})[(user&&user.roleCode)||'']||'admin-dash'}
 const routes=[{path:'/',component:MainLayout,children:[
 {path:'',name:'home',component:()=>import('../views/Home.vue'),meta:{seo:{title:'LANLinkshopping · 聚合型B2B电商平台',description:'LANLinkshopping 聚合型一体多元化解决方案 B2B 电商平台：面向工业大宗集采与供应链协同，覆盖商品商城、商户入驻、询价下单支付、企业钱包与账期、会员活动与物流履约的一站式采购体验',keywords:'B2B电商,工业品采购,大宗集采,供应链协同,商户入驻,企业账期,询价采购,批发平台,LANLinkshopping',og:{type:'website'}}}},
 {path:'mall',name:'mall',component:()=>import('../views/Mall.vue'),meta:{seo:{title:'商品商城 · 工业品选型与批量采购 | LANLinkshopping',description:'B2B 商品商城：集中展示工业品与批量采购商品，支持输入工况、国标代号或参数需求由 AI 智能选型结构化匹配现货，促销商品同步在线',keywords:'商品商城,工业品采购,AI智能选型,批量采购,大宗集采,B2B批发',og:{type:'website'}}}},
@@ -108,25 +111,45 @@ const routes=[{path:'/',component:MainLayout,children:[
 {path:'tech/pilot',name:'tech-pilot',component:()=>import('../views/techservice/TechPilot.vue'),meta:{seo:{title:'中试验证 · 先验证再放大 | LANLinkshopping',description:'中试与验证服务：先验证，再放大；资源由合作机构提交并经运营核验后上架，设备清单、能力范围与计价方式公开可查',keywords:'中试,中试平台,验证服务,工艺验证,设备清单'}}},
 {path:'tech/open-license',name:'tech-open-license',component:()=>import('../views/techservice/TechOpenLicense.vue'),meta:{seo:{title:'开放许可 · 让专利先用起来 | LANLinkshopping',description:'开放许可专区：让专利先被用起来，再谈收益；许可方式与费用以权利人声明为准，平台不代为定价',keywords:'开放许可,专利许可,专利运营,许可备案,专利收益'}}},
 {path:'tech/policies',name:'tech-policies',component:()=>import('../views/techservice/TechPolicies.vue'),meta:{seo:{title:'政策服务 · 政策入口与落地服务 | LANLinkshopping',description:'政策服务：政策提供入口，落地创造结果；汇聚可申报政策与服务对接入口，申报结果以主管部门受理为准',keywords:'政策服务,政策申报,项目申报,政策落地,政策对接'}}}
-]},{path:'/login',name:'login',component:()=>import('../views/Login.vue')},{path:'/register',name:'register',component:()=>import('../views/Register.vue')},{path:'/admin',component:()=>import('../layouts/AdminLayout.vue'),meta:{admin:true},children:[{path:'',name:'admin-home',redirect:{name:'admin-dash'}},{path:'dashboard',name:'admin-dash',component:()=>import('../views/admin/AdminDashboard.vue')},{path:'metrics',name:'admin-metrics',component:()=>import('../views/admin/AdminMetrics.vue')},{path:'merchants',name:'admin-merchants',component:()=>import('../views/admin/MerchantReview.vue')},{path:'merchants/:merId',name:'admin-merchant-detail',component:()=>import('../views/admin/MerchantDetail.vue')},{path:'products',name:'admin-products',component:()=>import('../views/admin/AdminProducts.vue')},{path:'campaigns',name:'admin-campaigns',component:()=>import('../views/admin/AdminCampaigns.vue')},{path:'price-monitor',name:'admin-price-monitor',component:()=>import('../views/admin/AdminPriceMonitor.vue')},{path:'knowledge/multimodal',name:'admin-multimodal-rag',component:()=>import('../views/admin/AdminMultimodalRag.vue')},{path:'live',name:'admin-live',component:()=>import('../views/admin/AdminLive.vue')},{path:'payments',name:'admin-payments',component:()=>import('../views/admin/AdminPayments.vue')},{path:'credit-terms',name:'admin-credit-terms',component:()=>import('../views/admin/AdminCreditTerms.vue')},{path:'payments/:orderNo',name:'admin-payment-detail',component:()=>import('../views/admin/PaymentDetail.vue')},{path:'ai-models',name:'admin-ai-models',component:()=>import('../views/admin/AiModelGateway.vue')},{path:'tech-service',name:'admin-tech-service',component:()=>import('../views/admin/AdminTechService.vue')},{path:'join-us',name:'admin-join-us',component:()=>import('../views/admin/AdminJoinApplications.vue')},{path:'audit',name:'admin-audit',component:()=>import('../views/admin/AdminAuditLog.vue')},{path:'risk',name:'admin-risk',component:()=>import('../views/admin/AdminRiskUsers.vue')},{path:'logistics',name:'admin-logistics',component:()=>import('../views/admin/LogisticsCenter.vue')},{path:'logistics/tracking-exceptions',name:'admin-tracking-exceptions',component:()=>import('../views/admin/AdminTrackingExceptions.vue')},{path:'communications',name:'admin-communications',component:()=>import('../views/admin/CustomerCommunicationCenter.vue')},
-{path:'communications/inbox',name:'admin-communications-inbox',component:()=>import('../views/admin/CustomerCommunicationInbox.vue')},
-{path:'communications/conversations/:conversationId',name:'admin-communication-conversation',component:()=>import('../views/admin/CustomerCommunicationConversation.vue')},
-{path:'communications/conversations/:conversationId/messages/:messageId',name:'admin-communication-message-detail',component:()=>import('../views/admin/CustomerCommunicationMessageDetail.vue')},
-{path:'communications/learning',name:'admin-communications-learning',component:()=>import('../views/admin/CustomerCommunicationLearning.vue')},
-{path:'communications/learning/:candidateId',name:'admin-communications-learning-detail',component:()=>import('../views/admin/CustomerCommunicationLearningDetail.vue')},
-{path:'communications/learning/:candidateId/review',name:'admin-communications-learning-review',component:()=>import('../views/admin/CustomerCommunicationLearningReview.vue')},
-{path:'communications/ai-config',name:'admin-communications-ai-config',component:()=>import('../views/admin/CustomerCommunicationAiConfig.vue')},
-{path:'support-learning',name:'admin-support-learning',component:()=>import('../views/admin/SupportLearningSandbox.vue')},
-{path:'support-tickets',name:'admin-support-tickets',component:()=>import('../views/admin/AdminSupportTickets.vue')},
-{path:'knowledge',name:'admin-knowledge',component:()=>import('../views/admin/AdminKnowledgeBase.vue')},
-// 商户结算运营台（批次生成/审核/打款登记/佣金率/手动对账；二清红线：仅记账不对私划转）
-{path:'settlement',name:'admin-settlement',component:()=>import('../views/admin/AdminSettlement.vue')},
-// 商户提现审核（待审列表/通过登记打款凭证/驳回解冻）
-{path:'withdrawals',name:'admin-withdrawals',component:()=>import('../views/admin/AdminWithdrawals.vue')},
-// 商户退店审核（申请/公示/清算/关闭；保证金只记账不打款）
-{path:'merchant-exit',name:'admin-merchant-exit',component:()=>import('../views/admin/AdminMerchantExit.vue')},
-// 商家入驻邀约（仅运营）：生成 merchant_apply 码，商家凭码走入驻申请，审核通过后才成商户
-{path:'merchant-invite',name:'admin-merchant-invite',component:()=>import('../views/admin/AdminMerchantInvite.vue')}]},
+]},{path:'/login',name:'login',component:()=>import('../views/Login.vue')},{path:'/register',name:'register',component:()=>import('../views/Register.vue')},{path:'/admin',component:()=>import('../layouts/AdminLayout.vue'),meta:{admin:true},children:[
+  {path:'',name:'admin-home',component:()=>import('../views/admin/AdminEntry.vue')},
+  {path:'dashboard',name:'admin-dash',component:()=>import('../views/admin/AdminDashboard.vue'),meta:{perms:['ops:read']}},
+  {path:'metrics',name:'admin-metrics',component:()=>import('../views/admin/AdminMetrics.vue'),meta:{perms:['ops:read']}},
+  {path:'merchants',name:'admin-merchants',component:()=>import('../views/admin/MerchantReview.vue'),meta:{perms:['ops:read']}},
+  {path:'merchants/:merId',name:'admin-merchant-detail',component:()=>import('../views/admin/MerchantDetail.vue'),meta:{perms:['ops:read']}},
+  {path:'products',name:'admin-products',component:()=>import('../views/admin/AdminProducts.vue'),meta:{perms:['ops:read']}},
+  {path:'campaigns',name:'admin-campaigns',component:()=>import('../views/admin/AdminCampaigns.vue'),meta:{perms:['ops:read']}},
+  {path:'price-monitor',name:'admin-price-monitor',component:()=>import('../views/admin/AdminPriceMonitor.vue'),meta:{perms:['ops:read']}},
+  {path:'knowledge/multimodal',name:'admin-multimodal-rag',component:()=>import('../views/admin/AdminMultimodalRag.vue'),meta:{perms:['admin:all']}},
+  {path:'live',name:'admin-live',component:()=>import('../views/admin/AdminLive.vue'),meta:{perms:['admin:all']}},
+  {path:'payments',name:'admin-payments',component:()=>import('../views/admin/AdminPayments.vue'),meta:{perms:['finance:approve']}},
+  {path:'credit-terms',name:'admin-credit-terms',component:()=>import('../views/admin/AdminCreditTerms.vue'),meta:{perms:['finance:approve']}},
+  {path:'payments/:orderNo',name:'admin-payment-detail',component:()=>import('../views/admin/PaymentDetail.vue'),meta:{perms:['finance:approve']}},
+  {path:'ai-models',name:'admin-ai-models',component:()=>import('../views/admin/AiModelGateway.vue'),meta:{perms:['admin:all']}},
+  {path:'tech-service',name:'admin-tech-service',component:()=>import('../views/admin/AdminTechService.vue'),meta:{perms:['techservice:manage']}},
+  {path:'join-us',name:'admin-join-us',component:()=>import('../views/admin/AdminJoinApplications.vue'),meta:{perms:['techservice:manage']}},
+  {path:'audit',name:'admin-audit',component:()=>import('../views/admin/AdminAuditLog.vue'),meta:{perms:['ops:read']}},
+  {path:'risk',name:'admin-risk',component:()=>import('../views/admin/AdminRiskUsers.vue'),meta:{perms:['ops:read']}},
+  {path:'logistics',name:'admin-logistics',component:()=>import('../views/admin/LogisticsCenter.vue'),meta:{perms:['admin:all']}},
+  {path:'logistics/tracking-exceptions',name:'admin-tracking-exceptions',component:()=>import('../views/admin/AdminTrackingExceptions.vue'),meta:{perms:['ops:read']}},
+  {path:'communications',name:'admin-communications',component:()=>import('../views/admin/CustomerCommunicationCenter.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/inbox',name:'admin-communications-inbox',component:()=>import('../views/admin/CustomerCommunicationInbox.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/conversations/:conversationId',name:'admin-communication-conversation',component:()=>import('../views/admin/CustomerCommunicationConversation.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/conversations/:conversationId/messages/:messageId',name:'admin-communication-message-detail',component:()=>import('../views/admin/CustomerCommunicationMessageDetail.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/learning',name:'admin-communications-learning',component:()=>import('../views/admin/CustomerCommunicationLearning.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/learning/:candidateId',name:'admin-communications-learning-detail',component:()=>import('../views/admin/CustomerCommunicationLearningDetail.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/learning/:candidateId/review',name:'admin-communications-learning-review',component:()=>import('../views/admin/CustomerCommunicationLearningReview.vue'),meta:{perms:['support:manage']}},
+  {path:'communications/ai-config',name:'admin-communications-ai-config',component:()=>import('../views/admin/CustomerCommunicationAiConfig.vue'),meta:{perms:['admin:all']}},
+  {path:'marketing-email',name:'admin-marketing-email',component:()=>import('../views/admin/AdminMarketingEmail.vue'),meta:{perms:['support:manage']}},
+  {path:'support-learning',name:'admin-support-learning',component:()=>import('../views/admin/SupportLearningSandbox.vue'),meta:{perms:['support:manage']}},
+  {path:'support-tickets',name:'admin-support-tickets',component:()=>import('../views/admin/AdminSupportTickets.vue'),meta:{perms:['support:manage']}},
+  {path:'knowledge',name:'admin-knowledge',component:()=>import('../views/admin/AdminKnowledgeBase.vue'),meta:{perms:['support:manage']}},
+  {path:'settlement',name:'admin-settlement',component:()=>import('../views/admin/AdminSettlement.vue'),meta:{perms:['settlement:manage']}},
+  {path:'withdrawals',name:'admin-withdrawals',component:()=>import('../views/admin/AdminWithdrawals.vue'),meta:{perms:['finance:approve']}},
+  {path:'merchant-exit',name:'admin-merchant-exit',component:()=>import('../views/admin/AdminMerchantExit.vue'),meta:{perms:['merchant:exit:read']}},
+  {path:'merchant-invite',name:'admin-merchant-invite',component:()=>import('../views/admin/AdminMerchantInvite.vue'),meta:{perms:['admin:all']}},
+  {path:'roles',name:'admin-roles',component:()=>import('../views/admin/AdminRoles.vue'),meta:{perms:['admin:all']}}
+]},
 // 全站 404 兜底：未知 URL 渲染引导页而非整页死白
 {path:'/:pathMatch(.*)*',name:'not-found',component:()=>import('../views/NotFound.vue')}]
 // 路由滚动策略：前进/新页面一律回到顶部；浏览器后退恢复原位置；带 hash 时定位到锚点
@@ -186,7 +209,8 @@ router.beforeEach(async to=>{
   await hydrateSession()
   const user=readUser()
   if(to.meta.admin){
-    if(!user||user.roleCode!=='admin')return{name:'home'}
+    if(!user||!isPlatformOperator(user))return{name:'home'}
+    if(to.meta.perms&&!hasPerms(user,to.meta.perms))return{name:adminLandingFor(user)}
   }else if(to.meta.auth&&!user){
     return{name:'login',query:{redirect:to.fullPath}}
   }else if(to.meta.perms&&user&&!hasPerms(user,to.meta.perms)){

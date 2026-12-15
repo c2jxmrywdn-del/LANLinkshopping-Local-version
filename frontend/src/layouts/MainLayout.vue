@@ -22,7 +22,7 @@
             <a-menu-item v-if="user.logged && caps.moduleEnabled('rfq')" key="rfq" v-prefetch="'rfq'">询价</a-menu-item>
             <a-menu-item v-if="user.hasPerm('credit:view') && caps.moduleEnabled('credit-term')" key="credit-term">账期</a-menu-item>
             <a-menu-item v-if="user.hasPerm('order:view')" key="orders">我的订单</a-menu-item>
-            <a-menu-item v-if="user.isAdmin" key="admin/merchants">商户管理</a-menu-item>
+            <a-menu-item v-if="user.isPlatformOperator" key="admin">运营后台</a-menu-item>
             <a-menu-item v-else-if="user.logged && !user.isMerchant" key="merchant">商户入驻</a-menu-item>
             <a-menu-item v-else-if="user.hasPerm('merchant:manage') || user.hasPerm('product:publish')" key="merchant/center" v-prefetch="'merchant-center'">商户中心</a-menu-item>
             <a-menu-item key="about">关于我们</a-menu-item>
@@ -425,6 +425,7 @@ function goCart() {
 function onNav({ key }) {
   closeMallMenu()
   if (key === 'home') router.push('/')
+  else if (key === 'admin') router.push({ name: user.adminLanding })
   else router.push('/' + key)
 }
 
@@ -449,7 +450,7 @@ function secretTap() {
   taps++
   if (taps >= 10) {
     taps = 0
-    if (user.isAdmin) router.push({ name: 'admin-dash' })
+    if (user.isPlatformOperator) router.push({ name: user.adminLanding })
   }
 }
 </script>

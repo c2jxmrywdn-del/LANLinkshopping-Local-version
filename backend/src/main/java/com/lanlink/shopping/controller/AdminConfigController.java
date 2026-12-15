@@ -27,12 +27,14 @@ public class AdminConfigController {
     }
 
     @PostMapping("/set")
+    @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
     public R<Void> set(@RequestParam String cfgKey, @RequestParam String cfgValue) {
         config.set(cfgKey, cfgValue);
         return R.ok("配置已更新并即时生效", null);
     }
 
     @PostMapping("/refresh")
+    @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
     public R<Void> refresh() {
         config.refresh();
         return R.ok("缓存已刷新", null);

@@ -46,6 +46,7 @@ public class AdminRfmController {
 
     /** 手动触发重算（运营调阈值后立即可见） */
     @PostMapping("/rebuild")
+    @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
     public R<Void> rebuild() {
         rfmService.rebuild();
         return R.ok("已重算", null);

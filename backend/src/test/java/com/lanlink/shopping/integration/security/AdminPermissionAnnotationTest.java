@@ -66,8 +66,8 @@ class AdminPermissionAnnotationTest {
         assertMethodPerm(AdminSettlementController.class, "detail", "settlement:manage");
         assertMethodPerm(AdminSettlementController.class, "approve", "settlement:manage");
 
-        assertMethodPerm(AdminMerchantExitController.class, "list", "ops:read");
-        assertMethodPerm(AdminMerchantExitController.class, "detail", "ops:read");
+        assertMethodPerm(AdminMerchantExitController.class, "list", "merchant:exit:read");
+        assertMethodPerm(AdminMerchantExitController.class, "detail", "merchant:exit:read");
         assertMethodPerm(AdminMerchantExitController.class, "approve", "finance:approve");
         assertMethodPerm(AdminMerchantExitController.class, "reject", "finance:approve");
         assertMethodPerm(AdminMerchantExitController.class, "close", "finance:approve");
@@ -89,11 +89,15 @@ class AdminPermissionAnnotationTest {
         assertFalse(UserIdentity.SUPPORT.has("finance:approve"));
         assertTrue(UserIdentity.FINANCE.has("finance:approve"));
         assertTrue(UserIdentity.FINANCE.has("settlement:manage"));
+        assertTrue(UserIdentity.FINANCE.has("merchant:exit:read"));
         assertFalse(UserIdentity.FINANCE.has("ops:read"));
         assertTrue(UserIdentity.AUDITOR.has("ops:read"));
+        assertTrue(UserIdentity.AUDITOR.has("merchant:exit:read"));
         assertFalse(UserIdentity.AUDITOR.has("support:manage"));
-        assertTrue(UserIdentity.TECH_OPS.has("ops:read"));
+        assertFalse(UserIdentity.TECH_OPS.has("ops:read"));
+        assertFalse(UserIdentity.TECH_OPS.has("merchant:exit:read"));
         assertTrue(UserIdentity.TECH_OPS.has("support:manage"));
+        assertTrue(UserIdentity.TECH_OPS.has("techservice:manage"));
         assertFalse(UserIdentity.TECH_OPS.has("admin:all"));
     }
 }

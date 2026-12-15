@@ -80,7 +80,8 @@ public class PaymentController {
     @GetMapping("/query/{orderNo}")
     public R<PayStatusVO> query(@PathVariable String orderNo, HttpServletRequest request) {
         var u = UserContext.current(request);
-        boolean isAdmin = com.lanlink.shopping.common.UserRoles.isAdmin(u == null ? null : u.getRoleId());
+        boolean isAdmin = com.lanlink.shopping.common.UserRoles.isAdmin(u == null ? null : u.getRoleId())
+                || UserContext.identity(request).has("finance:approve");
         return R.ok(paymentService.query(orderNo, UserContext.currentUserId(request), isAdmin));
     }
 

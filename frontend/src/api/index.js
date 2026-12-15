@@ -375,6 +375,8 @@ export const refundReviewApi = {
   rejectRma: (rmaNo, payload) => request.post(`/admin/refund/review/rma/${rmaNo}/reject`, payload || {}),
   // 申诉重开：仅当存在引用该 RMA 的在途客服工单（OPEN/PROCESSING）
   reopenRma: (rmaNo, payload) => request.post(`/admin/refund/review/rma/${rmaNo}/reopen`, payload || {}),
+  // 财务查看 RMA 详情（含退款凭证，只读）
+  rmaDetail: (rmaNo) => request.get(`/admin/refund/review/rma/${rmaNo}`),
   // 双人留痕审批历史（MERCHANT 初审 + PLATFORM 复核/驳回/重开逐行）
   history: (orderNo) => request.get(`/admin/refund/review/history/${orderNo}`)
 }
@@ -817,6 +819,9 @@ export const recommendApi = {
 
 // ===== 管理后台审计（/admin/**，AuthInterceptor 已限定 admin 角色） =====
 export const adminApi = {
+  roles: () => request.get('/admin/roles'),
+  users: (keyword) => request.get('/admin/users', { params: keyword ? { keyword } : {} }),
+  assignRole: (userId, roleCode) => request.post(`/admin/users/${userId}/role`, { roleCode }),
   auditPage: (params) => request.get('/admin/audit/page', { params }),
   auditExport: (params) => request.get('/admin/audit/export', { params, responseType: 'blob' }),
   supportLearningPreview: (payload) => request.post('/admin/support-learning/preview', payload),
@@ -833,6 +838,8 @@ export const adminApi = {
   communicationLearningCandidate: (id) => request.get('/admin/customer-communications/learning-candidates/' + encodeURIComponent(id)),
   communicationReviewLearningCandidate: (id, payload) => request.post('/admin/customer-communications/learning-candidates/' + encodeURIComponent(id) + '/review', payload),
   communicationCandidateAiSuggest: (id) => request.post('/admin/customer-communications/learning-candidates/' + encodeURIComponent(id) + '/ai-suggest'),
+  marketingEmailConfig: () => request.get('/admin/marketing-email/config'),
+  marketingEmailSend: (payload) => request.post('/admin/marketing-email/send', payload),
   outboundModelConfigList: () => request.get('/admin/outbound-model-config'),
   outboundModelConfigUpsert: (payload) => request.post('/admin/outbound-model-config', payload),
   outboundModelConfigToggle: (key, on) => request.post('/admin/outbound-model-config/toggle', { key, on }),

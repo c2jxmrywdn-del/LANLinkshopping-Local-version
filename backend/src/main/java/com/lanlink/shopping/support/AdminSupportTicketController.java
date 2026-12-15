@@ -14,7 +14,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/support-ticket")
-@RequirePerm("admin:all")
+@RequirePerm("support:manage")
 public class AdminSupportTicketController {
 
     private final SupportTicketService service;

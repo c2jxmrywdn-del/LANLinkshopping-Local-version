@@ -25,7 +25,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/kb")
-@RequirePerm("admin:all")
+@RequirePerm("support:manage")
 public class KnowledgeAdminController {
 
     private final KnowledgeIngestService ingestService;

@@ -37,6 +37,7 @@ public class CampaignAdminController {
     }
 
     @GetMapping("/page")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> page(@RequestParam(defaultValue = "1") long page,
                                        @RequestParam(defaultValue = "10") long size,
                                        @RequestParam(required = false) String type,
@@ -46,6 +47,7 @@ public class CampaignAdminController {
     }
 
     @GetMapping("/{id}")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> detail(@PathVariable Long id) {
         return R.ok(campaignService.adminDetail(id));
     }
@@ -77,6 +79,7 @@ public class CampaignAdminController {
 
     /** 商户活动审核分页（reviewStatus 可空=全部：0待审 1通过 2驳回） */
     @GetMapping("/audit/page")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> auditPage(@RequestParam(required = false) Integer reviewStatus,
                                             @RequestParam(defaultValue = "1") long page,
                                             @RequestParam(defaultValue = "10") long size) {

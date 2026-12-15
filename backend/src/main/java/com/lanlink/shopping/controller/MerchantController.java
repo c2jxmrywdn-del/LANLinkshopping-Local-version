@@ -175,6 +175,7 @@ public class MerchantController {
      * 对公账号/联系电话等明文下发到浏览器，绕过敏感信息查看门禁。
      */
     @GetMapping("/admin/list")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<List<com.lanlink.shopping.vo.MerchantAdminListItemVO>> adminList(
             @RequestParam(required = false) Integer reviewStatus,
             HttpServletResponse response) {
@@ -186,12 +187,14 @@ public class MerchantController {
 
     /** 运营端: 商户统计看板 (商户总数、待审核、已通过、已驳回、初筛率等) */
     @GetMapping("/admin/stats")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, Object>> adminStats() {
         return R.ok(merchantService.stats());
     }
 
     /** 运营端: 商户详情（工商信息/资质/证照完整度，资料维护与资质验证视图） */
     @GetMapping("/admin/detail/{merId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, Object>> adminDetail(@PathVariable Long merId, HttpServletResponse response) {
         noStore(response);
         return R.ok(merchantService.adminDetail(merId));
@@ -265,6 +268,7 @@ public class MerchantController {
 
     /** 运营端: 获取商户审核流转审计历史 */
     @GetMapping("/admin/audit-logs/{merId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<List<com.lanlink.shopping.entity.AuditLog>> adminAuditLogs(@PathVariable Long merId) {
         return R.ok(merchantService.auditLogs(merId));
     }
@@ -276,6 +280,7 @@ public class MerchantController {
      * 验证码与商户绑定：校验时票据只签给同一商户。
      */
     @GetMapping("/admin/license-captcha")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, String>> licenseCaptcha(@RequestParam Long merId,
                                                  @RequestParam(required = false) String purpose) {
         LicenseViewGateService.CaptchaIssue issue = licenseViewGateService.newCaptcha(merId, purpose);
@@ -284,6 +289,7 @@ public class MerchantController {
 
     /** 运营端: 校验验证码并签发短时效查看票据（5 分钟、绑定当前运营账号与商户、单次使用） */
     @PostMapping("/admin/license-verify")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, String>> licenseVerify(@RequestBody Map<String, Object> body, HttpServletRequest request) {
         Long userId = UserContext.currentUserId(request);
         Long merId = body.get("merId") instanceof Number n ? n.longValue() : null;
@@ -299,6 +305,7 @@ public class MerchantController {
      * admin 角色门槛由 AuthInterceptor 的 /admin/ 规则维持；票据无效/过期/重放/错商户/错账号一律 HTTP 403。
      */
     @GetMapping("/admin/license-watermarked/{merId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public ResponseEntity<byte[]> licenseWatermarked(@PathVariable Long merId,
                                                      @RequestParam(required = false) String ticket,
                                                      HttpServletRequest request) {
@@ -442,6 +449,7 @@ public class MerchantController {
      * 这里再做一次路径穿越校验（只允许 uploads/special-permits 下的文件）。
      */
     @GetMapping("/admin/special-permit/{merId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public ResponseEntity<byte[]> adminSpecialPermit(@PathVariable Long merId) {
         Merchant m;
         try {

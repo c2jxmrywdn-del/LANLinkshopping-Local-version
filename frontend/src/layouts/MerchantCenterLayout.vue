@@ -129,7 +129,7 @@ const NAV = [
 ]
 
 const navItems = computed(() =>
-  (user.user?.roleCode === 'admin') ? NAV : NAV.filter(item => !item.adminOnly))
+  user.hasPerm('ops:read') ? NAV : NAV.filter(item => !item.adminOnly))
 
 const loading = ref(true)
 const merchant = ref(null)

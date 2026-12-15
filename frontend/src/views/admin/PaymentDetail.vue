@@ -74,7 +74,7 @@
 <script setup>
 import {ref,computed,onMounted} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
-import {orderApi,paymentApi,rmaApi} from '../../api'
+import {orderApi,paymentApi,refundReviewApi} from '../../api'
 import { refundStatusText } from './refundReview'
 import RefundEvidenceGallery from '../../components/refund/RefundEvidenceGallery.vue'
 const route=useRoute(),router=useRouter(),loading=ref(false),order=ref(null),payment=ref(null)
@@ -103,7 +103,7 @@ async function load(){
     // 链B（RMA）证据权威在 t_order_rma.proof_images：按单取最新 RMA，链A列无值时兜底
     try{
       if(order.value?.currentRmaNo){
-        rmaInfo.value = await rmaApi.getDetail(order.value.currentRmaNo);
+        rmaInfo.value = await refundReviewApi.rmaDetail(order.value.currentRmaNo);
       }
     }catch(e){rmaInfo.value=null}
   }catch(e){order.value=null}finally{loading.value=false}

@@ -48,17 +48,17 @@ public enum UserIdentity {
      * 细分角色仅通过细粒度权限码访问已标注端点；未注解/仅 admin:all 的端点仍仅 ADMIN。
      */
     ADMIN("admin", "管理员", "全部前台服务 + 平台运营后台（数据概览、商户管理、商品管理、交易管理、审计日志）",
-            List.of("admin:all", "merchant:sensitive:read", "finance:approve",
-                    "settlement:manage", "support:manage", "ops:read")),
+            List.of("admin:all", "merchant:sensitive:read", "finance:approve", "merchant:exit:read",
+                    "settlement:manage", "support:manage", "ops:read", "techservice:manage")),
 
     SUPPORT("support", "客服运营", "客服会话、工单、知识库与学习沙盒",
             List.of("support:manage")),
     FINANCE("finance", "财务运营", "退款复核、提现审核、结算与退店资金动作",
-            List.of("finance:approve", "settlement:manage")),
+            List.of("finance:approve", "settlement:manage", "merchant:exit:read")),
     AUDITOR("auditor", "审核运营", "审计、风控、配置与只读运营数据",
-            List.of("ops:read")),
+            List.of("ops:read", "merchant:exit:read")),
     TECH_OPS("techops", "技服运营", "技服运营与客户沟通支撑",
-            List.of("ops:read", "support:manage"));
+            List.of("support:manage", "techservice:manage"));
 
     /** 稳定标识（前端/日志使用） */
     private final String code;

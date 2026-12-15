@@ -26,7 +26,7 @@ import java.util.Set;
  */
 @Service
 public class MarketingEmailService {
-    private static final int MAX_RECIPIENTS = 20;
+    public static final int MAX_RECIPIENTS = 20;
 
     private final AgentLoadoutMcpClient agentLoadoutMcpClient;
     private final UserProfileMapper userProfileMapper;
@@ -41,6 +41,16 @@ public class MarketingEmailService {
         this.userProfileMapper = userProfileMapper;
         this.userSettingsService = userSettingsService;
         this.unsubscribeService = unsubscribeService;
+    }
+
+    /** 页面启动所需的非敏感配置；绝不返回 API Key、签名密钥或退订 token。 */
+    public Map<String, Object> config() {
+        boolean unsubscribeConfigured = unsubscribeService.isConfigured();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("configured", agentLoadoutMcpClient.isConfigured() && unsubscribeConfigured);
+        out.put("unsubscribeUrl", unsubscribeConfigured ? unsubscribeService.canonicalUnsubscribeUrl() : "");
+        out.put("maxRecipients", MAX_RECIPIENTS);
+        return out;
     }
 
     public Map<String, Object> sendCampaign(MarketingEmailCampaignDTO campaign) {

@@ -38,7 +38,7 @@ public class TechContractAdminController {
     }
 
     @GetMapping("/contracts")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> contracts(@RequestParam(defaultValue = "1") long page,
                                             @RequestParam(defaultValue = "12") long size,
                                             @RequestParam(required = false) String status,
@@ -48,13 +48,13 @@ public class TechContractAdminController {
     }
 
     @GetMapping("/contracts/{contractNo}")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechContractViews.Contract> contract(@PathVariable String contractNo) {
         return R.ok(TechContractViews.ofContract(contractService.adminDetail(contractNo)));
     }
 
     @GetMapping("/service-fees")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> fees(@RequestParam(defaultValue = "1") long page,
                                        @RequestParam(defaultValue = "12") long size,
                                        @RequestParam(required = false) String status,
@@ -65,7 +65,7 @@ public class TechContractAdminController {
 
     /** 确认服务费到账（条件更新，重复确认会失败） */
     @PostMapping("/service-fees/{id}/mark-paid")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechContractViews.ServiceFee> markPaid(@PathVariable Long id,
                                                     @RequestBody MarkPaidRequest body) {
         return R.ok("服务费已确认到账", TechContractViews.ofFee(settlementService.markPaid(
@@ -73,7 +73,7 @@ public class TechContractAdminController {
     }
 
     @GetMapping("/escrow-ledger")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> escrow(@RequestParam(defaultValue = "1") long page,
                                          @RequestParam(defaultValue = "12") long size) {
         return R.ok(TechContractViews.page(settlementService.escrowPage(page, size),
@@ -82,13 +82,13 @@ public class TechContractAdminController {
 
     /** 登记外部资金监管凭证（银行存管/持牌分账/交易所结算） */
     @PostMapping("/escrow-ledger")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechContractViews.Escrow> recordEscrow(@RequestBody TechEscrowCreateRequest body) {
         return R.ok("监管流水已登记", TechContractViews.ofEscrow(settlementService.recordEscrow(body)));
     }
 
     @GetMapping("/acceptances")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> acceptances(@RequestParam(defaultValue = "1") long page,
                                               @RequestParam(defaultValue = "12") long size) {
         return R.ok(TechContractViews.page(acceptanceService.adminPage(page, size),

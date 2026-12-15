@@ -41,8 +41,8 @@ export const HEAVY_ROUTE_NAMES = Object.freeze([
   'admin-logistics',  'admin-tracking-exceptions',  'admin-communications',  'admin-communications-inbox',
   'admin-communication-conversation',  'admin-communication-message-detail',  'admin-communications-learning',  'admin-communications-learning-detail',
   'admin-communications-learning-review',  'admin-communications-ai-config',  'admin-support-learning',  'admin-support-tickets',
-  'admin-knowledge',  'admin-settlement',  'admin-withdrawals',  'admin-merchant-exit',
-  'admin-merchant-invite',
+  'admin-knowledge',  'admin-marketing-email',  'admin-settlement',  'admin-withdrawals',  'admin-merchant-exit',
+  'admin-merchant-invite',  'admin-roles',
 ])
 
 /** 无 name 的父级布局路由：自身使用重型组件，必须整段 heavy（否则 shell-only 子路由如 merchant-center-not-found 会漏装） */

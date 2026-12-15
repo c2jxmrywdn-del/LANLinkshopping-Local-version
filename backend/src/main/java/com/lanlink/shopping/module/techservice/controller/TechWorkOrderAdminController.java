@@ -25,7 +25,7 @@ import java.util.Map;
 /**
  * 技术解决方案服务工单运营后台：全量查看、发布到抢单池、推进状态。
  *
- * <p>三重约束与模块内其它后台接口一致：登录 + {@code @RequirePerm("admin:all")} + CSRF。
+ * <p>三重约束与模块内其它后台接口一致：登录 + {@code @RequirePerm("techservice:manage")} + CSRF。
  */
 @RestController
 @RequestMapping("/admin/tech-service/work-orders")
@@ -40,20 +40,20 @@ public class TechWorkOrderAdminController {
     }
 
     @GetMapping
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<List<Map<String, Object>>> list(@RequestParam(value = "status", required = false) String status) {
         return R.ok(workOrders.listAll(status).stream().map(this::toView).toList());
     }
 
     @GetMapping("/{orderId}")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> detail(@PathVariable("orderId") Long orderId) {
         return R.ok(toView(workOrders.require(orderId)));
     }
 
     /** 发布到抢单池。 */
     @PostMapping("/{orderId}/publish")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> publish(@PathVariable("orderId") Long orderId,
                                           @Valid @RequestBody TechWorkOrderRequests.Publish body,
                                           HttpServletRequest request) {
@@ -65,7 +65,7 @@ public class TechWorkOrderAdminController {
 
     /** 推进状态：对接中 / 已完成。 */
     @PostMapping("/{orderId}/advance")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> advance(@PathVariable("orderId") Long orderId,
                                           @RequestBody Map<String, String> body,
                                           HttpServletRequest request) {

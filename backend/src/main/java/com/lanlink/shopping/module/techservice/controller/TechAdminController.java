@@ -26,7 +26,7 @@ import java.util.Map;
 
 /**
  * 技术服务运营后台（仅平台运营）。
- * 登录 + @RequirePerm("admin:all") + CSRF 三重约束（见 WebConfig / CsrfInterceptor）。
+ * 登录 + @RequirePerm("techservice:manage") + CSRF 三重约束（见 WebConfig / CsrfInterceptor）。
  * 读走 TechAdminQueryService，写走各聚合命令服务，响应统一转换为 DTO。
  */
 @RestController
@@ -62,7 +62,7 @@ public class TechAdminController {
 
     /** 运营总览：待办队列与合规边界 */
     @GetMapping("/overview")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> overview() {
         Map<String, Object> out = TechViews.adminOverview(queryService.overview());
         out.put("compliance", complianceGuard.boundary());
@@ -70,7 +70,7 @@ public class TechAdminController {
     }
 
     @GetMapping("/experts")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> experts(@RequestParam(defaultValue = "1") long page,
                                           @RequestParam(defaultValue = "12") long size,
                                           @RequestParam(required = false) Integer status,
@@ -80,7 +80,7 @@ public class TechAdminController {
 
     /** 定向邀请专家 / 技术经纪人入驻（邀请即时上架） */
     @PostMapping("/experts/invite")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechViews.Expert> invite(@RequestBody TechExpertApplyRequest body, HttpServletRequest request) {
         TechViews.Expert invited = TechViews.ofExpertFull(expertService.inviteExpert(body));
         auditService.record(UserContext.currentUserId(request), "TECH_EXPERT_INVITE",
@@ -90,7 +90,7 @@ public class TechAdminController {
 
     /** 审核主动申请：decision=approve/reject；reject 必须带 note，原因写入审核留痕 */
     @PostMapping("/experts/{id}/review")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechViews.Expert> review(@PathVariable Long id, @RequestBody ReviewRequest body,
                                       HttpServletRequest request) {
         if (body == null || body.decision() == null) {
@@ -105,7 +105,7 @@ public class TechAdminController {
     }
 
     @GetMapping("/demands")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> demands(@RequestParam(defaultValue = "1") long page,
                                           @RequestParam(defaultValue = "12") long size,
                                           @RequestParam(required = false) String status,
@@ -114,7 +114,7 @@ public class TechAdminController {
     }
 
     @PostMapping("/demands/{id}/status")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechViews.Demand> demandStatus(@PathVariable Long id, @RequestBody StatusRequest body,
                                             HttpServletRequest request) {
         if (body == null || body.status() == null) {
@@ -127,7 +127,7 @@ public class TechAdminController {
     }
 
     @GetMapping("/projects")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> projects(@RequestParam(defaultValue = "1") long page,
                                            @RequestParam(defaultValue = "12") long size,
                                            @RequestParam(required = false) String status,
@@ -136,14 +136,14 @@ public class TechAdminController {
     }
 
     @GetMapping("/projects/{id}")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> project(@PathVariable Long id) {
         return R.ok(TechViews.projectDetail(projectService.projectDetail(id, null, true)));
     }
 
     /** 推进当前里程碑（陪跑交付节点，运营侧无需归属校验） */
     @PostMapping("/projects/{id}/advance")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> advance(@PathVariable Long id, HttpServletRequest request) {
         Map<String, Object> detail = TechViews.projectDetail(projectService.advanceProject(id, null, true));
         auditService.record(UserContext.currentUserId(request), "TECH_PROJECT_ADVANCE",
@@ -153,7 +153,7 @@ public class TechAdminController {
 
     /** 指派陪跑团队（技术经纪人 + 责任专家） */
     @PostMapping("/projects/{id}/assign")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechViews.Project> assign(@PathVariable Long id, @RequestBody AssignRequest body,
                                        HttpServletRequest request) {
         TechViews.Project assigned =
@@ -164,7 +164,7 @@ public class TechAdminController {
     }
 
     @GetMapping("/appraisals")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> appraisals(@RequestParam(defaultValue = "1") long page,
                                              @RequestParam(defaultValue = "12") long size,
                                              @RequestParam(required = false) String status) {
@@ -173,7 +173,7 @@ public class TechAdminController {
 
     /** 更新评价受理进度（结论与报告编号由合作评价机构回填，平台仅跟踪） */
     @PostMapping("/appraisals/{id}/status")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechViews.Appraisal> appraisalStatus(@PathVariable Long id,
                                                   @RequestBody AppraisalStatusRequest body,
                                                   HttpServletRequest request) {
@@ -188,7 +188,7 @@ public class TechAdminController {
     }
 
     @GetMapping("/hostings")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> hostings(@RequestParam(defaultValue = "1") long page,
                                            @RequestParam(defaultValue = "12") long size,
                                            @RequestParam(required = false) String status) {
@@ -196,7 +196,7 @@ public class TechAdminController {
     }
 
     @PostMapping("/hostings/{id}/status")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechViews.Hosting> hostingStatus(@PathVariable Long id, @RequestBody StatusRequest body,
                                               HttpServletRequest request) {
         if (body == null || body.status() == null) {
@@ -210,7 +210,7 @@ public class TechAdminController {
 
     /** 合规边界清单（审核话术参考） */
     @GetMapping("/compliance")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> compliance() {
         return R.ok(complianceGuard.boundary());
     }

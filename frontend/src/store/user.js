@@ -35,6 +35,17 @@ export const useUserStore = defineStore('user', {
     isVip: (s) => s.identity === 'vip',
     isMerchant: (s) => s.identity === 'merchant' || (s.user && s.user.roleCode === 'merchant'),
     isAdmin: (s) => s.identity === 'admin' || (s.user && s.user.roleCode === 'admin'),
+    // API-08 阶段 2：可进入后台的运营身份（admin + 四个细分角色）
+    isPlatformOperator: (s) => ['admin', 'support', 'finance', 'auditor', 'techops']
+      .includes((s.user && s.user.roleCode) || ''),
+    // 登录后/后台入口的默认落地菜单（无 ops:read 的角色不落到数据概览）
+    adminLanding: (s) => ({
+      admin: 'admin-dash',
+      support: 'admin-communications',
+      finance: 'admin-payments',
+      auditor: 'admin-audit',
+      techops: 'admin-tech-service'
+    }[(s.user && s.user.roleCode) || ''] || 'admin-dash'),
     // 导航徽标 = 站内信未读 + 商家咨询 IM 未读（IM 数单独存，读站内信不会清掉它）
     unread: (s) => ((s.user && s.user.unreadCount) || 0) + (s.chatUnread || 0),
   },

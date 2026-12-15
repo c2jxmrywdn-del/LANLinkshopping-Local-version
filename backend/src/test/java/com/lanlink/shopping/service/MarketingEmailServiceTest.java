@@ -21,6 +21,28 @@ class MarketingEmailServiceTest {
             "https://example.com/api/marketing-email/unsubscribe";
 
     @Test
+    void configReportsReadinessWithoutSecrets() {
+        AgentLoadoutMcpClient client = mock(AgentLoadoutMcpClient.class);
+        UserProfileMapper profileMapper = mock(UserProfileMapper.class);
+        UserSettingsService settingsService = mock(UserSettingsService.class);
+        MarketingEmailUnsubscribeService unsubscribeService = configuredUnsubscribeService();
+        when(client.isConfigured()).thenReturn(true);
+        MarketingEmailService service = new MarketingEmailService(client, profileMapper, settingsService, unsubscribeService);
+
+        Map<String, Object> config = service.config();
+
+        assertEquals(true, config.get("configured"));
+        assertEquals(CANONICAL_UNSUBSCRIBE_URL, config.get("unsubscribeUrl"));
+        assertEquals(MarketingEmailService.MAX_RECIPIENTS, config.get("maxRecipients"));
+        assertFalse(config.containsKey("token"));
+        assertFalse(config.containsKey("apiKey"));
+
+        when(client.isConfigured()).thenReturn(false);
+        Map<String, Object> disabled = service.config();
+        assertEquals(false, disabled.get("configured"));
+    }
+
+    @Test
     void campaignSendsEachOptedInRecipientSeparatelyAndIncludesSignedOptOut() {
         AgentLoadoutMcpClient client = mock(AgentLoadoutMcpClient.class);
         UserProfileMapper profileMapper = mock(UserProfileMapper.class);

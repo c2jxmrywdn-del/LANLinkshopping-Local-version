@@ -31,6 +31,7 @@ import java.util.List;
  * POST /admin/refund/review/rma/{rmaNo}/approve       RMA 售后单：平台复核通过并出款（幂等：已结案不重复出款）
  * POST /admin/refund/review/rma/{rmaNo}/reject        RMA 售后单：平台驳回 → platform_rejected
  * POST /admin/refund/review/rma/{rmaNo}/reopen        申诉重开：仅当存在引用该 RMA 的在途客服工单
+ * GET  /admin/refund/review/rma/{rmaNo}               财务查看 RMA 详情（含凭证，只读）
  * GET  /admin/refund/review/history/{orderNo}         双人留痕审批历史（MERCHANT/PLATFORM 逐行）
  * </pre>
  */
@@ -88,6 +89,12 @@ public class AdminRefundReviewController {
         Long operatorId = UserContext.currentUserId(request);
         return R.ok("申诉核实成立，已重开平台复核",
                 rmaService.reopenForAppeal(operatorId, rmaNo, req == null ? null : req.getRemark()));
+    }
+
+    /** 财务查看售后单详情（含凭证）：支付详情页需要，买家侧 getDetail 会按归属校验。 */
+    @GetMapping("/rma/{rmaNo}")
+    public R<OrderRma> rmaDetail(@PathVariable String rmaNo) {
+        return R.ok(rmaService.getRmaDetail(rmaNo));
     }
 
     @GetMapping("/history/{orderNo}")

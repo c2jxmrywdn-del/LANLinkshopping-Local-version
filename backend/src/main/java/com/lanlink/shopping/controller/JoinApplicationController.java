@@ -40,6 +40,7 @@ public class JoinApplicationController {
 
     /** 运营端：申请列表（按类型/状态筛选） */
     @GetMapping("/admin/list")
+    @com.lanlink.shopping.integration.security.RequirePerm("techservice:manage")
     public R<List<JoinApplication>> adminList(@RequestParam(required = false) String applyType,
                                               @RequestParam(required = false) String status) {
         return R.ok(service.adminList(applyType, status));
@@ -47,6 +48,7 @@ public class JoinApplicationController {
 
     /** 运营端：审核 */
     @PostMapping("/admin/review/{id}")
+    @com.lanlink.shopping.integration.security.RequirePerm("techservice:manage")
     public R<JoinApplication> review(@PathVariable Long id, @Valid @RequestBody JoinReviewDTO dto,
                                      HttpServletRequest request) {
         Long adminUserId = UserContext.currentUserId(request);

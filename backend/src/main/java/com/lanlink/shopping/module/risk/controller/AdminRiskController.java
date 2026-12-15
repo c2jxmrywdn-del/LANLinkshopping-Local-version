@@ -61,6 +61,7 @@ public class AdminRiskController {
 
     /** 人工复核：标记误报（reviewedStatus=0，汇总重算时排除）或确认（=1） */
     @PostMapping("/users/{userId}/review")
+    @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
     public R<Map<String, Object>> review(@PathVariable Long userId,
                                          @RequestBody Map<String, Object> body,
                                          HttpServletRequest request) {

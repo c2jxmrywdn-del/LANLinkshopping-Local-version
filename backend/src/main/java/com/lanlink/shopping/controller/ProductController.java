@@ -310,6 +310,7 @@ public class ProductController {
 
     /** 管理后台: 全量商品列表(含已下架), 支持多维筛选 */
     @GetMapping("/admin/list")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<IPage<Product>> adminList(@RequestParam(defaultValue = "1") long current,
                                        @RequestParam(defaultValue = "20") long size,
                                        @RequestParam(required = false) Integer status,
@@ -322,12 +323,14 @@ public class ProductController {
 
     /** 管理后台: 商品审核统计看板 (总数/待审核/已通过/已驳回/已下架/通过率) */
     @GetMapping("/admin/stats")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, Object>> adminStats() {
         return R.ok(productService.adminStats());
     }
 
     /** 管理后台: 商品审核全景详情与合规初筛校验报告 */
     @GetMapping("/admin/detail/{prodId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, Object>> adminDetail(@PathVariable Long prodId) {
         return R.ok(productService.adminDetail(prodId));
     }
@@ -347,6 +350,7 @@ public class ProductController {
 
     /** 管理后台: 获取商品审核流转审计历史 */
     @GetMapping("/admin/audit-logs/{prodId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<java.util.List<com.lanlink.shopping.entity.AuditLog>> adminAuditLogs(@PathVariable Long prodId) {
         return R.ok(productService.auditLogs(prodId));
     }
@@ -369,6 +373,7 @@ public class ProductController {
 
     /** 管理端：自动审核开关/阈值配置 */
     @GetMapping("/admin/review/config")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, Object>> autoReviewConfig() {
         return R.ok(productReviewConfigService.view());
     }
@@ -391,6 +396,7 @@ public class ProductController {
 
     /** 管理端：查看商品最近一轮自动审核结论 */
     @GetMapping("/admin/review/{prodId}/auto")
+    @com.lanlink.shopping.integration.security.RequirePerm("ops:read")
     public R<Map<String, Object>> latestAutoReview(@PathVariable Long prodId) {
         return R.ok(productAutoReviewService.latest(prodId));
     }

@@ -43,7 +43,7 @@ public class AdminMerchantExitController {
     }
 
     @GetMapping("/list")
-    @RequirePerm("ops:read")
+    @RequirePerm("merchant:exit:read")
     public R<Map<String, Object>> list(@RequestParam(defaultValue = "1") long current,
                                        @RequestParam(defaultValue = "10") long size,
                                        @RequestParam(required = false) String exitStatus) {
@@ -51,7 +51,7 @@ public class AdminMerchantExitController {
     }
 
     @GetMapping("/detail/{merId}")
-    @RequirePerm("ops:read")
+    @RequirePerm("merchant:exit:read")
     public R<Map<String, Object>> detail(@PathVariable Long merId) {
         Map<String, Object> out = new LinkedHashMap<>(queryService.adminRow(merId));
         out.put("gateReport", gateService.check(merId));

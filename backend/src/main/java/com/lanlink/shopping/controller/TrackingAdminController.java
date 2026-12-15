@@ -37,6 +37,7 @@ public class TrackingAdminController {
     }
 
     @GetMapping("/exception")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> exceptionBoard() {
         return R.ok(exceptionService.board());
     }
@@ -48,6 +49,7 @@ public class TrackingAdminController {
     }
 
     @GetMapping("/metrics")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> metrics() {
         return R.ok(metricsService.collect(LocalDateTime.now()));
     }

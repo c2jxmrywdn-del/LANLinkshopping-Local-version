@@ -40,6 +40,7 @@ public class AdminMqDlqController {
 
     /** 批量重放至多 max 条死信回订单主题交换机 */
     @PostMapping("/replay")
+    @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
     public R<Map<String, Object>> replay(@RequestParam(defaultValue = "10") int max) {
         int replayed = dlqHandler.replay(Math.max(1, Math.min(max, 500)));
         return R.ok("重放完成", Map.of(
@@ -51,6 +52,7 @@ public class AdminMqDlqController {
 
     /** 清空死信队列（危险操作） */
     @PostMapping("/purge")
+    @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
     public R<Map<String, Object>> purge() {
         int purged = dlqHandler.purge();
         return R.ok("死信队列已清空", Map.of(

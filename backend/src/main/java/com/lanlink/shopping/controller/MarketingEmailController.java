@@ -3,7 +3,9 @@ package com.lanlink.shopping.controller;
 import com.lanlink.shopping.common.R;
 import com.lanlink.shopping.dto.MarketingEmailCampaignDTO;
 import com.lanlink.shopping.service.MarketingEmailService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,6 +26,13 @@ public class MarketingEmailController {
 
     public MarketingEmailController(MarketingEmailService marketingEmailService) {
         this.marketingEmailService = marketingEmailService;
+    }
+
+    @GetMapping("/config")
+    public R<Map<String, Object>> config(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
+        return R.ok(marketingEmailService.config());
     }
 
     @PostMapping("/send")

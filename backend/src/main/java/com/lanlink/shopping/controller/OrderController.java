@@ -54,7 +54,7 @@ public class OrderController {
 
     /** 管理端订单分页（交易管理，可按支付状态过滤，仅平台运营） */
     @GetMapping("/admin/list")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Page<Order>> adminList(@RequestParam(defaultValue = "1") long page,
                                     @RequestParam(defaultValue = "10") long size,
                                     @RequestParam(required = false) Integer payStatus) {
@@ -64,7 +64,8 @@ public class OrderController {
     @GetMapping("/detail/{orderNo}")
     public R<OrderDetailVO> detail(@PathVariable String orderNo, HttpServletRequest request) {
         var u = UserContext.current(request);
-        boolean isAdmin = com.lanlink.shopping.common.UserRoles.isAdmin(u == null ? null : u.getRoleId());
+        boolean isAdmin = com.lanlink.shopping.common.UserRoles.isAdmin(u == null ? null : u.getRoleId())
+                || UserContext.identity(request).has("finance:approve");
         return R.ok(orderService.detail(UserContext.currentUserId(request), orderNo, isAdmin));
     }
 
@@ -110,7 +111,7 @@ public class OrderController {
 
     /** 平台驳回退款申请（仅平台运营，驳回原因回显给用户） */
     @PostMapping("/admin/refund/reject/{orderNo}")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Void> rejectRefund(@PathVariable String orderNo,
                                 @RequestBody(required = false) Map<String, String> body) {
         orderService.rejectRefund(orderNo, body == null ? null : body.get("reason"));

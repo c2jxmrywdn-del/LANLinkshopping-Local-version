@@ -26,12 +26,14 @@ public class AdminPriceMonitorController {
     }
 
     @GetMapping("/anomalies")
+    @RequirePerm("ops:read")
     public R<List<Map<String, Object>>> anomalies(@RequestParam(defaultValue = "7") int days,
                                                   @RequestParam(defaultValue = "50") int limit) {
         return R.ok(service.adminAnomalies(Math.min(Math.max(days, 1), 90), limit));
     }
 
     @GetMapping("/benchmarks")
+    @RequirePerm("ops:read")
     public R<List<Map<String, Object>>> benchmarks() {
         return R.ok(service.adminBenchmarks());
     }

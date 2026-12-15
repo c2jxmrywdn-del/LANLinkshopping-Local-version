@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * P1 运营后台：机构派单验收、履约评价台账、中试资源与预约管理。
- * 登录 + @RequirePerm("admin:all") + CSRF。
+ * 登录 + @RequirePerm("techservice:manage") + CSRF。
  */
 @RestController
 @RequestMapping("/admin/tech-service")
@@ -41,7 +41,7 @@ public class TechP1AdminController {
     }
 
     @GetMapping("/org-tasks")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> orgTasks(@RequestParam(defaultValue = "1") long page,
                                            @RequestParam(defaultValue = "12") long size,
                                            @RequestParam(required = false) String status,
@@ -52,7 +52,7 @@ public class TechP1AdminController {
     }
 
     @PostMapping("/org-tasks")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechP1Views.OrgTask> createOrgTask(@RequestBody TechP1Requests.OrgTaskCreate body,
                                                 HttpServletRequest request) {
         return R.ok("机构任务已派发", TechP1Views.ofOrgTask(
@@ -60,14 +60,14 @@ public class TechP1AdminController {
     }
 
     @PostMapping("/org-tasks/{taskNo}/review")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechP1Views.OrgTask> reviewOrgTask(@PathVariable String taskNo,
                                                 @RequestBody TechP1Requests.OrgTaskReview body) {
         return R.ok("机构任务已验收", TechP1Views.ofOrgTask(orgTaskService.adminReview(taskNo, body)));
     }
 
     @GetMapping("/reviews")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<Map<String, Object>> reviews(@RequestParam(defaultValue = "1") long page,
                                           @RequestParam(defaultValue = "12") long size,
                                           @RequestParam(required = false) String targetType) {
@@ -76,34 +76,34 @@ public class TechP1AdminController {
     }
 
     @GetMapping("/pilot-resources")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<List<TechP1Views.PilotResource>> pilotResources() {
         return R.ok(pilotService.adminResources().stream().map(TechP1Views::ofPilotResource).toList());
     }
 
     @PostMapping("/pilot-resources")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechP1Views.PilotResource> upsertPilotResource(
             @RequestBody TechP1Requests.PilotResourceUpsert body) {
         return R.ok("资源已保存", TechP1Views.ofPilotResource(pilotService.upsertResource(body)));
     }
 
     @PostMapping("/pilot-resources/{id}/status")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechP1Views.PilotResource> togglePilotResource(@PathVariable Long id,
                                                             @RequestParam int status) {
         return R.ok("资源状态已更新", TechP1Views.ofPilotResource(pilotService.setResourceStatus(id, status)));
     }
 
     @GetMapping("/pilot-bookings")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<List<TechP1Views.PilotBooking>> pilotBookings(
             @RequestParam(required = false) String status) {
         return R.ok(pilotService.adminBookings(status).stream().map(TechP1Views::ofPilotBooking).toList());
     }
 
     @PostMapping("/pilot-bookings/{bookingNo}/status")
-    @RequirePerm("admin:all")
+    @RequirePerm("techservice:manage")
     public R<TechP1Views.PilotBooking> updatePilotBooking(
             @PathVariable String bookingNo,
             @RequestBody TechP1Requests.PilotBookingStatus body) {

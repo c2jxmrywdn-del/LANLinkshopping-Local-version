@@ -29,87 +29,87 @@
         class="custom-admin-menu"
         @click="onNav"
       >
-        <a-menu-item key="admin-dash">
+        <a-menu-item v-if="canOps" key="admin-dash">
           <template #icon><DashboardOutlined /></template>
           <span>数据概览</span>
         </a-menu-item>
-        <a-menu-item key="admin-metrics">
+        <a-menu-item v-if="canOps" key="admin-metrics">
           <template #icon><FundOutlined /></template>
           <span>经营指标</span>
         </a-menu-item>
-        <a-menu-item key="admin-merchants">
+        <a-menu-item v-if="canOps" key="admin-merchants">
           <template #icon><ShopOutlined /></template>
           <span>商户管理</span>
         </a-menu-item>
-        <a-menu-item key="admin-products">
+        <a-menu-item v-if="canOps" key="admin-products">
           <template #icon><AppstoreOutlined /></template>
           <span>商品管理</span>
         </a-menu-item>
-        <a-menu-item key="admin-campaigns">
+        <a-menu-item v-if="canOps" key="admin-campaigns">
           <template #icon><GiftOutlined /></template>
           <span>活动管理</span>
         </a-menu-item>
-        <a-menu-item key="admin-price-monitor">
+        <a-menu-item v-if="canOps" key="admin-price-monitor">
           <template #icon><LineChartOutlined /></template>
           <span>价格监控</span>
         </a-menu-item>
-        <a-menu-item key="admin-multimodal-rag">
+        <a-menu-item v-if="canAll" key="admin-multimodal-rag">
           <template #icon><DatabaseOutlined /></template>
           <span>多模态知识库</span>
         </a-menu-item>
-        <a-menu-item key="admin-live">
+        <a-menu-item v-if="canAll" key="admin-live">
           <template #icon><VideoCameraOutlined /></template>
           <span>直播管理</span>
         </a-menu-item>
-        <a-menu-item key="admin-payments">
+        <a-menu-item v-if="canFinance" key="admin-payments">
           <template #icon><DollarCircleOutlined /></template>
           <span>交易管理</span>
         </a-menu-item>
-        <a-menu-item key="admin-credit-terms">
+        <a-menu-item v-if="canFinance" key="admin-credit-terms">
           <template #icon><SafetyCertificateOutlined /></template>
           <span>账期审核</span>
         </a-menu-item>
-        <a-menu-item v-if="caps.moduleEnabled('settlement')" key="admin-settlement">
+        <a-menu-item v-if="canSettlement && caps.moduleEnabled('settlement')" key="admin-settlement">
           <template #icon><AccountBookOutlined /></template>
           <span>商户结算</span>
         </a-menu-item>
-        <a-menu-item key="admin-withdrawals">
+        <a-menu-item v-if="canFinance" key="admin-withdrawals">
           <template #icon><MoneyCollectOutlined /></template>
           <span>提现审核</span>
         </a-menu-item>
-        <a-menu-item key="admin-merchant-exit">
+        <a-menu-item v-if="canExitRead" key="admin-merchant-exit">
           <template #icon><LogoutOutlined /></template>
           <span>退店审核</span>
         </a-menu-item>
-        <a-menu-item key="admin-merchant-invite">
+        <a-menu-item v-if="canAll" key="admin-merchant-invite">
           <template #icon><LinkOutlined /></template>
           <span>商家入驻邀约</span>
         </a-menu-item>
-        <a-menu-item key="admin-tracking-exceptions">
+        <a-menu-item v-if="canOps" key="admin-tracking-exceptions">
           <template #icon><WarningOutlined /></template>
           <span>物流异常件</span>
         </a-menu-item>
-        <a-menu-item key="admin-ai-models">
+        <a-menu-item v-if="canAll" key="admin-ai-models">
           <template #icon><ApiOutlined /></template>
           <span>外部大模型</span>
         </a-menu-item>
-        <a-menu-item key="admin-tech-service">
+        <a-menu-item v-if="canTech" key="admin-tech-service">
           <template #icon><ExperimentOutlined /></template>
           <span>技术服务运营</span>
         </a-menu-item>
-        <a-menu-item key="admin-join-us">
+        <a-menu-item v-if="canTech" key="admin-join-us">
           <template #icon><UserAddOutlined /></template>
           <span>加入我们审核</span>
         </a-menu-item>
-        <a-menu-item key="admin-audit">
+        <a-menu-item v-if="canOps" key="admin-audit">
           <template #icon><FileProtectOutlined /></template>
           <span>审计日志</span>
         </a-menu-item>
-        <a-menu-item key="admin-risk">
+        <a-menu-item v-if="canOps" key="admin-risk">
           <template #icon><FileProtectOutlined /></template>
           <span>风险名单</span>
         </a-menu-item>
-        <a-sub-menu key="admin-customer-communication">
+        <a-sub-menu v-if="canSupport" key="admin-customer-communication">
           <template #icon><CommentOutlined /></template>
           <template #title>客户沟通中心</template>
           <a-menu-item key="admin-communications">沟通概览</a-menu-item>
@@ -118,8 +118,13 @@
           <a-menu-item key="admin-support-learning">学习沙盒</a-menu-item>
           <a-menu-item key="admin-support-tickets">人工客服工单</a-menu-item>
           <a-menu-item key="admin-knowledge">本地知识库</a-menu-item>
-          <a-menu-item key="admin-communications-ai-config">AI 与密钥配置</a-menu-item>
+          <a-menu-item key="admin-marketing-email">营销邮件</a-menu-item>
+          <a-menu-item v-if="canAll" key="admin-communications-ai-config">AI 与密钥配置</a-menu-item>
         </a-sub-menu>
+        <a-menu-item v-if="canAll" key="admin-roles">
+          <template #icon><TeamOutlined /></template>
+          <span>角色与人员</span>
+        </a-menu-item>
       </a-menu>
 
       <!-- 侧边栏底部安全指引 -->
@@ -183,7 +188,7 @@
               <div class="op-info">
                 <span class="op-name">{{ user.user?.nickname || '平台运营' }}</span>
                 <span class="op-role">
-                  <span class="online-indicator"></span> 运营管理组
+                  <span class="online-indicator"></span> {{ user.user?.roleName || user.identityName || '平台运营' }}
                 </span>
               </div>
             </div>
@@ -231,6 +236,7 @@ import {
   FileProtectOutlined,
   CommentOutlined,
   UserAddOutlined,
+  TeamOutlined,
   LockOutlined,
   ExportOutlined,
   LogoutOutlined,
@@ -250,6 +256,13 @@ const selectedKeys = ref(['admin-dash'])
 const openKeys = ref([])
 const mobileNavOpen = ref(false)
 const communicationMenuKey = 'admin-customer-communication'
+const canAll = computed(() => user.hasPerm('admin:all'))
+const canOps = computed(() => user.hasPerm('ops:read'))
+const canSupport = computed(() => user.hasPerm('support:manage'))
+const canFinance = computed(() => user.hasPerm('finance:approve'))
+const canSettlement = computed(() => user.hasPerm('settlement:manage'))
+const canExitRead = computed(() => user.hasPerm('merchant:exit:read'))
+const canTech = computed(() => user.hasPerm('techservice:manage'))
 
 // 导航栏主题色：light (极简浅白 #FFFFFF) / navy (经典海军蓝 #1F3864，默认)
 // muted (#1B2434 低饱和深灰蓝) 已移除；历史保存值自动回退到 navy
@@ -300,7 +313,9 @@ const routeNameMap = {
   'admin-communications-inbox': '会话工作台',
   'admin-support-tickets': '人工客服工单',
   'admin-knowledge': '本地知识库',
-  'admin-communications-ai-config': 'AI 与密钥配置'
+  'admin-marketing-email': '营销邮件',
+  'admin-communications-ai-config': 'AI 与密钥配置',
+  'admin-roles': '角色与人员'
 }
 
 const currentRouteLabel = computed(() => {
