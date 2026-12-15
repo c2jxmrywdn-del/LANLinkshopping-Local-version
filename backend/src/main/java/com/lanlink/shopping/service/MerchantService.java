@@ -524,11 +524,14 @@ public class MerchantService {
      * 运营端: 商户审核与入驻统计概览
      */
     public Map<String, Object> stats() {
-        List<Merchant> all = merchantMapper.selectList(null);
-        long total = all.size();
-        long pending = all.stream().filter(m -> m.getReviewStatus() != null && m.getReviewStatus() == 0).count();
-        long passed = all.stream().filter(m -> m.getReviewStatus() != null && m.getReviewStatus() == 1).count();
-        long rejected = all.stream().filter(m -> m.getReviewStatus() != null && m.getReviewStatus() == 2).count();
+        // COUNT 聚合替代全表加载：字段与口径（total/pending/passed/rejected/autoPassRate）不变
+        long total = merchantMapper.selectCount(null);
+        long pending = merchantMapper.selectCount(
+                Wrappers.<Merchant>lambdaQuery().eq(Merchant::getReviewStatus, 0));
+        long passed = merchantMapper.selectCount(
+                Wrappers.<Merchant>lambdaQuery().eq(Merchant::getReviewStatus, 1));
+        long rejected = merchantMapper.selectCount(
+                Wrappers.<Merchant>lambdaQuery().eq(Merchant::getReviewStatus, 2));
         double autoPassRate = total > 0 ? (double) passed / total * 100.0 : 0.0;
 
         Map<String, Object> out = new LinkedHashMap<>();

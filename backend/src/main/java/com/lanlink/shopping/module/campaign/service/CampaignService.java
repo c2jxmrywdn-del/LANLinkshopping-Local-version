@@ -396,6 +396,9 @@ public class CampaignService {
         Campaign c = campaignMapper.selectById(campaignId);
         if (c == null || !TYPE_REGISTER.equals(c.getType())) throw new BusinessException("活动不存在");
         if (!c.effectiveNow(LocalDateTime.now())) throw new BusinessException("活动未开始或已结束");
+        // 行锁串行化同一活动的参与事务：t_campaign_participant 实际没有唯一键
+        // （代码曾依赖 uk_cp_campaign_user，但 schema 未建），并发 count→insert 会产生重复参与行。
+        campaignMapper.lockById(campaignId);
         if (participantMapper.selectCount(Wrappers.<CampaignParticipant>lambdaQuery()
                 .eq(CampaignParticipant::getCampaignId, campaignId)
                 .eq(CampaignParticipant::getUserId, userId)) > 0) {
@@ -646,16 +649,21 @@ public class CampaignService {
     /**
      * 消费有礼：订单支付事件触发，自动参与所有生效中的 purchase 活动（幂等）。
      * 时间窗口径与 effectiveCampaigns 一致：start_time 未开场的不参与（isNull OR le now），
-     * end_time 已结束的不参与；并发下插入撞唯一键 uk_cp_campaign_user 视为已参与（幂等返回）。
+     * end_time 已结束的不参与；并发下由活动行锁 + 唯一键（新库）双重防重。
      */
+    @Transactional
     public void autoJoinPurchase(Long userId) {
         LocalDateTime now = LocalDateTime.now();
         List<Campaign> purchaseActs = campaignMapper.selectList(Wrappers.<Campaign>lambdaQuery()
                 .eq(Campaign::getType, TYPE_PURCHASE)
                 .eq(Campaign::getStatus, 1)
                 .and(w -> w.isNull(Campaign::getStartTime).or().le(Campaign::getStartTime, now))
-                .and(w -> w.isNull(Campaign::getEndTime).or().ge(Campaign::getEndTime, now)));
+                .and(w -> w.isNull(Campaign::getEndTime).or().ge(Campaign::getEndTime, now))
+                // 固定加锁顺序，避免多消费者交叉持锁死锁
+                .orderByAsc(Campaign::getCampaignId));
         for (Campaign c : purchaseActs) {
+            // 兼容存量库（schema 未补唯一键）：行锁串行化同一活动的 count→insert
+            campaignMapper.lockById(c.getCampaignId());
             boolean joined = participantMapper.selectCount(Wrappers.<CampaignParticipant>lambdaQuery()
                     .eq(CampaignParticipant::getCampaignId, c.getCampaignId())
                     .eq(CampaignParticipant::getUserId, userId)) > 0;

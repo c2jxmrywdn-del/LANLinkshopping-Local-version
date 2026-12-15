@@ -537,6 +537,7 @@ CREATE TABLE IF NOT EXISTS t_campaign_participant (
   user_id        BIGINT NOT NULL COMMENT '参与用户',
   bonus_points   INT DEFAULT 0 COMMENT '参与奖励积分',
   join_time      DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_cp_campaign_user (campaign_id, user_id),
   KEY idx_cp_user (user_id)
 ) ENGINE=InnoDB COMMENT='活动参与记录(激励类)';
 
@@ -1082,6 +1083,20 @@ INSERT IGNORE INTO t_industry (ind_id, name, code, config_json, sort) VALUES
  (14,'环保水务','environmental-water','{}',14),
  (15,'农业及农产品','agriculture','{}',15),
  (16,'家居家装','home-building','{}',16);
+
+-- ==================== 24 行业目录（第 17-24 行业） ====================
+-- 有存量库由 IndustryCatalogInitializer（lanlink.industry.expand-to-24=true）在启动时补齐，
+-- 与这里的 INSERT IGNORE 使用同一组固定 ID/编码，双通道幂等；不改动既有 1-16 数据。
+-- config_json 统一 v1 结构（优先级/资质要求/服务线），煤炭矿业按 P2 起步。
+INSERT IGNORE INTO t_industry (ind_id, name, code, config_json, sort) VALUES
+ (17,'有色金属','non-ferrous-metals','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',17),
+ (18,'橡胶塑料','rubber-plastics','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',18),
+ (19,'仪器仪表','instruments-meters','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',19),
+ (20,'五金机电','hardware-electromechanical','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',20),
+ (21,'劳保安防','labor-protection-security','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',21),
+ (22,'造纸纸制品','paper-products','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',22),
+ (23,'煤炭矿业','coal-mining','{"version":1,"priority":"P2","needQual":[],"serviceLines":[]}',23),
+ (24,'工业与数字化服务','industrial-digital-services','{"version":1,"priority":"P1","needQual":[],"serviceLines":[]}',24);
 
 INSERT IGNORE INTO t_category (cat_id, parent_id, ind_id, name, level, sort) VALUES
  (12,0,5,'钢坯生铁',1,1),

@@ -283,7 +283,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 import { priceMonitorApi, productApi } from '../../api'
@@ -316,10 +316,22 @@ const trend = ref(null)
 const factorData = ref(null)
 const factors = ref([])
 const factorLoading = ref(false)
+
 const newsCategory = ref('')
 const newsLoading = ref(false)
 const loading = ref(false)
 const trendLoading = ref(false)
+// Phase B 审查修复：数据/因子首轮加载完成后通知 Home 解除占位（避免慢网下区块内部晚渲染被计入 CLS）
+// 依赖包含 trend/factors：装载完成晚于 loading 标记时也能触发。
+const emit = defineEmits(['ready'])
+let readyEmitted = false
+watch([loading, trendLoading, factorLoading, trend, factors], () => {
+  if (readyEmitted) return
+  if (!loading.value && !trendLoading.value && !factorLoading.value && trend.value && factors.value.length) {
+    readyEmitted = true
+    nextTick(() => emit('ready'))
+  }
+})
 const ai = ref(null)
 const aiLoading = ref(false)
 const askInput = ref('')
@@ -932,6 +944,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mp-section {
+  overflow: hidden;
   position: relative;
   margin: 6px 0 34px;
   padding: 42px 6px 6px;

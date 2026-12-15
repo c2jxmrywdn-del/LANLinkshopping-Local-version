@@ -21,8 +21,15 @@ function statusActive(s) {
 
 let stopWatchLogged = null
 
+function stopLoggedWatch() {
+  if (stopWatchLogged) {
+    try { stopWatchLogged() } catch (e) { /* 已失效的 watcher 忽略 */ }
+    stopWatchLogged = null
+  }
+}
+
 export const useMembershipStore = defineStore('membership', {
-  state: () => ({ level: null, rule: null, sub: null, checked: false, inflight: null }),
+  state: () => ({ level: null, rule: null, sub: null, checked: false, inflight: null, epoch: 0 }),
   getters: {
     // 等级折扣率（0 < r ≤ 1 才可信，否则回退 1.0 = 无折扣）
     discountRate(s) {
@@ -58,20 +65,42 @@ export const useMembershipStore = defineStore('membership', {
     async _fetch() {
       if (this.checked) return
       if (this.inflight) return this.inflight
+      const epoch = this.epoch
       this.inflight = (async () => {
+        let level = null
+        let rule = null
+        let sub = null
         try {
           const my = await membershipApi.my()
-          this.level = my?.level || null
-          this.rule = my?.rule || null
-          if (my?.subscription) this.sub = my.subscription
+          level = my?.level || null
+          rule = my?.rule || null
+          if (my?.subscription) sub = my.subscription
         } catch (e) { /* 拦截器已提示；口径回退 1.0 */ }
-        if (!this.sub) {
-          try { this.sub = (await subscriptionApi.my()) || null } catch (e) { this.sub = null }
+        if (!sub) {
+          try { sub = (await subscriptionApi.my()) || null } catch (e) { sub = null }
         }
+        // reset 之后的迟到响应属于上一个账号：丢弃，不能回填到新账号
+        if (epoch !== this.epoch) return
+        this.level = level
+        this.rule = rule
+        this.sub = sub
         this.checked = true
         this.inflight = null
       })()
       return this.inflight
+    },
+    /**
+     * 账号切换/注销时复位（P1-01）：不能只依赖 $reset——进行中的请求晚到会把
+     * 上一个账号的等级/订阅回填；匿名期挂的 logged watcher 也要解除。
+     */
+    reset() {
+      this.epoch += 1
+      this.level = null
+      this.rule = null
+      this.sub = null
+      this.checked = false
+      this.inflight = null
+      stopLoggedWatch()
     },
     /** 订阅购买/取消成功后本地同步，免二次请求 */
     setSub(sub) {

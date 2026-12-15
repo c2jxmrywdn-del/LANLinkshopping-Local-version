@@ -15,7 +15,7 @@
         <span>共 {{cart.count}} 件商品 · 已选 {{checkedQty}} 件</span>
         <a-button type="link" danger :disabled="!cart.checkedItems.length" @click="removeChecked">删除已选</a-button>
       </div>
-      <a-table :data-source="cart.items" :columns="cols" row-key="cartId" :pagination="false" :scroll="{x:760}">
+      <a-table v-if="!isMobile" :data-source="cart.items" :columns="cols" row-key="cartId" :pagination="false" :scroll="{x:760}">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'check'"><a-checkbox :checked="Boolean(record.checked)" @change="e=>cart.setChecked(record.cartId,e.target.checked)"/></template>
           <template v-else-if="column.key === 'prod'">
@@ -33,7 +33,35 @@
           <template v-else-if="column.key === 'op'"><a-popconfirm title="删除这件商品？" ok-text="删除" cancel-text="取消" @confirm="cart.remove(record.cartId)"><a-button type="link" danger size="small">删除</a-button></a-popconfirm></template>
         </template>
       </a-table>
-      <div class="summary">
+      <!-- Phase B 切片 3：移动端购物车卡片行（checkbox/44px 缩略图/数量/小计/删除） -->
+      <div v-if="isMobile" class="cart-mobile-list">
+        <div v-for="record in cart.items" :key="record.cartId" class="cart-mobile-item">
+          <a-checkbox
+            class="ll-touch-check"
+            :checked="Boolean(record.checked)"
+            @change="e => cart.setChecked(record.cartId, e.target.checked)"
+          />
+          <a class="cm-thumb" @click="$router.push('/product/' + record.prodId)">
+            <img v-if="record.coverUrl" :src="resolveStorageUrl(record.coverUrl)" :alt="record.title" loading="lazy" decoding="async" />
+            <span v-else class="cm-fallback">{{ (record.title || '商').slice(0, 1) }}</span>
+          </a>
+          <div class="cm-main">
+            <a class="cm-title" @click="$router.push('/product/' + record.prodId)">{{ record.title }}</a>
+            <div class="cm-row">
+              <span class="cm-price">¥{{ Number(record.price || 0).toFixed(2) }}</span>
+              <a-input-number :value="record.quantity" :min="1" :max="record.stock" @change="v => cart.setQty(record.cartId, v)" />
+            </div>
+            <div class="cm-row">
+              <span class="cm-sub">小计 <b>¥{{ Number(record.subtotal || 0).toFixed(2) }}</b></span>
+              <a-popconfirm title="删除这件商品？" ok-text="删除" cancel-text="取消" @confirm="cart.remove(record.cartId)">
+                <a-button type="text" danger class="ll-touch">删除</a-button>
+              </a-popconfirm>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary cart-summary">
         <div><span>已选 {{checkedQty}} 件</span><small>勾选商品才会进入结算</small></div>
         <div class="summary-right"><span>合计</span><strong>¥{{ Number(cart.total||0).toFixed(2) }}</strong><a-button type="primary" size="large" :disabled="!cart.checkedItems.length" @click="$router.push('/checkout')">去结算</a-button></div>
       </div>
@@ -54,7 +82,9 @@ import {BadgePercent} from 'lucide-vue-next'
 import {campaignApi} from '../api'
 import {useCartStore} from '../store/cart'
 import {resolveStorageUrl} from '../utils/storageUrl'
+import {useViewport} from '../utils/useViewport'
 const cart=useCartStore()
+const { isMobile } = useViewport()
 // Pinia 是内存态：F5 刷新或从链接直达 /cart 时 items 还是空数组，
 // 不主动拉一次就会把"有货的购物车"渲染成"购物车是空的"，下单链路直接断在这里
 onMounted(()=>{ cart.load().catch(()=>{}) })
@@ -93,4 +123,21 @@ watch(hintCartIds,async(ids)=>{
 .prod-cell:hover .prod-title{color:var(--ll-primary)}
 .summary{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:18px;padding:16px 0 2px;border-top:1px solid var(--ll-border,#eceae5)}.summary small{display:block;color:var(--ll-muted);margin-top:3px}.summary-right{display:flex;align-items:center;gap:14px}.summary-right strong{font-size:25px;color:var(--ll-price,#9b2d20);letter-spacing:-.02em}
 @media(max-width:640px){.head{flex-direction:column}.select-bar{align-items:flex-start}.cart-hint{flex-wrap:wrap}.hint-text{flex-basis:100%;order:3}.summary{flex-direction:column;align-items:stretch}.summary-right{justify-content:space-between}.prod-thumb{flex-basis:44px;width:44px;height:44px}}
+
+/* Phase B 切片 3：移动端购物车卡片行（触控 ≥44px；合计栏由 mobile.css .cart-summary 做 sticky+safe-area） */
+.cart-mobile-list { display: flex; flex-direction: column; }
+.cart-mobile-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--ll-border, #eceae5); }
+.cm-thumb { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--ll-thumb-bg, #eef1f6); display: grid; place-items: center; }
+.cm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cm-fallback { color: var(--ll-thumb-fg, #b9c3d4); font-weight: 700; }
+.cm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cm-title { color: var(--ll-ink); font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cm-price { color: var(--ll-muted, #64748b); font-size: 13px; }
+.cm-sub b { color: var(--ll-price, #9b2d20); }
+.cart-mobile-item .ant-input-number { min-height: 44px; width: 108px; }
+.cart-mobile-item .ant-input-number-input { height: 42px; }
+.cart-mobile-item .ll-touch { min-height: 44px; }
+/* checkbox 命中区 44px（antd 视觉尺寸仍 16px，仅扩大触控热区） */
+.cart-mobile-item .ll-touch-check { flex: 0 0 44px; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; margin-top: -6px; }
 </style>

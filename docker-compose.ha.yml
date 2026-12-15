@@ -1,0 +1,18 @@
+# Phase A+ 高可用覆盖文件（P1 优雅停机配套）。
+#
+# 用法（与基线文件叠加，基线 docker-compose.yml 保持被他人修改的现状不动）：
+#   docker compose -f docker-compose.yml -f docker-compose.ha.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.ha.yml config   # 只读校验合并结果
+#
+# 背景：application.yml 已启用 server.shutdown=graceful + spring.lifecycle.timeout-per-shutdown-phase=30s，
+# 但 compose 缺省 stop_grace_period 仅 10s：docker stop / 滚动重建会在 10s 时 SIGKILL，
+# 后端的 30s 排空窗口与 SSE/长请求收尾根本来不及执行。
+#   - backend 40s = 后端 30s 生命周期窗口 + 应用退出/连接收尾余量
+#   - frontend 30s = 等待在途代理请求（含 SSE）收尾
+#
+# 回滚：去掉 -f docker-compose.ha.yml，仅用基线 docker-compose.yml 即恢复原行为（无需改任何文件）。
+services:
+  backend:
+    stop_grace_period: 40s
+  frontend:
+    stop_grace_period: 30s

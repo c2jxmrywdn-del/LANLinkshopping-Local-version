@@ -961,7 +961,7 @@ const selectedRowKeys = ref([])
 const cols = [
   { title: '商品主体信息', key: 'prodInfo', width: 320 },
   { title: '定价 / 阶梯价', key: 'pricing', width: 140 },
-  { title: '库存 / 销量', key: 'stockAndSales', width: 120 },
+  { title: '库存 / 销量', key: 'stockAndSales', width: 120, responsive: ['md'] },
   { title: '合规智能初筛', key: 'compliance', width: 150 },
   { title: '审核状态', key: 'reviewStatus', width: 120 },
   { title: '上架状态', key: 'saleStatus', width: 110 },

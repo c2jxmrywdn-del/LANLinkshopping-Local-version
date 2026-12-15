@@ -120,6 +120,8 @@ const taRef = ref(null)
 const showEmoji = ref(false)
 const isMobile = ref(isMobileViewport())
 let mobileMq = null
+// 保存同一个 handler 引用：add/remove 用不同匿名函数会让监听器泄漏到组件卸载之后
+let mobileMqHandler = null
 
 // ===== 媒体发送（附件/录音）=====
 const uploading = ref(null) // { name, percent }：上传条独立于消息数组渲染
@@ -301,7 +303,8 @@ onMounted(async () => {
   if (typeof window.matchMedia === 'function') {
     mobileMq = window.matchMedia('(max-width: 767px)')
     isMobile.value = mobileMq.matches
-    mobileMq.addEventListener?.('change', e => { isMobile.value = e.matches })
+    mobileMqHandler = e => { isMobile.value = e.matches }
+    mobileMq.addEventListener?.('change', mobileMqHandler)
   }
   // 带 merId+prodId 进入：先 find-or-create，await replace 保证 params 就绪再拉消息
   if (route.query.merId) {
@@ -326,7 +329,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   stopped = true
   stopPolling()
-  mobileMq?.removeEventListener?.('change', () => {})
+  if (mobileMq && mobileMqHandler) mobileMq.removeEventListener?.('change', mobileMqHandler)
   document.removeEventListener('visibilitychange', onVisibility)
 })
 </script>

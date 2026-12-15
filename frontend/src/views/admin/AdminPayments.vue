@@ -196,7 +196,7 @@ function refundTooltip(record) {
 
 const cols = [
   { title: '订单号', dataIndex: 'orderNo', key: 'orderNo', width: 190 },
-  { title: '用户ID', dataIndex: 'userId', width: 80 },
+  { title: '用户ID', dataIndex: 'userId', width: 80, responsive: ['md'] },
   { title: '金额', key: 'total', width: 110 },
   { title: '支付渠道', key: 'channel', width: 100 },
   { title: '支付状态', key: 'pay', width: 100 },

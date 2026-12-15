@@ -218,7 +218,9 @@ export const authApi = {
   // 两步验证登录：登录返回 require2fa 后，用一次性票据 + 动态码完成登录
   login2fa: (d) => request.post('/auth/login/2fa', d),
   logout: () => request.post('/auth/logout'),
-  me: () => request.get('/auth/me')
+  // 匿名探测登录态：401 是预期结果，silent 保证不弹提示、不跳登录；
+  // 真实登录失败由 /auth/login 返回，不会被这里掩盖
+  me: () => request.get('/auth/me', { silent: true })
 }
 
 // ===== 社交登录（微信 / 支付宝 / Apple / Google，公开接口）=====
@@ -265,6 +267,16 @@ export const homeApi = {
   }
 }
 
+// 平台能力目录（Phase B 前端能力开关）：公开只读，5min 新鲜 + 24h stale + IndexedDB 持久化
+export const platformApi = {
+  capabilities: (config = {}) => preloadManager.execute('/platform/capabilities', () => request.get('/platform/capabilities', { silent: true, timeout: 3000, ...config }), {
+    ttl: 5 * 60 * 1000,
+    staleTtl: 24 * 60 * 60 * 1000,
+    persist: true,
+    tags: ['platform', 'capability']
+  })
+}
+
 export const productApi = {
   page: (params) => request.get('/product/page', { params }),
   detail: (id) => request.get(`/product/detail/${id}`),
@@ -276,7 +288,8 @@ export const productApi = {
   myUpdate: (prodId, d) => request.post(`/product/my/update/${prodId}`, d),
   myStatus: (prodId, status) => request.post(`/product/my/status/${prodId}`, null, { params: { status } }),
   uploadImage: (formData) => request.post('/product/image', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000
   }),
   // AI 标题润色（out/ai-polish-design.md §3.2）：silent=true 抑制全局错误 toast，
   // 失败由 AiTitlePolish 面板失败条单一展示（request.js :79-84/:100/:106 尊重 silent）
@@ -472,6 +485,8 @@ export const userApi = {
     fd.append('file', file)
     return request.post('/user/avatar', fd, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      // 大文件/慢网：默认 15s 会掐断上传（与聊天媒体/附件同口径）
+      timeout: 120000,
       onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100)) }
     })
   },
@@ -525,12 +540,14 @@ export const merchantApi = {
     return request.post('/merchant/apply-upload', fd, {
       params: { kind },
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,
       onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100)) }
     })
   },
   // 营业执照上传（JPG/PNG，返回 { url }）
   uploadLicense: (formData) => request.post('/merchant/license', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000
   }),
   // 已入驻商户：月度完税记录上报（带所属期，后端写入文件名以精确归属；无所属期的裸上传已移除——会归属歧义）
   submitTaxProof: (file, period, onProgress) => {
@@ -539,6 +556,7 @@ export const merchantApi = {
     return request.post('/merchant/tax-proof', fd, {
       params: { period },
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120000,
       onUploadProgress: (e) => { if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100)) }
     })
   },
@@ -709,6 +727,19 @@ export const adApi = {
 }
 
 // ===== 商户端：流量管理（经营数据统计） =====
+/** 匿名遥测路径白名单：服务端已公开 traffic events，但只在公开浏览页匿名上报；
+ *  登录用户在任意页面（含 /orders 的 PAY 事件）都可上报。避免在后台/账户页产生无意义请求与 401 噪音。 */
+const ANON_TELEMETRY_PATHS = [
+  /^\/$/, /^\/mall(?:\/|$)/, /^\/product\//, /^\/activity(?:\/|$)/, /^\/promotions(?:\/|$)/,
+  /^\/about(?:\/|$)/, /^\/tech(?:\/|$)/, /^\/login$/, /^\/register$/, /^\/help(?:\/|$)/, /^\/privacy(?:\/|$)/
+]
+function telemetryPathAllowed() {
+  const path = typeof location !== 'undefined' ? (location.pathname || '/') : '/'
+  let logged = false
+  try { logged = !!JSON.parse(localStorage.getItem('ll_user') || 'null') } catch (e) { logged = false }
+  return logged || ANON_TELEMETRY_PATHS.some((re) => re.test(path))
+}
+
 export const trafficApi = {
   overview: () => request.get('/merchant/traffic/overview'),
   trend: (days = 30) => request.get('/merchant/traffic/trend', { params: { days } }),
@@ -721,36 +752,57 @@ export const trafficApi = {
   trackPage: (event) => {
     // 页面行为分析属于可选 Cookie 范畴；用户未同意时不创建分析会话或上报行为
     if (!hasCookieConsent('analytics')) return Promise.resolve({ skipped: true })
-    return request.post('/merchant/traffic/events',{
-      ...event,
-      sessionId:trafficSessionId(),
-      deviceType:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
-      pageUrl:location.pathname
-    }, { silent: true })
+    if (!telemetryPathAllowed()) return Promise.resolve({ skipped: true })
+    try {
+      return request.post('/merchant/traffic/events',{
+        ...event,
+        sessionId:trafficSessionId(),
+        deviceType:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
+        pageUrl:location.pathname
+      }, { silent: true }).catch(() => ({ skipped: true }))
+    } catch (e) {
+      // 会话存储/设备信息读取异常：遥测旁路绝不抛错
+      return Promise.resolve({ skipped: true })
+    }
   },
   // P0-7 运行时错误上报（运维遥测，不做 Cookie 授权门控）：复用同一 traffic events
   // 端点，sourceType=frontend_error 由后端 TrafficService 校验后落 t_traffic_event；
   // silent 通道：失败不弹错、不跳登录，由调用方（utils/errorReport）兜底吞掉
-  reportError: (report) => request.post('/merchant/traffic/events',{
-    eventType:'ERROR',
-    sourceType:'frontend_error',
-    sessionId:trafficSessionId(),
-    deviceType:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
-    pageUrl:report.page_path,
-    message:report.message,
-    stack:report.stack,
-    userAgent:report.userAgent
-  }, { silent: true })
+  reportError: (report) => {
+    try {
+      return request.post('/merchant/traffic/events',{
+        eventType:'ERROR',
+        sourceType:'frontend_error',
+        sessionId:trafficSessionId(),
+        deviceType:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'pc',
+        pageUrl:report.page_path,
+        message:report.message,
+        stack:report.stack,
+        userAgent:report.userAgent
+      }, { silent: true }).catch(() => ({ skipped: true }))
+    } catch (e) {
+      return Promise.resolve({ skipped: true })
+    }
+  }
 }
 
 // 流量会话标识：行为分析与错误上报共用同一会话（便于按 sessionId 关联）；
-// 未授权 analytics 的访客也会因错误上报创建会话（随机 UUID，非 PII）
+// 未授权 analytics 的访客也会因错误上报创建会话（随机 UUID，非 PII）。
+// sessionStorage 在隐私模式可能抛错：降级为内存值，遥测链绝不因此抛异常。
+let memoryTrafficSessionId = ''
 function trafficSessionId(){
   const key='ll_traffic_session'
-  let sid=sessionStorage.getItem(key)
+  let sid=''
+  try { sid=sessionStorage.getItem(key) || '' } catch (e) { sid='' }
   if(!sid){
     sid=crypto.randomUUID?.() || ('ll-' + Date.now() + '-' + Math.random().toString(36).slice(2))
-    sessionStorage.setItem(key,sid)
+    try { sessionStorage.setItem(key,sid) } catch (e) { /* 隐私模式：内存值兜底 */ }
+  }
+  if (!sid) {
+    if (!memoryTrafficSessionId) {
+      memoryTrafficSessionId = 'll-' + Date.now() + '-' + Math.random().toString(36).slice(2)
+    }
+    sid = memoryTrafficSessionId
   }
   return sid
 }

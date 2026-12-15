@@ -13,6 +13,8 @@ import com.lanlink.shopping.module.pricemonitor.service.MarketNewsService;
 import com.lanlink.shopping.module.pricemonitor.service.NewsSourceCatalog;
 import com.lanlink.shopping.module.pricemonitor.service.ProductCatalogTerms;
 import com.lanlink.shopping.module.pricemonitor.service.ProductFactorProfile;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -201,6 +203,14 @@ public class ExternalInfoFetchService {
         this.catalogTermsService = catalogTermsService;
     }
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     // ==================== 最近一轮运行统计（/admin/kb/stats、/admin/kb/fetch-external） ====================
     private volatile LocalDateTime lastRunAt;
     private volatile int lastFetched;
@@ -302,15 +312,18 @@ public class ExternalInfoFetchService {
             log.debug("[external-fetch] scheduled run skipped: AI_EXTERNAL_ENABLED=false");
             return;
         }
-        try {
-            Map<String, Object> stats = fetchNow(maxPerRun);
-            log.info("[external-fetch] scheduled run done: fetched={} inserted={} skipped={} filtered={} ingested={} "
-                            + "elapsed={}ms error={}", stats.get("fetched"), stats.get("inserted"),
-                    stats.get("skipped"), stats.get("filtered"), stats.get("ingested"),
-                    stats.get("elapsedMs"), stats.get("error"));
-        } catch (Exception e) {
-            log.warn("[external-fetch] scheduled run failed: {}", e.getMessage());
-        }
+        // 多实例会重复抓取/重复入库：跨实例互斥；手动触发接口不受影响
+        ScheduledJobLocks.run(jobLock, "lanlink:job:external-info-fetch", () -> {
+            try {
+                Map<String, Object> stats = fetchNow(maxPerRun);
+                log.info("[external-fetch] scheduled run done: fetched={} inserted={} skipped={} filtered={} ingested={} "
+                                + "elapsed={}ms error={}", stats.get("fetched"), stats.get("inserted"),
+                        stats.get("skipped"), stats.get("filtered"), stats.get("ingested"),
+                        stats.get("elapsedMs"), stats.get("error"));
+            } catch (Exception e) {
+                log.warn("[external-fetch] scheduled run failed: {}", e.getMessage());
+            }
+        });
     }
 
     /**

@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lanlink.shopping.entity.Product;
 import com.lanlink.shopping.mapper.CategoryMapper;
 import com.lanlink.shopping.mapper.ProductMapper;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -40,6 +42,14 @@ public class ProductFactorAutoService {
     private final AnalysisSafetyFilter safetyFilter;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private static final ObjectMapper OM = new ObjectMapper();
+
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
 
     @Value("${lanlink.factor-auto.enabled:true}")
     private boolean enabled;
@@ -79,7 +89,8 @@ public class ProductFactorAutoService {
     /** 每小时 :50：纳入未来发布商品（避开 :45 向量灌库与夜间密集区） */
     @Scheduled(cron = "0 50 * * * ?")
     public void hourly() {
-        analyzeMissing();
+        // 本地 synchronized/AtomicBoolean 只防同进程重入；多实例会重复调用 AI/检索并写快照
+        ScheduledJobLocks.run(jobLock, "lanlink:job:product-factor-auto", this::analyzeMissing);
     }
 
     /**

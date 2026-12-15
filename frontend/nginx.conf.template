@@ -9,6 +9,16 @@ server {
     gzip_min_length 1024;
     gzip_comp_level 5;
     gzip_vary on;
+    # 若构建产物存在同名 .gz 预压缩文件则直接发送（镜像未内置 brotli 模块，不启用 brotli_static）
+    gzip_static on;
+
+    # 安全响应头（server 级默认值）。注意 nginx 继承规则：任何在 location 内声明了
+    # add_header 的块都会整体丢弃 server 级 add_header，因此下列声明了 add_header 的
+    # location 必须重复同一组安全头（见 /index.html、/assets/、/products/、@minio_products、/healthz）。
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;
 
     # 上传闸门必须 >= spring.servlet.multipart.max-request-size（当前 26MB）。
     # nginx 默认 1m 会让它在后端之前先返回 413，后端 5/10/20MB 的分级上限全部形同虚设。
@@ -18,9 +28,18 @@ server {
     # 导致长开页面一直调用已被移除的旧接口、出现"后端服务异常"的假象。
     location = /index.html {
         add_header Cache-Control "no-store, no-cache, must-revalidate";
+        # 本块有自己的 add_header，需重复安全头（nginx 不再继承 server 级）
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;
     }
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;
     }
 
     # 智能客服流式接口（SSE）：禁用代理缓冲与缓存，保持长连接与代理签名头透传
@@ -138,7 +157,8 @@ server {
     }
 
     location /api/ {
-        gzip off;
+        # 通用 API 不关闭 gzip：后端已压缩（Content-Encoding）的响应原样透传，未压缩的 JSON 由本层按 gzip 配置压缩。
+        # 仅 SSE/长连接/上传类 location 保留 gzip off（见上方 /api/support/* 各块）。
         # backend 容器重建后容器 IP 会变：静态 proxy_pass 只在 nginx 启动时解析一次并永久缓存
         # 旧 IP，backend 重建后新 IP 连接被拒 → 全部 /api 502。127.0.0.11 是 Docker 内嵌 DNS，
         # valid=10s 让 IP 变更后 10 秒内自动重新解析。
@@ -208,6 +228,10 @@ server {
     location /products/ {
         try_files $uri @minio_products;
         add_header Cache-Control "public, max-age=86400";
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;
     }
 
     location @minio_products {
@@ -223,6 +247,10 @@ server {
         proxy_buffering off;
         proxy_read_timeout 60s;
         add_header Cache-Control "public, max-age=86400";
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;
     }
 
     # 客服媒体预签名直传：浏览器 POST 到同源 /support-media/，原样转发 MinIO（path-style 第一段即桶名）。
@@ -252,7 +280,13 @@ server {
 
     location /healthz {
         access_log off;
-        add_header Content-Type text/plain;
+        # default_type 只在响应本身没有 Content-Type 时补默认值；
+        # 用 add_header 会与 nginx 自动生成的 Content-Type 叠加出重复头（Phase A+ 修复）
+        default_type text/plain;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;
         return 200 'ok\n';
     }
 }

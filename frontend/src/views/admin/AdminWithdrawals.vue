@@ -107,12 +107,12 @@ import { message } from 'ant-design-vue'
 import { Upload } from 'lucide-vue-next'
 import { adminFinanceApi, attachmentApi } from '../../api'
 import { locale } from '../../i18n'
-import { UI_ZH_EN_EXTRA } from '../../i18n/zh-en-extra'
+import { uiExtraText } from '../../i18n'
 import { fmtMoney } from '../../utils/merchantStatus'
 
 const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'))
 // 模板 CJK=0：UI 串集中在 L 表，txt() 按语言查补充词典（缺失回退中文原文）
-const txt = (zh) => (isEn.value ? (UI_ZH_EN_EXTRA[zh] || zh) : zh)
+const txt = (zh) => (isEn.value ? uiExtraText(zh) : zh)
 
 const L = {
   title: '提现审核',

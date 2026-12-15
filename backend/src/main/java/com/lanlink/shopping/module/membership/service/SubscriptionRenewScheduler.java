@@ -6,6 +6,8 @@ import com.lanlink.shopping.module.membership.entity.UserSubscription;
 import com.lanlink.shopping.module.membership.mapper.SubscriptionOrderMapper;
 import com.lanlink.shopping.module.membership.mapper.UserSubscriptionMapper;
 import com.lanlink.shopping.service.MessageService;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -48,6 +50,14 @@ public class SubscriptionRenewScheduler {
     private final SubscriptionOrderMapper orderMapper;
     private final MessageService messageService;
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     public SubscriptionRenewScheduler(SubscriptionService subscriptionService, UserSubscriptionMapper subMapper,
                                       SubscriptionOrderMapper orderMapper, MessageService messageService) {
         this.subscriptionService = subscriptionService;
@@ -59,13 +69,16 @@ public class SubscriptionRenewScheduler {
     /** 每日 03:30（Asia/Shanghai）执行 */
     @Scheduled(cron = "0 30 3 * * ?", zone = "Asia/Shanghai")
     public void dailyRenew() {
-        try {
-            expireAndNotify();
-            remindUpcoming();
-            autoCharge();
-        } catch (Exception e) {
-            log.error("[subscription-renew] 每日续费调度全局异常", e);
-        }
+        // 站内信去重是 count→send 检查后写入，无唯一键；多实例并发会重复提醒：跨实例互斥
+        ScheduledJobLocks.run(jobLock, "lanlink:job:subscription-renew", () -> {
+            try {
+                expireAndNotify();
+                remindUpcoming();
+                autoCharge();
+            } catch (Exception e) {
+                log.error("[subscription-renew] 每日续费调度全局异常", e);
+            }
+        });
     }
 
     /** 步骤 1：批量过期 + 降级通知（对每个被翻转的订阅发一次「已到期失效」站内信） */

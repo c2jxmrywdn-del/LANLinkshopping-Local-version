@@ -8,7 +8,7 @@ vi.mock('../api', () => ({
     resetSettings: vi.fn()
   }
 }))
-vi.mock('../utils/idb', () => ({ getCache: vi.fn(), setCache: vi.fn() }))
+vi.mock('../utils/idb', () => ({ getCache: vi.fn(), setCache: vi.fn(), idbDel: vi.fn() }))
 vi.mock('../i18n', () => ({ setLocale: vi.fn(), locale: { value: 'zh-CN' } }))
 
 import { useSettingsStore } from './settings'

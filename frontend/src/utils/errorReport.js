@@ -44,12 +44,14 @@ function reportSilently(payload) {
     // 动态引入避免启动期循环依赖（api/index.js → axios → 组件树）
     import('../api').then(({ trafficApi }) => {
       try {
-        trafficApi?.reportError?.({
+        // reportError 自身已 catch；这里再兜一层 Promise 级 catch，
+        // 保证匿名/旧后端 401 时也不会产生 unhandledrejection
+        Promise.resolve(trafficApi?.reportError?.({
           message: payload.message,
           stack: payload.stack,
           page_path: typeof location !== 'undefined' ? location.pathname : '',
           userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-        })
+        })).catch(() => {})
       } catch {
         // 上报接口缺失/失败：静默放弃
       }

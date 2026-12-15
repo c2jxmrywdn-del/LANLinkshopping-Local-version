@@ -22,6 +22,8 @@ import com.lanlink.shopping.module.membership.mapper.SubscriptionPlanMapper;
 import com.lanlink.shopping.module.pricemonitor.entity.MarketNews;
 import com.lanlink.shopping.module.pricemonitor.service.AnalysisSafetyFilter;
 import com.lanlink.shopping.module.pricemonitor.service.MarketNewsService;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,6 +83,14 @@ public class KnowledgeIngestService {
     private final LogisticsProviderMapper logisticsProviderMapper;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     @Autowired(required = false)
     private MerchantMapper merchantMapper;
 
@@ -130,29 +140,34 @@ public class KnowledgeIngestService {
     /** 外部市场资讯：每 6 小时自动拉取入库（外部信息源自动化；灌库互斥） */
     @Scheduled(fixedDelay = 6 * 3600_000L, initialDelay = 120_000L)
     public void scheduledNewsIngest() {
-        if (!ingestRunning.compareAndSet(false, true)) {
-            log.info("[aikb] news ingest skipped: another ingest is running");
-            return;
-        }
-        try {
-            int n = ingestNews();
-            log.info("[aikb] news ingest done: {} chunks", n);
-        } catch (Exception e) {
-            log.warn("[aikb] news ingest failed: {}", e.getMessage());
-        } finally {
-            ingestRunning.set(false);
-        }
+        // 多实例同时灌库会重复嵌入/覆盖：跨实例互斥（本类本地 compareAndSet 只防同进程重入）
+        ScheduledJobLocks.run(jobLock, "lanlink:job:aikb-ingest", () -> {
+            if (!ingestRunning.compareAndSet(false, true)) {
+                log.info("[aikb] news ingest skipped: another ingest is running");
+                return;
+            }
+            try {
+                int n = ingestNews();
+                log.info("[aikb] news ingest done: {} chunks", n);
+            } catch (Exception e) {
+                log.warn("[aikb] news ingest failed: {}", e.getMessage());
+            } finally {
+                ingestRunning.set(false);
+            }
+        });
     }
 
     /** 在售商品快照：每日刷新；全局灌库互斥在 ingestProducts 内统一处理 */
     @Scheduled(fixedDelay = 24 * 3600_000L, initialDelay = 240_000L)
     public void scheduledProductIngest() {
-        try {
-            int n = ingestProducts();
-            log.info("[aikb] product ingest done: {} chunks", n);
-        } catch (Exception e) {
-            log.warn("[aikb] product ingest failed: {}", e.getMessage());
-        }
+        ScheduledJobLocks.run(jobLock, "lanlink:job:aikb-ingest", () -> {
+            try {
+                int n = ingestProducts();
+                log.info("[aikb] product ingest done: {} chunks", n);
+            } catch (Exception e) {
+                log.warn("[aikb] product ingest failed: {}", e.getMessage());
+            }
+        });
     }
 
     // ==================== 批量嵌入 / 入库 ====================

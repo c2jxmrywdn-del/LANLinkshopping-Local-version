@@ -212,6 +212,30 @@ class AuthRateLimitInterceptorTest {
     }
 
     @Test
+    void publicProductSearchThrottlesGetAndIsRegisteredInWebConfig() throws Exception {
+        // /product/page?keyword= 会触发 jieba+embedding+KNN；匿名可调，必须 GET 限流
+        for (int i = 0; i < 60; i++) {
+            assertTrue(call("GET", "/product/page", "203.0.113.50", null, null).allowed(),
+                    "第 " + (i + 1) + " 次商品搜索应放行");
+        }
+        Result blocked = call("GET", "/product/page", "203.0.113.50", null, null);
+        assertFalse(blocked.allowed(), "第 61 次应被限流");
+        assertEquals(429, blocked.response().getStatus());
+
+        WebConfig webConfig = new WebConfig(mock(SecurityRouteGuardInterceptor.class), interceptor,
+                mock(AuthInterceptor.class), mock(PermInterceptor.class));
+        InspectableInterceptorRegistry registry = new InspectableInterceptorRegistry();
+        webConfig.addInterceptors(registry);
+        Set<String> registered = registry.registrations().stream()
+                .filter(MappedInterceptor.class::isInstance)
+                .map(MappedInterceptor.class::cast)
+                .filter(mapped -> mapped.getInterceptor() == interceptor)
+                .flatMap(mapped -> java.util.Arrays.stream(mapped.getPathPatterns()))
+                .collect(java.util.stream.Collectors.toSet());
+        assertTrue(registered.contains("/product/page"), "限流拦截器未注册 /product/page: " + registered);
+    }
+
+    @Test
     void invitePoliciesExistAndThrottleGetLink() throws Exception {
         // GET /invite/link 首次访问会生成并写库：必须开启 GET 限流，60/min
         for (int i = 0; i < 60; i++) {

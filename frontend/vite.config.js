@@ -237,7 +237,7 @@ export default defineConfig({
       output: {
         // 第三方框架分包：利于浏览器缓存与并行加载，降低首屏 JS 阻塞
         manualChunks: {
-          'antd': ['ant-design-vue'],
+          // Phase B：删除 'antd' 单桶——壳层/重型两档由动态 import 自然分包（plugins/antdShell|antdHeavy）
           'vue-vendor': ['vue', 'vue-router', 'pinia', 'axios'],
           'swiper': ['swiper']
         }

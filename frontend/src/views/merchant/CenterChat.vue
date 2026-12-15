@@ -164,6 +164,8 @@ function isMedia(m) {
 // 与样式 991px 双态断点一致；matchMedia 响应式（computed 无依赖只求值一次，跨断点不更新）
 const isNarrow = ref(false)
 let narrowMq = null
+// 保存同一个 handler 引用，卸载时才能真的解绑
+let narrowMqHandler = null
 
 let pollTimer = null
 let lastId = 0
@@ -369,7 +371,8 @@ onMounted(() => {
   if (typeof window.matchMedia === 'function') {
     narrowMq = window.matchMedia('(max-width: 991px)')
     isNarrow.value = narrowMq.matches
-    narrowMq.addEventListener?.('change', e => { isNarrow.value = e.matches })
+    narrowMqHandler = e => { isNarrow.value = e.matches }
+    narrowMq.addEventListener?.('change', narrowMqHandler)
   }
   startPolling()
   document.addEventListener('visibilitychange', onVisibility)
@@ -379,7 +382,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stopped = true
   stopPolling()
-  narrowMq?.removeEventListener?.('change', () => {})
+  if (narrowMq && narrowMqHandler) narrowMq.removeEventListener?.('change', narrowMqHandler)
   document.removeEventListener('visibilitychange', onVisibility)
 })
 </script>

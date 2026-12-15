@@ -2,6 +2,8 @@ package com.lanlink.shopping.payment.service;
 
 import com.lanlink.shopping.entity.Order;
 import com.lanlink.shopping.mapper.OrderMapper;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,6 +26,14 @@ public class PaymentReconciliationWatchdog {
     private final OrderMapper orderMapper;
     private final PaymentService paymentService;
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     public PaymentReconciliationWatchdog(OrderMapper orderMapper, PaymentService paymentService) {
         this.orderMapper = orderMapper;
         this.paymentService = paymentService;
@@ -31,31 +41,34 @@ public class PaymentReconciliationWatchdog {
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
     public void scanAndReconcile() {
-        try {
-            List<Order> stales = orderMapper.listStaleProcessingRefunds(TIMEOUT_MINUTES, BATCH_LIMIT);
-            if (stales == null || stales.isEmpty()) {
-                return;
-            }
-
-            log.info("[WATCHDOG] 扫描到 {} 笔超时在途处理中退款订单(>{}分钟)，启动主动对账补偿...",
-                    stales.size(), TIMEOUT_MINUTES);
-
-            for (Order o : stales) {
-                try {
-                    log.info("[WATCHDOG] 正在补偿对账退款单: orderNo={}, channel={}, updateTime={}",
-                            o.getOrderNo(), o.getPayChannel(), o.getUpdateTime());
-                    boolean reconciled = paymentService.syncRefundStatus(o.getOrderNo());
-                    if (reconciled) {
-                        log.info("[WATCHDOG] 订单 {} 退款对账自愈成功", o.getOrderNo());
-                    } else {
-                        log.info("[WATCHDOG] 订单 {} 渠道尚未出账或已安全回退", o.getOrderNo());
-                    }
-                } catch (Exception ex) {
-                    log.error("[WATCHDOG] 订单 {} 对账处理异常: {}", o.getOrderNo(), ex.getMessage(), ex);
+        // 扫描后逐单调用渠道对账，无认领标记；多实例会重复打渠道：跨实例互斥
+        ScheduledJobLocks.run(jobLock, "lanlink:job:payment-reconciliation-watchdog", () -> {
+            try {
+                List<Order> stales = orderMapper.listStaleProcessingRefunds(TIMEOUT_MINUTES, BATCH_LIMIT);
+                if (stales == null || stales.isEmpty()) {
+                    return;
                 }
+
+                log.info("[WATCHDOG] 扫描到 {} 笔超时在途处理中退款订单(>{}分钟)，启动主动对账补偿...",
+                        stales.size(), TIMEOUT_MINUTES);
+
+                for (Order o : stales) {
+                    try {
+                        log.info("[WATCHDOG] 正在补偿对账退款单: orderNo={}, channel={}, updateTime={}",
+                                o.getOrderNo(), o.getPayChannel(), o.getUpdateTime());
+                        boolean reconciled = paymentService.syncRefundStatus(o.getOrderNo());
+                        if (reconciled) {
+                            log.info("[WATCHDOG] 订单 {} 退款对账自愈成功", o.getOrderNo());
+                        } else {
+                            log.info("[WATCHDOG] 订单 {} 渠道尚未出账或已安全回退", o.getOrderNo());
+                        }
+                    } catch (Exception ex) {
+                        log.error("[WATCHDOG] 订单 {} 对账处理异常: {}", o.getOrderNo(), ex.getMessage(), ex);
+                    }
+                }
+            } catch (Exception e) {
+                log.error("[WATCHDOG] 扫描在途退款订单全局异常: {}", e.getMessage(), e);
             }
-        } catch (Exception e) {
-            log.error("[WATCHDOG] 扫描在途退款订单全局异常: {}", e.getMessage(), e);
-        }
+        });
     }
 }

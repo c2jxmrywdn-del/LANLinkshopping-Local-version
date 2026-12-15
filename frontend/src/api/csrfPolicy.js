@@ -85,5 +85,8 @@ export function isCsrfProtectedMutation(config = {}) {
 
   // Axios normally provides relative endpoint paths; strip a query string defensively.
   const url = String(config.url || '').split('?')[0]
+  // 匿名公开遥测：无会话权威，后端 CsrfInterceptor 显式豁免；匿名拿不到令牌，若在前端
+  // 判为受保护会在 ensureCsrfToken 阶段被 401 拦截，事件永远发不出去。
+  if (url === '/merchant/traffic/events') return false
   return CSRF_PROTECTED_PATHS.some((pattern) => pattern.test(url))
 }

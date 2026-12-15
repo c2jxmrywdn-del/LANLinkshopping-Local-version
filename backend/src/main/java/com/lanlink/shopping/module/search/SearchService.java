@@ -98,6 +98,8 @@ public class SearchService {
         Map<Long, Double> rrf = new HashMap<>();
         for (String t : tokens) {
             List<Product> hits = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                    // 召回只需 prodId/排序字段；列投影排除 detail，避免每 token 回表读全文
+                    .select(Product.class, info -> !"detail".equals(info.getColumn()))
                     .eq(Product::getStatus, 1).eq(Product::getReviewStatus, 1).eq(Product::getDeleted, 0)
                     .like(Product::getTitle, t)
                     .orderByDesc(Product::getSales)
@@ -129,6 +131,8 @@ public class SearchService {
 
         // 物化商品实体（融合打分需池内 sales/stock/catId 信号，统一在排序前物化），再切页
         Map<Long, Product> byId = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                        // 列表列投影：融合排序只用 sales/stock/catId 等普通列，detail 全文不在列表契约内
+                        .select(Product.class, info -> !"detail".equals(info.getColumn()))
                         .in(Product::getProdId, rrf.keySet()))
                 .stream().collect(Collectors.toMap(Product::getProdId, p -> p, (a, b) -> a));
 
@@ -145,6 +149,8 @@ public class SearchService {
             Product p = byId.get(id);
             if (p != null && seen.add(id)) merged.add(p);
         }
+        // 双保险：SQL 投影已排除 detail，出站前再清一次，避免缓存/自定义 mapper 回填全文
+        merged.forEach(p -> p.setDetail(null));
 
         long total = merged.size();
         int from = (int) Math.min((current - 1) * size, Math.max(total, 0));

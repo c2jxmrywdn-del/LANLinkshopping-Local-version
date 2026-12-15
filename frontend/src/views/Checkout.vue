@@ -1,6 +1,13 @@
 <template>
   <div class="wrap">
     <a-card title="确认订单" class="left">
+      <!-- E3：关键初始化汇总错误态（地址/汇总/支付方式）。局部 catch 只做降级，
+           全站 500 时必须给用户可见反馈并禁止提交，避免“表单可点但数据全空”。 -->
+      <a-alert v-if="loadFailed" type="error" show-icon class="checkout-load-error"
+               :message="loadError || '结算信息加载失败'"
+               description="请检查网络后重试；加载完成前无法提交订单">
+        <template #action><a-button size="small" :loading="initLoading" @click="initCheckout">重试</a-button></template>
+      </a-alert>
       <!-- 收货地址选择：来自个人中心，默认地址自动带入 -->
       <div class="addr-section" v-if="addrList.length">
         <div class="addr-title">收货地址 <span class="addr-sub">来自个人中心</span></div>
@@ -90,7 +97,9 @@
         <a-form-item label="备注"><a-input v-model:value="form.remark" /></a-form-item>
         <!-- 发票需求（P1-5）：随单登记抬头/税号/内容，快照落订单表，规则前后端同契约 -->
         <InvoiceRequestForm v-model="invoiceRequest" class="invoice-form" />
-        <a-button type="primary" html-type="submit" size="large" block :loading="loading" :disabled="quoting">提交订单</a-button>
+        <div class="checkout-submit-bar">
+          <a-button type="primary" html-type="submit" size="large" block :loading="loading" :disabled="quoting || loadFailed">提交订单</a-button>
+        </div>
       </a-form>
     </a-card>
     <a-card title="订单商品" class="right">
@@ -277,6 +286,10 @@ const router = useRouter()
 const cart = useCartStore()
 const user = useUserStore()
 const loading = ref(false)
+// E3：关键初始化汇总态（全站 500 时页面必须有可见错误 + 禁止提交）
+const initLoading = ref(false)
+const loadFailed = ref(false)
+const loadError = ref('')
 const form = reactive({ receiver: '', phone: '', address: '', remark: '', payType: 'corporate' })
 // 发票需求（P1-5）：勾选「需要开发票」后填写，submit 时随 checkout 请求携带
 const invoiceRequest = ref(null)
@@ -618,56 +631,73 @@ const creditAccount = ref(null)
 const showCalcDrawer = ref(false)
 const termUnavailable = computed(() => creditStatus.value !== 'ACTIVE' || creditAvailable.value < (settleBase.value - couponBenefit.value - redeemAmount.value))
 
-onMounted(async () => {
-  // 优惠券试算（活动系统）：按当前勾选商品由服务端重算金额/行业后返回可用券
+async function initCheckout() {
+  initLoading.value = true
+  loadFailed.value = false
+  loadError.value = ''
+  const failures = []
   try {
-    const cs = await campaignApi.quoteCoupons(cart.checkedItems.map(i => i.cartId))
-    coupons.value = cs || []
-    // 默认选中可用且优惠最大的一张
-    const best = usableCoupons.value.reduce((a, b) => (Number(b.benefit) > Number(a?.benefit || 0) ? b : a), null)
-    if (best && Number(best.benefit) > 0) selectedCouponId.value = best.couponId
-  } catch (e) { coupons.value = [] }
-  // 优惠预览（可感知闭环）：促销/会员互斥取优只读预览，失败静默（保持原额兜底，不阻塞结算）
-  try {
-    promoPreview.value = await campaignApi.pricingPreview(cart.checkedItems.map(i => i.cartId)) || null
-  } catch (e) { promoPreview.value = null }
-  finally { promoLoaded.value = true }
-  try {
-    addrList.value = (await userApi.addressList()) || []
-  } catch (e) {
-    /* 拦截器已提示；未登录等场景保持手工填写 */
+    // 优惠券试算（活动系统）：按当前勾选商品由服务端重算金额/行业后返回可用券
+    try {
+      const cs = await campaignApi.quoteCoupons(cart.checkedItems.map(i => i.cartId))
+      coupons.value = cs || []
+      // 默认选中可用且优惠最大的一张
+      const best = usableCoupons.value.reduce((a, b) => (Number(b.benefit) > Number(a?.benefit || 0) ? b : a), null)
+      if (best && Number(best.benefit) > 0) selectedCouponId.value = best.couponId
+    } catch (e) { coupons.value = [] }
+    // 优惠预览（可感知闭环）：促销/会员互斥取优只读预览；失败计入汇总（金额汇总不可信）
+    try {
+      promoPreview.value = await campaignApi.pricingPreview(cart.checkedItems.map(i => i.cartId)) || null
+    } catch (e) { promoPreview.value = null; failures.push('金额汇总') }
+    finally { promoLoaded.value = true }
+    try {
+      addrList.value = (await userApi.addressList()) || []
+    } catch (e) {
+      /* 拦截器已提示；未登录等场景保持手工填写 */
+      failures.push('收货地址')
+    } finally {
+      addrLoaded.value = true
+    }
+    const def = addrList.value.find(a => a.isDefault === 1) || addrList.value[0]
+    if (def) applyAddr(def)
+    // 加载会员积分余额与规则（失败不阻塞结算流程；非关键项不计入汇总）
+    try {
+      const m = await membershipApi.my()
+      memberPoints.value = m?.card?.points || 0
+      if (m?.rule) rule.value = m.rule
+    } catch (e) { /* 未登录或接口异常时隐藏积分区块 */ }
+    finally { pointsLoaded.value = true }
+    // 加载钱包余额（企业钱包支付提示；余额展示失败不阻塞下单）
+    try {
+      const w = await walletApi.my()
+      walletBalance.value = Number(w?.balance || 0)
+    } catch (e) { walletBalance.value = 0 }
+    finally { walletLoaded.value = true }
+    // 钱包渠道能力探测：失败按"不可用"处理，同时计入支付方式汇总（无法确认渠道可用性）
+    try {
+      const cap = await paymentApi.walletCapability()
+      walletReady.value = !!cap?.walletReady
+    } catch (e) { walletReady.value = false; failures.push('支付方式') }
+    // 加载账期额度（账期支付方式实时校验）
+    try {
+      const c = await creditTermApi.overview()
+      creditStatus.value = c?.status || 'NOT_APPLIED'
+      creditAvailable.value = Number(c?.account?.availableLimit || 0)
+      creditAccount.value = c?.account || null
+    } catch (e) {
+      creditStatus.value = 'NOT_APPLIED'; creditAvailable.value = 0; creditAccount.value = null
+      failures.push('账期支付方式')
+    }
+    finally { creditLoaded.value = true }
   } finally {
-    addrLoaded.value = true
+    if (failures.length) {
+      loadFailed.value = true
+      loadError.value = '结算初始化失败：' + failures.join('、') + ' 未能加载'
+    }
+    initLoading.value = false
   }
-  const def = addrList.value.find(a => a.isDefault === 1) || addrList.value[0]
-  if (def) applyAddr(def)
-  // 加载会员积分余额与规则（失败不阻塞结算流程）
-  try {
-    const m = await membershipApi.my()
-    memberPoints.value = m?.card?.points || 0
-    if (m?.rule) rule.value = m.rule
-  } catch (e) { /* 未登录或接口异常时隐藏积分区块 */ }
-  finally { pointsLoaded.value = true }
-  // 加载钱包余额（企业钱包支付提示）
-  try {
-    const w = await walletApi.my()
-    walletBalance.value = Number(w?.balance || 0)
-  } catch (e) { walletBalance.value = 0 }
-  finally { walletLoaded.value = true }
-  // 钱包渠道能力探测：失败按"不可用"处理，只影响钱包渠道展示，不阻断收银台
-  try {
-    const cap = await paymentApi.walletCapability()
-    walletReady.value = !!cap?.walletReady
-  } catch (e) { walletReady.value = false }
-  // 加载账期额度（账期支付方式实时校验）
-  try {
-    const c = await creditTermApi.overview()
-    creditStatus.value = c?.status || 'NOT_APPLIED'
-    creditAvailable.value = Number(c?.account?.availableLimit || 0)
-    creditAccount.value = c?.account || null
-  } catch (e) { creditStatus.value = 'NOT_APPLIED'; creditAvailable.value = 0; creditAccount.value = null }
-  finally { creditLoaded.value = true }
-})
+}
+onMounted(initCheckout)
 
 function applyAddr(a) {
   selectedAddrId.value = a.id
@@ -682,6 +712,8 @@ function pickAddr(a) {
 }
 
 async function submit() {
+  // E3：关键初始化未完成时禁止下单（按钮已 disabled，这里兜底回车/程序化提交）
+  if (loadFailed.value) { message.warning('结算信息未加载完成，请先重试'); return }
   if (!cart.checkedItems.length) { message.warning('没有勾选的商品'); return }
   // L3 形式校验：规则与后端 CheckoutDTO 注解同契约（validationRules.js），金额/价格由后端权威重算
   const check = validateCheckoutForm(form)
@@ -816,6 +848,7 @@ async function submit() {
 
 <style scoped>
 .wrap { display: flex; gap: 24px; align-items: flex-start; }
+.checkout-load-error { margin-bottom: 16px; }
 .left { flex: 1; border-radius: var(--ll-radius-xl, 18px); } .right { width: 360px; border-radius: var(--ll-radius-xl, 18px); }
 .row { display: flex; justify-content: space-between; padding: 6px 0; }
 .total b { color: var(--ll-price, #e4393c); font-size: 20px; letter-spacing: -.02em; }
@@ -976,5 +1009,11 @@ async function submit() {
 @media (max-width: 900px) {
   .wrap { flex-direction: column; }
   .right { width: 100%; }
+}
+
+/* Phase B 切片 3：移动端提交订单 sticky 栏（safe-area 由 styles/mobile.css 统一处理） */
+.checkout-submit-bar .ant-btn { min-height: 46px; }
+@media (max-width: 767px) {
+  .checkout-submit-bar { position: sticky; bottom: 0; z-index: 30; background: var(--ll-card, #fff); padding-top: 10px; }
 }
 </style>

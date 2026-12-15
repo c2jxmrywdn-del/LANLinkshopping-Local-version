@@ -242,3 +242,37 @@ html[data-viewport='mobile'] .capability-tag { font-size: 11px; }
 html[data-viewport='mobile'] .free-shipping-badge,
 html[data-viewport='mobile'] .intl-quote-text { font-size: 11px; }
 html[data-viewport='mobile'] .recommend-pref-row .ant-radio-button-wrapper { min-height: 36px; }
+
+
+/* ===== Phase B 切片 3：safe-area 与 iOS 聚焦缩放 ===== */
+html[data-viewport='mobile'] body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* sticky 合计/支付栏：底部支付/提交按钮必须让开 iPhone Home Indicator */
+html[data-viewport='mobile'] .cart-summary,
+html[data-viewport='mobile'] .checkout-submit-bar,
+html[data-viewport='mobile'] .ll-safe-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  background: var(--ll-card, #fff);
+  padding-bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+}
+html[data-viewport='mobile'] .ant-modal .ant-modal-footer {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+/* 结算页地址卡单列 */
+html[data-viewport='mobile'] .addr-grid {
+  grid-template-columns: 1fr !important;
+}
+/* iOS 聚焦缩放：移动端输入控件字号必须 >=16px（覆盖上面 13px 的全局收紧） */
+html[data-viewport='mobile'] input:not([type='checkbox']):not([type='radio']),
+html[data-viewport='mobile'] textarea,
+html[data-viewport='mobile'] select,
+html[data-viewport='mobile'] .ant-input,
+html[data-viewport='mobile'] .ant-input-affix-wrapper input,
+html[data-viewport='mobile'] .ant-input-number-input,
+html[data-viewport='mobile'] .ant-select-selection-item,
+html[data-viewport='mobile'] .ant-select-selection-search-input {
+  font-size: 16px !important;
+}

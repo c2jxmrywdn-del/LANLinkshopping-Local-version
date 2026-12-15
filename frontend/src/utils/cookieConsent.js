@@ -24,7 +24,13 @@ function safeStorageSet(key, value) {
 export function readCookie(name) {
   if (typeof document === 'undefined') return ''
   const item = document.cookie.split('; ').find(row => row.startsWith(name + '='))
-  return item ? decodeURIComponent(item.split('=').slice(1).join('=')) : ''
+  if (!item) return ''
+  try {
+    return decodeURIComponent(item.split('=').slice(1).join('='))
+  } catch (e) {
+    // 畸形百分号编码（第三方/手写 Cookie 损坏）按无值处理，绝不阻断启动
+    return ''
+  }
 }
 
 export function readCookieConsent() {

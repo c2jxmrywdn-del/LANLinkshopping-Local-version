@@ -719,6 +719,11 @@ export const UI_ZH_EN_EXTRA = {
   '平台运营 (13800000000)': 'Platform Ops (13800000000)',
   '采购方 (13900000001)': 'Buyer (13900000001)',
   '商户 (13700000002)': 'Merchant (13700000002)',
+  // Phase B 冒烟补齐：登录页演示账号区与服务端业务账号按钮（含社交登录「沙箱」角标）
+  '平台业务账号（服务方，密码均为 123456）：': 'Platform business accounts (service side, password 123456):',
+  '平台专家 (13900000003)': 'Platform Expert (13900000003)',
+  '业务专员 (13900000005)': 'Business Specialist (13900000005)',
+  '沙箱': 'Sandbox',
 
   // ===== 关于我们 =====
   'LANLinkShopping · 关于我们': 'LANLinkShopping · About Us',
@@ -2214,6 +2219,7 @@ export const UI_ZH_EN_EXTRA = {
   "可重新提交新的账期申请": "You can submit a new credit application.",
   "流水 ID": "Transaction ID",
   "加载失败，请稍后重试": "Load failed; please try again later",
+  "订单加载失败，请稍后重试": "Failed to load orders; please try again later",
   "未找到积分流水": "Points transaction not found",
   "未找到该流水": "Transaction not found",
   "流水详情": "Transaction details",

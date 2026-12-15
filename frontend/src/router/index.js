@@ -3,6 +3,11 @@ import MainLayout from '../layouts/MainLayout.vue'
 import { useUserStore } from '../store/user'
 import { trackEvent } from '../utils/analytics'
 import { applyRouteSeo } from '../utils/seo'
+import { applyUiTiers } from './uiTiers'
+import { applyRouteCapabilities } from './capabilityMap'
+import { capabilityRedirect } from './capabilityGuard'
+import { useCapabilityStore } from '../store/capability'
+import { message } from 'ant-design-vue'
 /**
  * 登录态以 Pinia store 为准（localStorage 只是缓存快照，可被本地篡改、也可能已过期）
  * store 尚未水合时（例如硬刷新后首次导航）回落到快照，仅用于避免首屏闪回登录页；
@@ -23,8 +28,12 @@ async function hydrateSession(){
   try{
     const store=useUserStore()
     if(!store.user&&!localStorage.getItem('ll_user'))return
-    await store.fetchMe()
-  }catch(e){/* 网络失败不阻断导航 */}
+    const ok=await store.fetchMe()
+    // 瞬时网络失败不要把"本会话不校准"钉死：复位后下一次导航会重试一次
+    if(!ok)sessionHydrated=false
+  }catch(e){
+    sessionHydrated=false // fetchMe 兜底异常同样复位，避免一次抖动导致整会话不校准
+  }
 }
 function hasPerms(user,perms){if(!perms||!perms.length)return true;const owned=(user&&user.identity&&user.identity.permissions)||[];if(owned.includes('admin:all'))return true;return perms.every(p=>owned.includes(p))}
 const routes=[{path:'/',component:MainLayout,children:[
@@ -128,13 +137,53 @@ function scrollBehavior(to,from,savedPosition){
   }
   return {left:0,top:0}
 }
+// Phase B antd 双档：为内容路由补 meta.ui='heavy'（名单见 uiTiers.js；宁可多装不可漏装）
+applyUiTiers(routes)
+applyRouteCapabilities(routes)
 const router=createRouter({history:createWebHistory(),routes,scrollBehavior})
+// 发版替换 chunk 后，旧页面的动态 import 会 404（"Failed to fetch dynamically imported module"）：
+// 自动 reload 一次拿新入口；sessionStorage 打标防止坏版本导致无限刷新
+const CHUNK_RELOAD_KEY='ll_chunk_reload_once'
+router.onError((error)=>{
+  const text=String((error&&error.message)||error||'')
+  if(!/dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError/i.test(text))return
+  try{
+    if(sessionStorage.getItem(CHUNK_RELOAD_KEY))return
+    sessionStorage.setItem(CHUNK_RELOAD_KEY,String(Date.now()))
+  }catch(e){return /* 存储不可用时不自动刷新，避免循环 */ }
+  window.location.reload()
+})
 router.beforeEach(async to=>{
+  // 重型 antd 组件必须先于路由组件渲染完成注册；壳层已在 main.js mount 前安装。
+  // 注册失败只记录并继续导航（组件缺失会表现为局部空块，但绝不整页白屏）。
+  if(to.matched.some(r=>r.meta&&r.meta.ui==='heavy')){
+    try{
+      const { ensureAntdHeavy }=await import('../plugins/antdHeavy')
+      await ensureAntdHeavy()
+    }catch(e){
+      console.error('[antd-heavy] 组件注册失败:',e)
+      // 重型组件缺失会让页面接近空白：给出可见提示并退回首页，避免用户面对“半白屏”
+      try{ message.error('页面模块加载失败，请刷新或稍后重试') }catch{}
+      return { name: 'home' }
+    }
+  }
   await hydrateSession()
   const user=readUser()
-  if(to.meta.admin){if(!user||user.roleCode!=='admin')return{name:'home'};return true}
-  if(to.meta.auth&&!user)return{name:'login',query:{redirect:to.fullPath}}
-  if(to.meta.perms&&user&&!hasPerms(user,to.meta.perms))return{name:'home'}
+  if(to.meta.admin){
+    if(!user||user.roleCode!=='admin')return{name:'home'}
+  }else if(to.meta.auth&&!user){
+    return{name:'login',query:{redirect:to.fullPath}}
+  }else if(to.meta.perms&&user&&!hasPerms(user,to.meta.perms)){
+    return{name:'home'}
+  }
+  // 前端能力开关（fail-open）：未加载触发静默 load 不阻塞；已加载且禁用 → home。
+  // 仅做入口收敛，后端 RBAC/模块校验仍是最终裁决。
+  if(to.meta.capability){
+    try{
+      const redirect=capabilityRedirect(to,useCapabilityStore())
+      if(redirect)return redirect
+    }catch(e){/* pinia 未激活等极端场景 fail-open */}
+  }
   return true
 })
 // 路由切换后刷新站内消息未读数角标：useUserStore() 必须在回调内部调用（回调执行时 pinia 已激活），

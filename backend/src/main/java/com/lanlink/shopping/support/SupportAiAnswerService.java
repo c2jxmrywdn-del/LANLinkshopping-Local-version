@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -43,6 +44,8 @@ public class SupportAiAnswerService {
     private static final int TIMEOUT_SECONDS = 25;
     /** 连续失败后的熔断时长：期间直接走知识库模板，避免每条消息都阻塞等待模型。 */
     private static final long BREAKER_MS = 3 * 60 * 1000L;
+    /** 本地通道：mimosa=本地 AI 网关、ollama=本地 Ollama；普通问题只允许这两类。 */
+    private static final Set<String> LOCAL_CHANNELS = Set.of("mimosa", "ollama");
 
     private final OutboundModelConfigService configService;
     /** 思考模式：模型先在网关内部推理，最终回答不显示思考过程/来源（SUPPORT_AI_THINKING=false 可关）。 */
@@ -64,7 +67,14 @@ public class SupportAiAnswerService {
     }
 
     public boolean available() {
-        return System.currentTimeMillis() >= disabledUntil && !channels().isEmpty();
+        return available(true);
+    }
+
+    /**
+     * @param allowExternal 是否允许调用外部计费渠道；普通问题必须传 false（本地优先/仅本地）
+     */
+    public boolean available(boolean allowExternal) {
+        return System.currentTimeMillis() >= disabledUntil && !channels(allowExternal).isEmpty();
     }
 
     /**
@@ -73,6 +83,13 @@ public class SupportAiAnswerService {
      * 既保证事实正确又摆脱模板腔。失败/超时返回空，由调用方回退到知识库精确串。
      */
     public Optional<String> answer(String question, String grounding) {
+        return answer(question, grounding, true);
+    }
+
+    /**
+     * @param allowExternal 复杂问题分流通过时允许外部渠道；普通问题应传 false（仅本地）
+     */
+    public Optional<String> answer(String question, String grounding, boolean allowExternal) {
         if (!StringUtils.hasText(question)) return Optional.empty();
         boolean english = !containsCjk(question);
         String system = english
@@ -94,7 +111,7 @@ public class SupportAiAnswerService {
                     + "\n\nIMPORTANT: Reply ONLY in English. Do not use any Chinese characters."
                 : "【参考答案】" + (StringUtils.hasText(grounding) ? grounding.trim() : "（无，请礼貌说明可咨询的具体范围）")
                     + "\n【用户问题】" + question.trim();
-        return generate(system, userContent);
+        return generate(system, userContent, allowExternal);
     }
 
     /**
@@ -103,6 +120,13 @@ public class SupportAiAnswerService {
      * 失败/超时/熔断返回空，由调用方回退到知识库兜底串。
      */
     public Optional<String> answerRag(String question, String context) {
+        return answerRag(question, context, true);
+    }
+
+    /**
+     * @param allowExternal 复杂问题分流通过时允许外部渠道；普通问题应传 false（仅本地）
+     */
+    public Optional<String> answerRag(String question, String context, boolean allowExternal) {
         if (!StringUtils.hasText(question) || !StringUtils.hasText(context)) return Optional.empty();
         boolean english = !containsCjk(question);
         String system = english
@@ -126,13 +150,13 @@ public class SupportAiAnswerService {
                 ? "【Platform Data】\n" + context.trim() + "\n【Question】" + question.trim()
                     + "\n\nIMPORTANT: Reply ONLY in English. Do not use any Chinese characters."
                 : "【平台资料】\n" + context.trim() + "\n【用户问题】" + question.trim();
-        return generate(system, userContent);
+        return generate(system, userContent, allowExternal);
     }
 
     /** 遍历可用渠道调用本地网关生成；use_kb=false（事实由平台侧检索提供）。全失败触发短时熔断。 */
-    private Optional<String> generate(String systemPrompt, String userContent) {
+    private Optional<String> generate(String systemPrompt, String userContent, boolean allowExternal) {
         if (System.currentTimeMillis() < disabledUntil) return Optional.empty();
-        for (OutboundModelConfigService.ChannelConfig ch : channels()) {
+        for (OutboundModelConfigService.ChannelConfig ch : channels(allowExternal)) {
             try {
                 String url = OutboundModelConfigService.chatCompletionsEndpoint(ch.baseUrl());
                 String model = StringUtils.hasText(ch.modelName())
@@ -191,7 +215,15 @@ public class SupportAiAnswerService {
      * 网关不可达或熔断时平滑降级为知识库文本流式直出，确保零中断。
      */
     public void answerStream(String question, String grounding, SseEmitter emitter, Consumer<String> onFinish) {
-        if (System.currentTimeMillis() < disabledUntil || channels().isEmpty() || !StringUtils.hasText(question)) {
+        answerStream(question, grounding, emitter, onFinish, true);
+    }
+
+    /**
+     * @param allowExternal 复杂问题分流通过时允许外部渠道；普通问题应传 false（仅本地）
+     */
+    public void answerStream(String question, String grounding, SseEmitter emitter, Consumer<String> onFinish,
+                             boolean allowExternal) {
+        if (System.currentTimeMillis() < disabledUntil || channels(allowExternal).isEmpty() || !StringUtils.hasText(question)) {
             sendSimulatedStream(emitter, StringUtils.hasText(grounding) ? grounding : "您好！当前客服仅能解答平台知识库相关问题", "KB");
             if (onFinish != null) onFinish.accept(grounding);
             return;
@@ -201,7 +233,7 @@ public class SupportAiAnswerService {
         String systemPrompt = buildSystemPrompt(english);
         String userContent = buildUserContent(question, grounding, english);
 
-        OutboundModelConfigService.ChannelConfig ch = channels().get(0);
+        OutboundModelConfigService.ChannelConfig ch = channels(allowExternal).get(0);
         try {
             String url = OutboundModelConfigService.chatCompletionsEndpoint(ch.baseUrl());
             String model = StringUtils.hasText(ch.modelName())
@@ -570,12 +602,33 @@ public class SupportAiAnswerService {
 
     /** 本地网关（mimosa）优先，其次任一启用渠道。 */
     private List<OutboundModelConfigService.ChannelConfig> channels() {
+        return channels(true);
+    }
+
+    /**
+     * 渠道列表：普通问题（allowExternal=false）只保留本地通道，避免降级时误触外部计费模型；
+     * 复杂问题（三层漏斗放行）才允许 mimosa + 外部渠道，并保持 mimosa 优先。
+     */
+    private List<OutboundModelConfigService.ChannelConfig> channels(boolean allowExternal) {
         List<OutboundModelConfigService.ChannelConfig> list =
                 new ArrayList<>(configService.activeChannels());
+        if (!allowExternal) {
+            list.removeIf(ch -> !isLocalChannel(ch));
+        }
         list.sort((a, b) -> Integer.compare(
                 "mimosa".equalsIgnoreCase(a.channel()) ? 0 : 1,
                 "mimosa".equalsIgnoreCase(b.channel()) ? 0 : 1));
         return list;
+    }
+
+    private static boolean isLocalChannel(OutboundModelConfigService.ChannelConfig ch) {
+        String name = ch.channel() == null ? "" : ch.channel().trim().toLowerCase();
+        if (LOCAL_CHANNELS.contains(name)) return true;
+        String base = ch.baseUrl() == null ? "" : ch.baseUrl().toLowerCase();
+        return base.contains("localhost") || base.contains("127.0.0.1")
+                || base.contains("host.docker.internal")
+                || base.contains("lanlink-ai-gateway") || base.contains("ai-gateway")
+                || base.contains("ollama") || base.contains("llama-cpp");
     }
 
     /**
@@ -611,8 +664,10 @@ public class SupportAiAnswerService {
                 // 英文 Source: ...
                 .replaceAll("(?mi)^\\s*source\\s*:.*$", "")
                 .replaceAll("\\s*source\\s*:\\s*\"?[^\\n\"]*\"?\\s*$", "")
-                // 元话术（"根据知识库…"等），避免客服回答暴露检索过程
-                .replaceAll("(?:根据|依据|参考)?(?:平台)?(?:知识库|平台资料|参考资料|参考答案)(?:显示|表明|记载|指出)?[，,：:]?", "")
+                // 元话术（"根据知识库…"等），避免客服回答暴露检索过程；
+                // 只在句首/带“根据/依据/参考”前缀时移除，避免误伤“已按平台资料完成对比”这类自然表达。
+                .replaceAll("(?:根据|依据|参考)(?:平台)?(?:知识库|平台资料|参考资料|参考答案)(?:显示|表明|记载|指出)?[，,：:]?", "")
+                .replaceAll("(?m)^\\s*(?:平台)?(?:知识库|平台资料|参考资料|参考答案)(?:显示|表明|记载|指出)?\\s*[，,：:]\\s*", "")
                 // 去掉尾部残留的引用标题（如 "、《平台政策 · 商户入驻与开店》"）
                 .replaceAll("(?s)\\s*[、,，;；]?\\s*《[^》]{1,80}》\\s*[；;]?\\s*$", "")
                 .replaceAll("[ \\t]{2,}", " ")

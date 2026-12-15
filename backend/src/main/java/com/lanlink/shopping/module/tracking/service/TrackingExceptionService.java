@@ -12,6 +12,8 @@ import com.lanlink.shopping.module.tracking.domain.TrackingSyncTask;
 import com.lanlink.shopping.module.tracking.mapper.TrackingEventMapper;
 import com.lanlink.shopping.module.tracking.mapper.TrackingSyncTaskMapper;
 import com.lanlink.shopping.service.LogisticsStateMachine;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +61,14 @@ public class TrackingExceptionService {
     private final JdbcTemplate jdbc;
     private final TrackingProperties properties;
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     public TrackingExceptionService(LogisticsWaybillMapper waybillMapper,
                                     LogisticsAlertMapper alertMapper,
                                     TrackingEventMapper eventMapper,
@@ -88,11 +98,14 @@ public class TrackingExceptionService {
     @Scheduled(cron = "${logistics.tracking.exception-cron:0 */30 * * * ?}")
     public void scheduledExceptionSweep() {
         if (!properties.isEnabled()) return;
-        ExceptionSweepReport report = sweepExceptions(LocalDateTime.now());
-        if (report.getAlertsTriggered() > 0) {
-            log.info("[tracking] 异常巡检完成：扫描 {} 单，新增告警 {} 起，幂等忽略 {} 起",
-                    report.getScannedWaybills(), report.getAlertsTriggered(), report.getAlertsSkipped());
-        }
+        // 告警是「先 count 再 insert」的检查后写入，无唯一键；多实例并发会重复告警
+        ScheduledJobLocks.run(jobLock, "lanlink:job:tracking-exception-sweep", () -> {
+            ExceptionSweepReport report = sweepExceptions(LocalDateTime.now());
+            if (report.getAlertsTriggered() > 0) {
+                log.info("[tracking] 异常巡检完成：扫描 {} 单，新增告警 {} 起，幂等忽略 {} 起",
+                        report.getScannedWaybills(), report.getAlertsTriggered(), report.getAlertsSkipped());
+            }
+        });
     }
 
     /** 48h 无更新规则：全部非终态运单（watchdog 只覆盖 in_transit，此处补齐其余在途态） */

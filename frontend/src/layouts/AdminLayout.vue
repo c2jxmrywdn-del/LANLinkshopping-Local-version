@@ -69,7 +69,7 @@
           <template #icon><SafetyCertificateOutlined /></template>
           <span>账期审核</span>
         </a-menu-item>
-        <a-menu-item key="admin-settlement">
+        <a-menu-item v-if="caps.moduleEnabled('settlement')" key="admin-settlement">
           <template #icon><AccountBookOutlined /></template>
           <span>商户结算</span>
         </a-menu-item>
@@ -238,12 +238,14 @@ import {
   MenuOutlined
 } from '@ant-design/icons-vue'
 import { useUserStore } from '../store/user'
+import { useCapabilityStore } from '../store/capability'
 import UserAvatar from '../components/ui/UserAvatar.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 
 const router = useRouter()
 const route = useRoute()
 const user = useUserStore()
+const caps = useCapabilityStore()
 const selectedKeys = ref(['admin-dash'])
 const openKeys = ref([])
 const mobileNavOpen = ref(false)
@@ -680,7 +682,7 @@ async function logout() { await user.logout(); router.push('/login') }
 .admin-mobile-backdrop { display: none; }
 
 /* 手机竖屏：侧栏改为抽屉式，顶栏只保留必要操作 */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .admin-sider {
     position: fixed;
     top: 0;

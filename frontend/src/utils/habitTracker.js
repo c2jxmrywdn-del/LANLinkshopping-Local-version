@@ -27,7 +27,16 @@ function emptyProfile() {
 function readProfile() {
   if (typeof document === 'undefined') return null
   const row = document.cookie.split('; ').find(r => r.startsWith(COOKIE_KEY + '='))
-  const p = safeParse(row ? decodeURIComponent(row.split('=').slice(1).join('=')) : null)
+  let raw = null
+  if (row) {
+    try {
+      raw = decodeURIComponent(row.split('=').slice(1).join('='))
+    } catch (e) {
+      // 畸形百分号编码：视为没有画像，不能因为一条坏 Cookie 阻断页面启动
+      raw = null
+    }
+  }
+  const p = safeParse(raw)
   if (!p || p.v !== 1) return null
   return { ...emptyProfile(), ...p }
 }

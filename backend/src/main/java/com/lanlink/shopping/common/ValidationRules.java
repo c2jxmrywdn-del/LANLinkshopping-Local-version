@@ -29,6 +29,8 @@ public final class ValidationRules {
     public static final int ADDRESS_MAX = 255;
     public static final int REMARK_MAX = 255;
     public static final int REFUND_REASON_MAX = 255;
+    /** 公开商品搜索关键词长度上限：超长串会进入分词/嵌入推理，按 400 拒绝而不是截断 */
+    public static final int SEARCH_KEYWORD_MAX = 80;
 
     // ===== 退款凭证证据（与 RefundEvidenceValidator / frontend/src/utils/validationRules.js 同口径） =====
     /** 单次申请证据数量上限（≥1 必填由 validator 与 DTO 注解双层拦截） */

@@ -119,6 +119,9 @@ public class ProductService {
      * 待审核商品不再出现在商城与价格监控列表（deleted 由 @TableLogic 自动追加）。 */
     public IPage<Product> page(long current, long size, String keyword, Long catId, Long indId, String sort) {
         LambdaQueryWrapper<Product> qw = Wrappers.<Product>lambdaQuery()
+                // 列表列投影：排除 detail 大字段（列表/搜索只展示摘要，详情接口单查仍返回全文），
+                // 降低列表响应体积与数据库回表读取量；字段集合其余部分保持不变。
+                .select(Product.class, info -> !"detail".equals(info.getColumn()))
                 .eq(Product::getStatus, 1)
                 .eq(Product::getReviewStatus, 1)
                 .like(StringUtils.hasText(keyword), Product::getTitle, keyword)
@@ -189,13 +192,25 @@ public class ProductService {
             try {
                 IPage<Product> page = searchService.search(keyword, current, size, userId, analyticsCookie);
                 // 语义搜索分支不走 page()，需在此单独回填特邀标识，否则搜索结果卡片缺标识
-                if (page != null) attachPlatformInvited(page.getRecords());
+                if (page != null) {
+                    attachPlatformInvited(page.getRecords());
+                    // 语义检索链的 SQL 未必复用列表投影，出站前统一清空 detail 大字段（列表契约不含全文）
+                    stripDetail(page.getRecords());
+                }
                 return page;
             } catch (Exception e) {
                 // 语义搜索任何异常回退原 LIKE（可回滚承诺）
             }
         }
         return page(current, size, keyword, catId, indId, sort);
+    }
+
+    /** 列表出站前的字段瘦身：detail 全文只允许详情接口返回（page 走 SQL 投影，语义搜索走内存置空）。 */
+    private static void stripDetail(java.util.List<Product> products) {
+        if (products == null) return;
+        for (Product p : products) {
+            if (p != null) p.setDetail(null);
+        }
     }
 
     public Product detail(Long id) {
@@ -431,15 +446,19 @@ public class ProductService {
         }
     }
 
-    /** 管理后台: 商品审核统计看板 */
+    /** 管理后台: 商品审核统计看板（COUNT 聚合，不再全表加载后内存计数） */
     public Map<String, Object> adminStats() {
-        List<Product> all = productMapper.selectList(null);
-        long total = all.size();
-        long pending = all.stream().filter(p -> p.getReviewStatus() != null && p.getReviewStatus() == 0).count();
-        long approved = all.stream().filter(p -> p.getReviewStatus() != null && p.getReviewStatus() == 1).count();
-        long rejected = all.stream().filter(p -> p.getReviewStatus() != null && p.getReviewStatus() == 2).count();
-        long onSale = all.stream().filter(p -> p.getStatus() != null && p.getStatus() == 1).count();
-        long offShelf = all.stream().filter(p -> p.getStatus() != null && p.getStatus() == 0).count();
+        long total = productMapper.selectCount(null);
+        long pending = productMapper.selectCount(
+                Wrappers.<Product>lambdaQuery().eq(Product::getReviewStatus, 0));
+        long approved = productMapper.selectCount(
+                Wrappers.<Product>lambdaQuery().eq(Product::getReviewStatus, 1));
+        long rejected = productMapper.selectCount(
+                Wrappers.<Product>lambdaQuery().eq(Product::getReviewStatus, 2));
+        long onSale = productMapper.selectCount(
+                Wrappers.<Product>lambdaQuery().eq(Product::getStatus, 1));
+        long offShelf = productMapper.selectCount(
+                Wrappers.<Product>lambdaQuery().eq(Product::getStatus, 0));
         double passRate = total > 0 ? (double) approved / total * 100.0 : 0.0;
 
         Map<String, Object> out = new LinkedHashMap<>();

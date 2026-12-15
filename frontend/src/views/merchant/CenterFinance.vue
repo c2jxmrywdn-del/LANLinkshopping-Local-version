@@ -357,7 +357,7 @@ import {
 } from 'lucide-vue-next'
 import { merchantCenterApi, settlementApi, merchantFinanceApi } from '../../api'
 import { locale } from '../../i18n'
-import { UI_ZH_EN_EXTRA } from '../../i18n/zh-en-extra'
+import { uiExtraText } from '../../i18n'
 import NumberTicker from '../../components/ui/NumberTicker.vue'
 import MerchantCorporateBankCard from '../../components/payment/MerchantCorporateBankCard.vue'
 import { PAY_CHANNEL, fmtMoney } from '../../utils/merchantStatus'
@@ -365,7 +365,7 @@ import { PAY_CHANNEL, fmtMoney } from '../../utils/merchantStatus'
 const aEmpty = Empty
 const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'))
 // 模板 CJK=0：所有 UI 串经 txt() 查补充词典（缺失回退原文），与 DOM 整句翻译共用同一份词表
-const txt = (zh) => (isEn.value ? (UI_ZH_EN_EXTRA[zh] || zh) : zh)
+const txt = (zh) => (isEn.value ? uiExtraText(zh) : zh)
 
 // 文案表：模板零中文（CJK=0），所有 UI 串经 txt() 查补充词典（缺失回退中文原文）
 const L = {

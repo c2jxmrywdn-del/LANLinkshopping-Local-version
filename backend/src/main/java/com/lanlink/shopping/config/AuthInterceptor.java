@@ -11,6 +11,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+import java.net.Inet6Address;
+import java.net.InetAddress;
+
 /**
  * 登录 + RBAC 拦截器（同时承担用户身份识别与越权审计）。
  * 规则:
@@ -37,17 +40,26 @@ public class AuthInterceptor implements HandlerInterceptor {
 
         // Support requests are authenticated by the server-side proxy before any identity/database lookup.
         if (uri.equals("/support/ask")) return true;
+        // 流式客服与 /support/ask 同一代理密钥/限流通道；漏放行会让匿名访客的 SSE 永远 401，
+        // 前端只能回退到非流式 ask（功能静默降级）。
+        if (uri.equals("/support/ask-stream")) return true;
         // 客服媒体（预签名/确认/状态/中转）：匿名访客可用，鉴权由 SupportRequestGuard 的代理密钥 +
         // 限流 + visitorToken 归属校验完成，不能落到登录拦截（否则访客上传直接被 401）。
         if (uri.startsWith("/support/media")) return true;
         // 客服语音播报：匿名访客可用，鉴权由 SupportRequestGuard 的代理密钥/平台 Key + 限流完成，
         // 不能落到登录拦截（否则未登录用户的播报请求直接 401）。
         if (uri.startsWith("/support/tts")) return true;
+        // 匿名流量埋点（公开页 VISIT/商品浏览/前端错误）：无会话权威、字段经服务端白名单裁剪，
+        // 只靠限流（60/min/客户端）防刷；与 /ab、/ad/track 同类。此前被登录拦截导致访客数据静默丢失。
+        if (uri.equals("/merchant/traffic/events")) return true;
+        // 商品图历史相对路径 /uploads/products/**（StorageUrls 出站原样）：商品页匿名可见，
+        // 图片必须匿名可读。仅 GET 且仅 products 目录；证照/聊天等目录仍走登录拦截。
+        if ("GET".equalsIgnoreCase(request.getMethod()) && uri.startsWith("/uploads/products/")) return true;
         // AI 内部工具网关请求：由 AiToolGuard 在控制器前置独立完成服务间凭证/API Key 鉴权与限流
         if (uri.startsWith("/internal/ai/tools")) return true;
 
         // 健康探针不创建会话，也不查询用户/订单数据；只允许公开的状态端点。
-        if (isPublicHealthCheck(uri)) {
+        if (isPublicHealthCheck(uri, request)) {
             return true;
         }
 
@@ -75,12 +87,39 @@ public class AuthInterceptor implements HandlerInterceptor {
         return true;
     }
 
-    private boolean isPublicHealthCheck(String uri) {
+    private boolean isPublicHealthCheck(String uri, HttpServletRequest request) {
+        if (uri.equals("/actuator/prometheus")) {
+            // Prometheus 指标只允许本机/容器内网直连抓取（docker-compose 的 172.x 网段）。
+            // 公网部署（Vercel→Railway）不经过边缘 nginx 的 403，若无条件放行会暴露全部指标：
+            //  - 只信 TCP 对端地址，不采信可伪造的 X-Forwarded-For 作为来源；
+            //  - 但一旦请求带代理转发头，说明来自反向代理/PaaS 边缘（公网形态），直接拒绝；
+            //    容器内 Prometheus 直连抓取不带这些头。
+            if (request.getHeader("X-Forwarded-For") != null
+                    || request.getHeader("Forwarded") != null) {
+                return false;
+            }
+            return isPrivateOrLoopback(request.getRemoteAddr());
+        }
         return uri.equals("/actuator/health")
                 || uri.equals("/actuator/health/liveness")
-                || uri.equals("/actuator/health/readiness")
-                // Prometheus 容器内直连抓取；边缘 nginx 对该路径返回 403，不对外暴露
-                || uri.equals("/actuator/prometheus");
+                || uri.equals("/actuator/health/readiness");
+    }
+
+    /** 本机/内网来源判定（Prometheus 抓取白名单）；非法/空地址一律拒绝。 */
+    private static boolean isPrivateOrLoopback(String remoteAddr) {
+        if (remoteAddr == null || remoteAddr.isBlank()) return false;
+        try {
+            InetAddress address = InetAddress.getByName(remoteAddr);
+            if (address.isLoopbackAddress() || address.isSiteLocalAddress() || address.isLinkLocalAddress()
+                    || address.isAnyLocalAddress()) {
+                return true;
+            }
+            // IPv6 唯一本地地址 fc00::/7（isSiteLocalAddress 只覆盖 fe80 链路本地与 IPv4 私网）
+            return address instanceof Inet6Address
+                    && (address.getAddress()[0] & 0xFE) == 0xFC;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private boolean isWhiteList(String uri) {
@@ -88,6 +127,8 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || uri.startsWith("/auth/register")
                 || uri.startsWith("/auth/register-code")
                 || uri.startsWith("/auth/password-reset")
+                // 平台能力目录：公开只读（API 版本/模块开关/行业目录），给前端与集成方做能力发现
+                || uri.equals("/platform/capabilities")
                 // 商品推荐位公开浏览（个性化仅在 analytics 授权下生效，服务端自动降级）
                 || uri.startsWith("/recommendations/")
                 // A/B 实验：分流/曝光/转化公开上报（匿名用 sessionId 分桶，管理端 CRUD 在 /admin/**）

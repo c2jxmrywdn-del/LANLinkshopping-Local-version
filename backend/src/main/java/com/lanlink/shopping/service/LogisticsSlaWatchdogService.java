@@ -8,6 +8,8 @@ import com.lanlink.shopping.entity.LogisticsWaybill;
 import com.lanlink.shopping.mapper.LogisticsAlertMapper;
 import com.lanlink.shopping.mapper.LogisticsProviderMapper;
 import com.lanlink.shopping.mapper.LogisticsWaybillMapper;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +42,14 @@ public class LogisticsSlaWatchdogService {
     private final LogisticsWaybillMapper waybillMapper;
     private final LogisticsAlertMapper alertMapper;
     private final LogisticsProviderMapper providerMapper;
+
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
 
     public LogisticsSlaWatchdogService(LogisticsWaybillMapper waybillMapper,
                                       LogisticsAlertMapper alertMapper,
@@ -87,10 +97,13 @@ public class LogisticsSlaWatchdogService {
      */
     @Scheduled(cron = "${logistics.watchdog.cron:0 */30 * * * ?}")
     public void scheduledWatchdogJob() {
-        log.info("[sla-watchdog] 开始执行在途停滞 SLA 智能看门狗定时巡检...");
-        InspectionReport report = runInspection();
-        log.info("[sla-watchdog] 巡检完成: 扫描 {} 单, 新增告警 {} 起, 幂等忽略 {} 起",
-                report.getScannedWaybills(), report.getNewAlertsTriggered(), report.getExistingAlertsSkipped());
+        // 告警「检查→插入」无唯一键，多实例并发会重复告警：跨实例互斥
+        ScheduledJobLocks.run(jobLock, "lanlink:job:logistics-sla-watchdog", () -> {
+            log.info("[sla-watchdog] 开始执行在途停滞 SLA 智能看门狗定时巡检...");
+            InspectionReport report = runInspection();
+            log.info("[sla-watchdog] 巡检完成: 扫描 {} 单, 新增告警 {} 起, 幂等忽略 {} 起",
+                    report.getScannedWaybills(), report.getNewAlertsTriggered(), report.getExistingAlertsSkipped());
+        });
     }
 
     /**

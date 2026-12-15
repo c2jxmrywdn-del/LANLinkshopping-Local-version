@@ -88,9 +88,15 @@ public class PersonalizeService {
 
             long window = size * WINDOW_MULTIPLE;
             List<Product> candidates = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                    // 列表列投影：个性化卡片不需要 detail 大字段；排序/召回/分页仍在 SQL 与内存链路保持不变
+                    .select(Product.class, info -> !"detail".equals(info.getColumn()))
                     .eq(Product::getStatus, 1).eq(Product::getReviewStatus, 1).eq(Product::getDeleted, 0)
                     .orderByDesc(Product::getCreateTime)
                     .last("LIMIT " + window));
+            // 双保险：即使 mapper/缓存返回了全文，列表出站契约也不含 detail
+            candidates.forEach(p -> {
+                if (p != null) p.setDetail(null);
+            });
 
             Map<Long, Double> hotById = hotScoreMap();
             Set<Long> purchased = recentPurchasedIds(userId);

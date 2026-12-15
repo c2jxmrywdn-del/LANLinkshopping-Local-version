@@ -3,6 +3,8 @@ package com.lanlink.shopping.integration.mq;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.lanlink.shopping.config.RabbitConfig;
 import com.lanlink.shopping.module.notify.NotifyOutboxPolicy;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -24,6 +26,14 @@ public class OrderOutboxWorker {
     private final OrderOutboxMapper outbox;
     private final ObjectMapper objectMapper;
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     public OrderOutboxWorker(RabbitTemplate rabbit, OrderOutboxMapper outbox,
                              ObjectMapper objectMapper) {
         this.rabbit = rabbit;
@@ -33,11 +43,16 @@ public class OrderOutboxWorker {
 
     @Scheduled(fixedDelayString = "${app.mq.order-outbox-interval-ms:60000}",
             initialDelayString = "${app.mq.order-outbox-initial-delay-ms:30000}")
+    // 事务必须挂在调度入口：scheduledDrain→drain 是同类自调用，drain 上的 @Transactional 不会经过代理
+    @org.springframework.transaction.annotation.Transactional
     public void scheduledDrain() {
-        int sent = drain(LocalDateTime.now());
-        if (sent > 0) {
-            log.info("[order-outbox] 补发 {} 条订单支付事件", sent);
-        }
+        // SKIP LOCKED 认领跨实例互斥；再加命名锁避免两个实例各扫不同批次后并发投递放大 MQ 流量
+        ScheduledJobLocks.run(jobLock, "lanlink:job:order-outbox", () -> {
+            int sent = drain(LocalDateTime.now());
+            if (sent > 0) {
+                log.info("[order-outbox] 补发 {} 条订单支付事件", sent);
+            }
+        });
     }
 
     /**

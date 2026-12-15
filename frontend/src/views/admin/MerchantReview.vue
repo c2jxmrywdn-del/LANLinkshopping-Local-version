@@ -818,7 +818,7 @@ const selectedRowKeys = ref([])
 const cols = [
   { title: '商户企业主体', key: 'enterprise', width: 260 },
   { title: '法人与财务结算账户 (AES-256保护)', key: 'legalAndBank', width: 260 },
-  { title: '实缴资本 / 纳税状态', key: 'capitalAndTax', width: 170 },
+  { title: '实缴资本 / 纳税状态', key: 'capitalAndTax', width: 170, responsive: ['md'] },
   { title: '资质核验完整度', key: 'cert', width: 160 },
   { title: '审核状态', key: 'st', width: 110 },
   { title: '审核操作', key: 'op', width: 190, fixed: 'right' }

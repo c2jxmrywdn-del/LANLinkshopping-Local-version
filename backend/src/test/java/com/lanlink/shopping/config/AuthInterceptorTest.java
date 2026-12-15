@@ -59,6 +59,46 @@ class AuthInterceptorTest {
     }
 
     @Test
+    @DisplayName("匿名客服 SSE、公开遥测、商品历史图 GET 放行且不解析身份")
+    void anonymousSupportStreamTelemetryAndProductImagesArePublic() throws Exception {
+        when(request.getMethod()).thenReturn("POST");
+        when(request.getRequestURI()).thenReturn("/api/support/ask-stream");
+        assertTrue(interceptor.preHandle(request, response, new Object()), "SSE 客服应与 /support/ask 同权放行");
+
+        when(request.getRequestURI()).thenReturn("/api/merchant/traffic/events");
+        assertTrue(interceptor.preHandle(request, response, new Object()), "匿名流量埋点应放行（靠限流防刷）");
+
+        when(request.getMethod()).thenReturn("GET");
+        when(request.getRequestURI()).thenReturn("/api/uploads/products/1001.webp");
+        assertTrue(interceptor.preHandle(request, response, new Object()), "商品图历史相对路径应匿名可读");
+
+        when(request.getRequestURI()).thenReturn("/api/uploads/licenses/9_1.jpg");
+        StringWriter body = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(body, true));
+        assertFalse(interceptor.preHandle(request, response, new Object()), "证照目录不得匿名读取");
+    }
+
+    @Test
+    @DisplayName("Prometheus 指标只对私网/本机抓取放行，公网来源 401")
+    void prometheusIsRestrictedToPrivateSources() throws Exception {
+        when(request.getMethod()).thenReturn("GET");
+        when(request.getRequestURI()).thenReturn("/api/actuator/prometheus");
+        when(request.getRemoteAddr()).thenReturn("172.19.0.5");
+        assertTrue(interceptor.preHandle(request, response, new Object()), "容器内网抓取应放行");
+
+        when(request.getRemoteAddr()).thenReturn("203.0.113.9");
+        StringWriter body = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(body, true));
+        assertFalse(interceptor.preHandle(request, response, new Object()), "公网来源不得读取指标");
+        verify(response).setStatus(401);
+
+        // PaaS 反向代理可能把 TCP 对端伪装成内网地址：带代理转发头一律拒绝
+        when(request.getRemoteAddr()).thenReturn("172.19.0.5");
+        when(request.getHeader("X-Forwarded-For")).thenReturn("203.0.113.9");
+        assertFalse(interceptor.preHandle(request, response, new Object()), "代理转发来源不得读取指标");
+    }
+
+    @Test
     @DisplayName("未登录访问受保护端点：拒绝（preHandle=false）且响应为真实 HTTP 401，body 保持 R 结构")
     void unauthenticatedRequestIsRejectedWithRealHttpStatus401() throws Exception {
         when(request.getRequestURI()).thenReturn("/api/logistics/waybill/list");

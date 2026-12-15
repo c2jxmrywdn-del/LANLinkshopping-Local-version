@@ -12,7 +12,8 @@ vi.mock('../api', () => ({
 }))
 vi.mock('../utils/idb', () => ({
   getCache: vi.fn(() => Promise.resolve(null)),
-  setCache: vi.fn()
+  setCache: vi.fn(),
+  idbDel: vi.fn()
 }))
 
 import { useSettingsStore } from './settings'

@@ -6,6 +6,8 @@ import com.lanlink.shopping.entity.Product;
 import com.lanlink.shopping.mapper.IndustryMapper;
 import com.lanlink.shopping.mapper.ProductMapper;
 import com.lanlink.shopping.service.MessageService;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import com.lanlink.shopping.module.pricemonitor.entity.MarketBenchmark;
 import com.lanlink.shopping.module.pricemonitor.entity.PriceAlert;
 import com.lanlink.shopping.module.pricemonitor.entity.PriceHistory;
@@ -54,6 +56,14 @@ public class PriceMonitorService {
     private final IndustryMapper industryMapper;
     private final MessageService messageService;
     private final com.lanlink.shopping.mapper.MerchantMapper merchantMapper;
+
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
 
     public PriceMonitorService(PriceHistoryMapper historyMapper, MarketBenchmarkMapper benchmarkMapper,
                                PriceAlertMapper alertMapper, ProductMapper productMapper,
@@ -142,8 +152,11 @@ public class PriceMonitorService {
     /** 每日 00:10 聚合行业基准价；随后扫描商户价格偏离并发送市场波动摘要（仅新建基准日触发） */
     @Scheduled(cron = "0 10 0 * * ?")
     public void scheduledRefresh() {
-        List<Long> newInds = refreshBenchmarksAndReturnNew();
-        notifyBenchmarkDeviations(newInds);
+        // 基准「查存在→插入」不是原子序列，多实例并发会产生重复基准/重复波动摘要：跨实例互斥
+        ScheduledJobLocks.run(jobLock, "lanlink:job:price-benchmark-refresh", () -> {
+            List<Long> newInds = refreshBenchmarksAndReturnNew();
+            notifyBenchmarkDeviations(newInds);
+        });
     }
 
     /** 刷新行业基准价：对每个有在售商品的行业，取现价均价写入当日基准（存在则更新） */

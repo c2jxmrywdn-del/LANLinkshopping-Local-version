@@ -1,7 +1,6 @@
 // 轻量 i18n：locale ref + t('a.b') 取值，取不到回退中文再回退 key
 import { ref } from 'vue'
 import { LOCALE_STORAGE_KEY, detectLocale } from '../utils/localeDetect'
-import { UI_ZH_EN_EXTRA, ZH_EN_PATTERNS } from './zh-en-extra'
 import { applyLocaleTitle } from '../utils/seo'
 
 export const locale = ref('zh-CN')
@@ -718,9 +717,15 @@ export function t(key, params) {
   return s
 }
 
-export function setLocale(l) {
+export async function setLocale(l, options = {}) {
   locale.value = dicts[l] ? l : 'zh-CN'
-  try { localStorage.setItem(LOCALE_STORAGE_KEY, locale.value) } catch (e) {}
+  // persist:false 用于会话清理：只复位内存语言，不把默认值写回 ll_locale，
+  // 否则会覆盖下一个账号登录后服务端返回的语言
+  if (options.persist !== false) {
+    try { localStorage.setItem(LOCALE_STORAGE_KEY, locale.value) } catch (e) {}
+  }
+  // 英文依赖补充词典：先 ensure 再应用 DOM，避免切换到英文后大面积残留中文
+  if (locale.value === 'en-US') await ensureExtraDict()
   applyDomLocale()
 }
 
@@ -836,15 +841,68 @@ const UI_ZH_EN = {
   '物流服务商':'Logistics Provider','运费模板（选填）':'Freight Template (optional)','选择服务商':'Select a provider','留空不计运费':'Leave empty for no freight',
   '国际线路暂不支持线上发货，请联系客服询价':'International shipping is quote-only. Please contact support',
   '重量体积提示':'Weight & Volume',
-  '偏远区域（加收附加费，按模板配置）':'Remote area (surcharge per template)',
-  ...UI_ZH_EN_EXTRA
+  '偏远区域（加收附加费，按模板配置）':'Remote area (surcharge per template)'
 }
 
-const _zhOrder = Object.keys(UI_ZH_EN).sort((a,b)=>b.length-a.length)
-// 单遍正则替换：400+ 词条原本逐条 includes+split/join（O(词条数×文本长)），
-// 对中文文本节点是主线程热点；合并为一个 alternation 正则后单次 replace（O(文本长)），
-// 结果与逐条替换等价（_zhOrder 已按长度降序，长词优先命中）
-const _zhPattern = new RegExp(_zhOrder.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g')
+// ===== 英文补充词典按需加载 =====
+// zh-en-extra.js（约 300KB 源码 / 106KB gzip）是 entry 中最大的单项；
+// 改为英文首次使用时动态 import：中文首访完全不加载该 chunk，
+// 英文首切多一次可缓存请求。未就绪期间 DOM 层保持中文原文（_translateString 护栏），
+// 绝不产生半英半中；词典到达后重建正则并立即补译整页。
+const ZH_EN_PATTERNS = []
+let _extraReady = false
+const _extraReadyRef = ref(false)
+let _extraPromise = null
+let _extraWarned = false
+let _zhOrder = []
+let _zhPattern = null
+
+function _rebuildZhPattern() {
+  _zhOrder = Object.keys(UI_ZH_EN).sort((a, b) => b.length - a.length)
+  // 单遍正则替换：400+ 词条原本逐条 includes+split/join（O(词条数×文本长)），
+  // 对中文文本节点是主线程热点；合并为一个 alternation 正则后单次 replace（O(文本长)），
+  // 结果与逐条替换等价（_zhOrder 已按长度降序，长词优先命中）
+  _zhPattern = _zhOrder.length
+    ? new RegExp(_zhOrder.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g')
+    : null
+}
+_rebuildZhPattern()
+
+/** 英文补充词典是否已就绪（DOM 整页翻译的前置条件） */
+export function isExtraDictReady() {
+  return _extraReady
+}
+
+/**
+ * 按需加载英文补充词典（幂等，可并发调用）
+ * - 中文首访不调用；英文首切 / 英文偏好用户启动时调用一次；
+ * - 失败只 warn 一次并允许下次重试，未就绪期间 DOM 保持中文；
+ * - 注意：字典合并后必须重建 _zhPattern，否则新增词条不参与整句替换。
+ */
+export function ensureExtraDict() {
+  if (_extraReady) return Promise.resolve(true)
+  if (_extraPromise) return _extraPromise
+  _extraPromise = import('./zh-en-extra')
+    .then((m) => {
+      if (m && m.UI_ZH_EN_EXTRA) Object.assign(UI_ZH_EN, m.UI_ZH_EN_EXTRA)
+      if (m && Array.isArray(m.ZH_EN_PATTERNS)) ZH_EN_PATTERNS.push(...m.ZH_EN_PATTERNS)
+      _rebuildZhPattern()
+      _extraReady = true
+      _extraReadyRef.value = true
+      return true
+    })
+    .catch((e) => {
+      // 网络抖动/版本切换窗口下 chunk 可能 404：不缓存失败结果，下次切换可重试
+      _extraPromise = null
+      if (!_extraWarned) {
+        _extraWarned = true
+        console.warn('[i18n] extra dictionary failed to load; DOM stays in Chinese:', e)
+      }
+      return false
+    })
+  return _extraPromise
+}
+
 const _nodeSources = new WeakMap()
 const _attrSources = new WeakMap()
 let _observer = null
@@ -904,6 +962,9 @@ function _stripIdeographicFullStops(root) {
 function _translateString(value, toEn) {
   value = _withoutIdeographicFullStop(value)
   if (!value || !toEn || !/[\u4e00-\u9fff]/.test(value)) return value
+  // 补充词典未就绪：整页保持中文原文（核心 t() 字典不受影响），
+  // 等 ensureExtraDict 完成后由 applyDomLocale 统一补译，避免半英半中
+  if (!_extraReady) return value
 
   // 1) 整句词条（保留原有首尾空白，避免布局文本粘连）
   const lead = value.match(/^\s*/)[0]
@@ -921,6 +982,7 @@ function _translateString(value, toEn) {
     }
   }
 
+  if (!_zhPattern) return value
   const MARK = '\u0001'
   let out = value.replace(_zhPattern, (m) => (UI_ZH_EN[m] ?? m) + MARK)
   // 中文原文无空格，多个词条连译会粘连成 "Please enterReceiverName"；
@@ -937,8 +999,29 @@ function _translateString(value, toEn) {
  * 翻译业务数据中的可译文案（如昵称、头像 alt），供组件在渲染前直接使用，
  * 避免中文缩写或 "张三 的头像" 之类拼接串残留
  */
+/**
+ * 补充词典文案（响应式）：仅英文态使用。
+ * - 中文态直接返回原文，不触发布局外词典加载（中文页面 extra 请求=0）；
+ * - 英文词典未就绪时触发 ensure 并先回退中文，词典到达后因依赖 _extraReadyRef 自动重渲染；
+ * - 供 AdminSettlement/AdminWithdrawals/CenterFinance 等数据文案表使用，替代静态 import。
+ */
+export function uiExtraText(zh) {
+  if (locale.value !== 'en-US') return zh
+  if (!_extraReadyRef.value) {
+    ensureExtraDict()
+    return zh
+  }
+  const translated = UI_ZH_EN[zh]
+  return translated !== undefined ? translated : zh
+}
+
 export function translateDataText(value) {
   if (locale.value !== 'en-US') return value
+  // 未就绪时先触发加载并返回原值；词典到达后由调用方下一次渲染/observer 补译
+  if (!_extraReady) {
+    ensureExtraDict()
+    return value
+  }
   return _translateString(value, true)
 }
 
@@ -1132,12 +1215,16 @@ function _observeDom(){
 }
 
 export function initI18nDom(){
-  if(typeof window==='undefined') return
+  if(typeof window==='undefined') return Promise.resolve()
   // localStorage 在隐私模式/禁用 Cookie/配额满时会抛异常，必须容错，否则应用启动即崩
   let saved=null
   try{ saved=localStorage.getItem(LOCALE_STORAGE_KEY) }catch(e){ saved=null }
   if(saved && dicts[saved]) locale.value=saved
+  if(locale.value==='en-US' && !_extraReady){
+    return ensureExtraDict().then(()=>applyDomLocale())
+  }
   applyDomLocale()
+  return Promise.resolve()
 }
 
 /**
@@ -1158,11 +1245,13 @@ export async function applyAutoLocale() {
   if (saved && dicts[saved]) {
     // 已存在有效手动选择 → 直接生效，不参与自动识别
     locale.value = saved
+    if (locale.value === 'en-US') await ensureExtraDict()
     applyDomLocale()
     return { locale: saved, confidence: 1, source: 'stored' }
   }
   const result = await detectLocale({ saved: null })
   if (result && dicts[result.locale]) locale.value = result.locale
+  if (locale.value === 'en-US') await ensureExtraDict()
   applyDomLocale()
   return result
 }
@@ -1179,6 +1268,13 @@ export function applySavedLocaleSync() {
   try { saved = localStorage.getItem(LOCALE_STORAGE_KEY) } catch (e) { saved = null }
   if (!saved || !dicts[saved]) return null
   locale.value = saved
+  if (saved === 'en-US' && !_extraReady) {
+    // 首屏零等待：先应用语言标记（html lang/data-locale/标题），
+    // 补充词典到达后再补一次整页翻译（applyDomLocale 幂等）
+    applyDomLocale()
+    ensureExtraDict().then((ok) => { if (ok && locale.value === 'en-US') applyDomLocale() })
+    return saved
+  }
   applyDomLocale()
   return saved
 }

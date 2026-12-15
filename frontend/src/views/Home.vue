@@ -17,6 +17,13 @@
 
     <BannerCarousel />
 
+    <!-- E4：行业/热门加载失败时给可见降级与重试，不产生未处理 rejection -->
+    <a-alert v-if="homeLoadError" type="warning" show-icon class="home-load-error"
+             message="部分首页内容加载失败"
+             description="行业方案或热门商品暂时不可用，其余内容不受影响">
+      <template #action><a-button size="small" @click="loadHomeSections">重试</a-button></template>
+    </a-alert>
+
     <!-- 活动入口条：进行中的促销活动（取前 3 条）+ 活动中心入口卡；无活动时整条不渲染 -->
     <section v-if="promoActs.length" class="promo-strip" data-reveal="fade-up">
       <div class="promo-strip-head">
@@ -60,7 +67,7 @@
           <span class="psc-entry-go">进入会场 <ArrowRight :size="12" :stroke-width="2.4" /></span>
         </button>
         <!-- 入口 1（设计稿 §2）：常驻会员中心入口卡，与领券/任务/会场同构；副标不提积分加速（×2 属身份轨） -->
-        <button type="button" class="promo-strip-card entry" @click="$router.push('/membership')">
+        <button v-if="caps.moduleEnabled('membership')" type="button" class="promo-strip-card entry" @click="$router.push('/membership')">
           <span class="psc-entry-ico"><Crown :size="18" :stroke-width="2" /></span>
           <b class="psc-title">会员中心</b>
           <span class="psc-entry-sub">等级折扣 · 成长升级</span>
@@ -69,10 +76,18 @@
       </div>
     </section>
 
-    <div id="pulse"><HomeMarketPulse /></div>
+    <div id="pulse" ref="pulseHost" :class="{ 'lazy-slot': !pulseSettled }">
+      <div ref="pulseContent" class="lazy-content" :style="{ visibility: pulseSettled ? 'visible' : 'hidden' }" :aria-hidden="pulseSettled ? 'false' : 'true'">
+        <HomeMarketPulse v-if="pulseVisible" @ready="onPulseReady" />
+      </div>
+    </div>
 
-    <!-- 技术解决方案：专人对接 + AI 赋能，面向工业产线升级 -->
-    <HomeTechSolution />
+    <!-- 技术解决方案：专人对接 + AI 赋能，面向工业产线升级（折叠下延迟加载，见 script） -->
+    <div v-if="caps.moduleEnabled('techservice')" ref="techHost" class="tech-slot" :class="{ 'lazy-slot': !techSettled }">
+      <div ref="techContent" class="lazy-content" :style="{ visibility: techSettled ? 'visible' : 'hidden' }" :aria-hidden="techSettled ? 'false' : 'true'">
+        <HomeTechSolution v-if="techVisible" @ready="onTechReady" />
+      </div>
+    </div>
 
     <h2 id="industries" class="sec" data-reveal><span>02</span> 行业解决方案</h2>
     <a-row v-if="loadingIndustries" :gutter="[16, 16]">
@@ -121,7 +136,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { useCapabilityStore } from '../store/capability'
 import { homeApi, trafficApi, campaignApi } from '../api'
 import { Zap, Sparkles, ArrowRight, Ticket, ListChecks, Flame, Crown } from 'lucide-vue-next'
 import BannerCarousel from '../components/BannerCarousel.vue'
@@ -129,9 +145,69 @@ import BrandWordmark from '../components/BrandWordmark.vue'
 import BrandSymbol from '../components/BrandSymbol.vue'
 import InteractiveProductCard from '../components/ui/InteractiveProductCard.vue'
 import PlatformInvitedBadge from '../components/merchant/PlatformInvitedBadge.vue'
-import HomeMarketPulse from '../components/pricemonitor/HomeMarketPulse.vue'
-import HomeTechSolution from '../components/techservice/HomeTechSolution.vue'
+
+/*
+ * Phase B 2b：Home 首屏壳层化。
+ * Home.vue 自身只用 shell 组件；重型组件集中在折叠下的行情区（HomeMarketPulse：Select/Input/Spin）
+ * 与技服方案区（HomeTechSolution：Drawer）。两区改为「进入视口前 80px 才加载」：
+ *   1) 首次渲染（各常见视口，区块可见 <5%）不请求 antdHeavy-*.js；
+ *   2) loader 内先 ensureAntdHeavy() 再拉组件，保证组件挂载前注册完成（不会 Failed to resolve）；
+ *   3) IntersectionObserver 不可用时立即加载，保持老浏览器可用。
+ * 两区实测 top≈1044 / 3130（1440×900）；未加载时给容器最小占位高度（避免零面积相交误触发并减轻滚动跳变），25% 可见才加载。
+ */
+function lazyHeavy(importer, onReady) {
+  return defineAsyncComponent({
+    loader: async () => {
+      const { ensureAntdHeavy } = await import('../plugins/antdHeavy')
+      await ensureAntdHeavy()
+      const mod = await importer()
+      if (onReady) onReady()
+      return mod
+    },
+    delay: 200,
+    timeout: 15000,
+    onError(error, retry, fail, attempts) {
+      if (attempts <= 1) retry()
+      else {
+        console.warn('[home] lazy heavy section failed to load:', error)
+        fail()
+      }
+    }
+  })
+}
+const pulseSettled = ref(false)
+const techSettled = ref(false)
+// 模块加载完成后再给 1.2s 数据/图表沉降窗口：期间组件 display:none（内部晚渲染不计 CLS），
+// 外层占位保持真实高度；沉降后同一帧移除占位并显示内容。慢网/慢接口下避免内部位移被计入。
+function settleSoon(target) {
+  if (!target || typeof target !== 'object') return
+  // 子组件 ready 后留 300ms 让图表完成首帧；另设 2.5s 兜底，避免异常时永久占位
+  setTimeout(() => { target.value = true }, 300)
+}
+// 模板中 ref 会自动解包，不能在模板里把 pulseSettled 传给 settleSoon；用脚本侧 handler
+function onPulseReady() { settleSoon(pulseSettled) }
+function onTechReady() { settleSoon(techSettled) }
+const HomeMarketPulse = lazyHeavy(() => import('../components/pricemonitor/HomeMarketPulse.vue'), () => {
+  setTimeout(() => { if (!pulseSettled.value) pulseSettled.value = true }, 6000)
+})
+const HomeTechSolution = lazyHeavy(() => import('../components/techservice/HomeTechSolution.vue'), () => {
+  setTimeout(() => { if (!techSettled.value) techSettled.value = true }, 6000)
+})
+
+const pulseHost = ref(null)
+const techHost = ref(null)
+const pulseContent = ref(null)
+const techContent = ref(null)
+const pulseVisible = ref(false)
+const techVisible = ref(false)
+let sectionObserver = null
+let idleHandle = null
+let contentObservers = []
+let hashFixTimers = []
+const caps = useCapabilityStore()
 const industries = ref([])
+// E4：行业/热门加载失败汇总态（置空 + 可见重试，不让 try/finally 裸抛）
+const homeLoadError = ref(false)
 const hot = ref([])
 const loadingIndustries = ref(true)
 const loadingHot = ref(true)
@@ -150,21 +226,141 @@ const promoThreshold = (c) => {
   return '点击查看活动详情'
 }
 
-onMounted(async () => {
-  // 站点到访埋点：VISIT 为平台级事件，不归属商户（merchantId 由后端以 0 哨兵兜底）；
-  // trackPage 内部校验分析 Cookie 同意项，未同意时静默跳过，上报失败亦静默不影响浏览
-  trafficApi.trackPage({ eventType: 'VISIT' }).catch(() => {})
+// 深链补偿：折叠下区块在 hash 滚动后插入会推移锚点；区块就绪后重算一次位置（≤100px 验收）
+function fixHashPosition() {
+  if (typeof window === 'undefined' || !window.location.hash) return
+  const apply = () => {
+    try {
+      const el = document.querySelector(window.location.hash)
+      if (!el) return
+      const top = el.getBoundingClientRect().top + window.scrollY
+      window.scrollTo(0, Math.max(0, top - 16))
+    } catch { /* 无效 hash 静默 */ }
+  }
+  for (const timer of hashFixTimers) clearTimeout(timer)
+  hashFixTimers = [setTimeout(apply, 80), setTimeout(apply, 450)]
+}
+
+function revealSections() {
+  pulseVisible.value = true
+  techVisible.value = true
+  fixHashPosition()
+}
+
+// 内容高度稳定 700ms 后才揭示（visibility:hidden 只布局不显示，内部数据/图表/字体位移不计 CLS）
+function watchContentStable(el, settled) {
+  if (!el || typeof ResizeObserver === 'undefined') return null
+  let timer = null
+  let lastHeight = -1
+  const ro = new ResizeObserver(() => {
+    const height = el.getBoundingClientRect().height
+    if (height <= 0 || Math.abs(height - lastHeight) < 1) return
+    lastHeight = height
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      settled.value = true
+      ro.disconnect()
+    }, 700)
+  })
+  ro.observe(el)
+  return { ro, clear: () => { clearTimeout(timer); ro.disconnect() } }
+}
+
+/**
+ * E4：行业/热门分区加载。任一失败都置空并在页面顶部给重试入口；
+ * 不允许 try/finally 裸抛（会被浏览器记为 unhandledrejection 且页面无文案）。
+ */
+async function loadHomeSections() {
+  homeLoadError.value = false
+  let failed = false
+  loadingIndustries.value = true
   try { industries.value = await homeApi.industries() }
+  catch (e) { industries.value = []; failed = true }
   finally { loadingIndustries.value = false }
+  loadingHot.value = true
   try { hot.value = await homeApi.hot(8) }
+  catch (e) { hot.value = []; failed = true }
   finally { loadingHot.value = false }
+  homeLoadError.value = failed
+}
+
+onMounted(async () => {
+  // 折叠下两个重型区块：  // 1) mount 后 idle（timeout 2s）预加载——滚动前已完成渲染，避免 2052px/4320px 插入造成 CLS；
+  //    该 chunk 属 idle/非阻塞 JS，不计入首屏阻塞 JS；
+  // 2) IntersectionObserver 仅作兜底（用户 2s 内快速滚动时按 25% 可见提前加载）；
+  // 3) 深链 hash 在区块就绪后补偿滚动位置。
+  const scheduleIdlePreload = () => {
+    const run = () => revealSections()
+    if (typeof window.requestIdleCallback === 'function') {
+      idleHandle = window.requestIdleCallback(run, { timeout: 2000 })
+    } else {
+      idleHandle = window.setTimeout(run, 1200)
+    }
+  }
+  if (typeof IntersectionObserver === 'undefined') {
+    revealSections()
+  } else {
+    sectionObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        if (entry.target === pulseHost.value) pulseVisible.value = true
+        if (entry.target === techHost.value) techVisible.value = true
+        fixHashPosition()
+        sectionObserver.unobserve(entry.target)
+      }
+    }, { rootMargin: '0px', threshold: 0.25 })
+    if (pulseHost.value) sectionObserver.observe(pulseHost.value)
+    if (techHost.value) sectionObserver.observe(techHost.value)
+    scheduleIdlePreload()
+  }
+
+  const pulseObs = watchContentStable(pulseContent.value, pulseSettled)
+  const techObs = watchContentStable(techContent.value, techSettled)
+  if (pulseObs) contentObservers.push(pulseObs)
+  if (techObs) contentObservers.push(techObs)
+
+  // 站点到访埋点：VISIT 为平台级事件，不归属商户（merchantId 由后端以 0 哨兵兜底）；
+  // trackPage 内部校验分析 Cookie 同意项/路径白名单，未同意或非公开页时静默跳过，
+  // 上报失败由 trackPage 自身 catch 静默（匿名遥测绝不产生 unhandledrejection）
+  trafficApi.trackPage({ eventType: 'VISIT' }).catch(() => {})
+  await loadHomeSections()
   // 活动入口条：加载失败/空数据时静默隐藏整条，不影响首页主流程
   try { promoActs.value = ((await campaignApi.list('promo')) || []).slice(0, 3) }
   catch (e) { promoActs.value = [] }
 })
+
+onBeforeUnmount(() => {
+  if (sectionObserver) sectionObserver.disconnect()
+  for (const item of contentObservers) item.clear()
+  contentObservers = []
+  if (idleHandle != null) {
+    if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleHandle)
+    else clearTimeout(idleHandle)
+    idleHandle = null
+  }
+  for (const timer of hashFixTimers) clearTimeout(timer)
+  hashFixTimers = []
+})
 </script>
 
 <style scoped>
+/* Phase B 2b/审查修复：组件就绪前保持占位；占位高度按真实区块测量值分断点设置，
+   使慢网（6s+）快速滚动时内容替换不产生显著 CLS（零高度容器还会让 IO 以 ratio=1 误触发）。
+   实测：≥1220 pulse 2052/tech 1327；≤1220 3256/2348；≤900 3812/2440；≤767 4392/2611。 */
+.lazy-slot { min-height: 2052px; }
+.tech-slot.lazy-slot { min-height: 1327px; }
+@media (max-width: 1220px) {
+  #pulse.lazy-slot { min-height: 3256px; }
+  .tech-slot.lazy-slot { min-height: 2348px; }
+}
+@media (max-width: 900px) {
+  #pulse.lazy-slot { min-height: 3812px; }
+  .tech-slot.lazy-slot { min-height: 2440px; }
+}
+@media (max-width: 767px) {
+  #pulse.lazy-slot { min-height: 4392px; }
+  .tech-slot.lazy-slot { min-height: 2611px; }
+}
 .sec { margin: 24px 0 18px; position: relative; z-index: 2; }
 /* ===== 活动入口条：Apple 风玻璃卡片（3 条活动 + 1 张活动中心入口） ===== */
 .promo-strip { margin: 8px 0 48px; display: flex; flex-direction: column; gap: 22px; }
@@ -244,6 +440,7 @@ onMounted(async () => {
 .home-page{color:var(--ll-ink)}
 /* 侧栏导航跳转时避开 sticky 头部（64px）遮挡 */
 #industries,#hot{scroll-margin-top:84px}
+.home-load-error{margin:16px 0}
 .brand-hero{min-height:430px;position:relative;overflow:hidden;border-radius:28px;padding:60px 68px;display:flex;align-items:center;isolation:isolate;border:1px solid rgba(255,255,255,.12);background:radial-gradient(920px 520px at 82% 14%,rgba(246,211,138,.30),transparent 64%),radial-gradient(780px 480px at 102% 92%,rgba(14,165,233,.38),transparent 62%),radial-gradient(640px 440px at 6% 104%,rgba(155,45,32,.30),transparent 60%),radial-gradient(560px 360px at 14% -8%,rgba(34,211,238,.22),transparent 60%),var(--ll-brand-hero-gradient);box-shadow:0 24px 70px rgba(19,35,58,.18)}
 .brand-hero::before{content:"";position:absolute;inset:-30%;z-index:0;background:conic-gradient(from 140deg at 68% 32%,rgba(246,211,138,.22),rgba(30,110,184,.26),rgba(155,45,32,.20),rgba(34,211,238,.18),rgba(246,211,138,.22));filter:blur(64px);opacity:.95;animation:auroraDrift 20s ease-in-out infinite alternate}
 .brand-hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.16;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");background-size:180px 180px}

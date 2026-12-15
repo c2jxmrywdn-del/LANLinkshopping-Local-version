@@ -79,7 +79,8 @@ public class AuthRateLimitInterceptor implements HandlerInterceptor {
      *  - throttleGet：GET 端点显式开启限流（缺省仅 POST，保持认证类策略原有语义）。
      * AI 推理类（/kb、/price-monitor AI）与公开写库类（/ab、/ad/track、/merchant/traffic/events）
      * 端点此前完全无限流：登录/匿名调用方可无限占用单卡串行推理队列或刷写日志表。
-     * 商品浏览类端点（/product、/home、/category、/recommendations）一律不进入本表。
+     * 商品浏览类端点（/product、/home、/category、/recommendations）默认不进入本表；
+     * 例外：/product/page 带 keyword 会触发 jieba+embedding+KNN 推理，匿名可调，必须按 IP 限流。
      */
     private static final Map<String, Policy> POLICIES = Map.ofEntries(
             Map.entry("/auth/login", new Policy(8, 120)),
@@ -99,6 +100,9 @@ public class AuthRateLimitInterceptor implements HandlerInterceptor {
             Map.entry("/ab/convert", new Policy(30, 120)),
             // ---- 广告曝光/点击上报（曝光随页面渲染高频，阈值取浏览余量）----
             Map.entry("/ad/track", new Policy(60, 240)),
+            // ---- 公开商品搜索：keyword 触发语义检索（embedding+KNN）与多 token LIKE，匿名可调。
+            // 60/min/客户端、240/min/入口；须与 WebConfig 限流拦截器路径注册同步 ----
+            Map.entry("/product/page", new Policy(60, 240, true)),
             // ---- 技术服务写端点（需求/咨询/评价/托管/交易/发帖/专家申请/里程碑推进）：
             // 此前完全无限流，登录配方可脚本化刷写 t_tech_* 与陪跑项目；GET 缺省豁免，公开浏览不受影响
             Map.entry("/tech/*", new Policy(10, 60)),

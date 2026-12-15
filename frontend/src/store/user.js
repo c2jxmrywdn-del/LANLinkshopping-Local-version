@@ -2,6 +2,22 @@ import { defineStore } from 'pinia'
 import { authApi, userApi, chatApi } from '../api'
 import { setAnalyticsUser, resetAnalyticsUser } from '../utils/analytics'
 
+/** 换号登录前复位上一账号的内存态（动态 import 避免 user ↔ membership 的模块环） */
+async function resetStoresBeforeLogin() {
+  try {
+    const { resetSessionStores } = await import('../utils/sessionCleanup')
+    resetSessionStores()
+  } catch (e) { /* pinia 尚未激活等极端场景忽略 */ }
+}
+
+/** 注销后统一清理（动态 import 同上） */
+async function cleanupAfterLogout(uid) {
+  try {
+    const { cleanupSession } = await import('../utils/sessionCleanup')
+    await cleanupSession(uid)
+  } catch (e) { /* 清理失败不阻断注销 */ }
+}
+
 export const useUserStore = defineStore('user', {
   state: () => ({ user: null, chatUnread: 0 }),
   getters: {
@@ -26,6 +42,9 @@ export const useUserStore = defineStore('user', {
     async login(payload) {
       const data = await authApi.login(payload)
       if (data && data.require2fa) return data
+      // 换号登录前先复位 A 的内存态（会员/购物车/设置/资料），再写入 B；
+      // 放在赋值前是为了避免 App.vue 的 logged watcher 先给 B 拉设置又被清理覆盖
+      await resetStoresBeforeLogin()
       this.user = data
       localStorage.setItem('ll_user', JSON.stringify(data))
       setAnalyticsUser(data && data.userId)
@@ -33,7 +52,9 @@ export const useUserStore = defineStore('user', {
     },
     /** 两步验证登录：校验动态码成功后建立会话 */
     async login2fa(loginTicket, code) {
-      this.user = await authApi.login2fa({ loginTicket, code })
+      const data = await authApi.login2fa({ loginTicket, code })
+      await resetStoresBeforeLogin()
+      this.user = data
       localStorage.setItem('ll_user', JSON.stringify(this.user))
       setAnalyticsUser(this.user && this.user.userId)
     },
@@ -45,6 +66,7 @@ export const useUserStore = defineStore('user', {
         this.user = await authApi.me()
         localStorage.setItem('ll_user', JSON.stringify(this.user))
         setAnalyticsUser(this.user && this.user.userId)
+        return true
       } catch (e) {
         /*
          * 会话失效必须同时清掉内存与快照
@@ -66,6 +88,8 @@ export const useUserStore = defineStore('user', {
           localStorage.removeItem('ll_user')
           resetAnalyticsUser()
         }
+        // false = 本次校准失败（网络抖动或会话失效）；路由守卫据此允许下次导航重试一次
+        return false
       }
     },
     /** 写入绝对未读数（登录后由 /auth/me 带回，或读操作后本地更新） */
@@ -88,11 +112,14 @@ export const useUserStore = defineStore('user', {
       if (chat.status === 'fulfilled') this.chatUnread = chat.value.count || 0
     },
     async logout() {
+      const uid = this.user?.userId ?? null
       try { await authApi.logout() } catch (e) {}
       this.user = null
       this.chatUnread = 0
       localStorage.removeItem('ll_user')
       resetAnalyticsUser()
+      // P1-01/P1-02：注销与 401 走同一套清理（会员/购物车/设置/资料缓存/草稿）
+      await cleanupAfterLogout(uid)
     }
   }
 })

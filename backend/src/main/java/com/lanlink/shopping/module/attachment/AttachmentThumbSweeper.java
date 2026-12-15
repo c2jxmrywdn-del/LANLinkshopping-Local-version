@@ -5,6 +5,8 @@ import com.lanlink.shopping.module.attachment.entity.Attachment;
 import com.lanlink.shopping.module.attachment.mapper.AttachmentMapper;
 import com.lanlink.shopping.module.attachment.service.AttachmentService;
 import com.lanlink.shopping.module.attachment.service.AttachmentThumbStatus;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -33,6 +35,14 @@ public class AttachmentThumbSweeper {
     private final AttachmentMapper attachments;
     private final AttachmentImagePublisher publisher;
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     public AttachmentThumbSweeper(AttachmentMapper attachments, AttachmentImagePublisher publisher) {
         this.attachments = attachments;
         this.publisher = publisher;
@@ -41,10 +51,13 @@ public class AttachmentThumbSweeper {
     @Scheduled(fixedDelayString = "${app.mq.attachment-sweep-interval-ms:120000}",
             initialDelayString = "${app.mq.attachment-sweep-initial-delay-ms:45000}")
     public void scheduledSweep() {
-        int republished = sweep(LocalDateTime.now());
-        if (republished > 0) {
-            log.info("[attachment-mq] 补投缩略图任务 {} 条", republished);
-        }
+        // 扫描→publish 无认领，多实例会重复投递同一批缩略图任务：跨实例互斥
+        ScheduledJobLocks.run(jobLock, "lanlink:job:attachment-thumb-sweep", () -> {
+            int republished = sweep(LocalDateTime.now());
+            if (republished > 0) {
+                log.info("[attachment-mq] 补投缩略图任务 {} 条", republished);
+            }
+        });
     }
 
     int sweep(LocalDateTime now) {

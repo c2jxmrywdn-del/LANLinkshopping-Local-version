@@ -17,10 +17,10 @@
             <a-menu-item key="home" class="nav-home" @mouseenter="openHomePanel" v-prefetch="'home'">首页<i class="mall-caret" :class="{ 'is-open': homePanelOpen }" aria-hidden="true"><AppleIcon name="chevrondown" :size="11" /></i></a-menu-item>
             <a-menu-item key="mall" class="nav-mall" @mouseenter="openMallMenu" v-prefetch="'mall'">商城<i class="mall-caret" :class="{ 'is-open': mallMenuOpen }" aria-hidden="true"><AppleIcon name="chevrondown" :size="11" /></i></a-menu-item>
             <a-menu-item key="activity" v-prefetch="'activity'">活动</a-menu-item>
-            <a-menu-item key="tech" v-prefetch="'tech'">技术服务</a-menu-item>
-            <a-menu-item key="live">直播</a-menu-item>
-            <a-menu-item v-if="user.logged" key="rfq" v-prefetch="'rfq'">询价</a-menu-item>
-            <a-menu-item v-if="user.hasPerm('credit:view')" key="credit-term">账期</a-menu-item>
+            <a-menu-item v-if="caps.moduleEnabled('techservice')" key="tech" v-prefetch="'tech'">技术服务</a-menu-item>
+            <a-menu-item v-if="caps.moduleEnabled('live')" key="live">直播</a-menu-item>
+            <a-menu-item v-if="user.logged && caps.moduleEnabled('rfq')" key="rfq" v-prefetch="'rfq'">询价</a-menu-item>
+            <a-menu-item v-if="user.hasPerm('credit:view') && caps.moduleEnabled('credit-term')" key="credit-term">账期</a-menu-item>
             <a-menu-item v-if="user.hasPerm('order:view')" key="orders">我的订单</a-menu-item>
             <a-menu-item v-if="user.isAdmin" key="admin/merchants">商户管理</a-menu-item>
             <a-menu-item v-else-if="user.logged && !user.isMerchant" key="merchant">商户入驻</a-menu-item>
@@ -89,7 +89,7 @@
                   <a-menu-item @click="$router.push('/coupons')"><Ticket :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 领券中心</a-menu-item>
                   <a-menu-item @click="$router.push('/tasks')"><ListChecks :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 任务中心</a-menu-item>
                   <a-menu-item @click="$router.push('/venue')"><Flame :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 大促会场</a-menu-item>
-                  <a-menu-item @click="$router.push('/membership')"><Crown :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 会员中心</a-menu-item>
+                  <a-menu-item v-if="caps.moduleEnabled('membership')" @click="$router.push('/membership')"><Crown :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 会员中心</a-menu-item>
                   <a-menu-item @click="$router.push('/me')"><UserRound :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 个人资料</a-menu-item><a-menu-item @click="$router.push('/me/messages')"><MessageSquare :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 消息中心</a-menu-item><a-menu-item @click="$router.push('/me/address')"><MapPin :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 收货地址</a-menu-item><a-menu-item @click="$router.push('/me/login-log')"><ShieldCheck :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 登录安全</a-menu-item><a-menu-item @click="$router.push('/me/settings')"><Settings :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 账户设置</a-menu-item>
                   <a-menu-item @click="doLogout"><LogOut :size="14" :stroke-width="2.2" style="vertical-align:-2px;margin-right:6px" /> 退出登录</a-menu-item>
                 </a-menu>
@@ -153,22 +153,61 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, defineAsyncComponent, defineComponent, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../store/user'
+import { useCapabilityStore } from '../store/capability'
 import { useCartStore } from '../store/cart'
-import { useSettingsStore } from '../store/settings'
 import { tapFeedback } from '../utils/feedback'
 import IndustryCategoryMenu from '../components/IndustryCategoryMenu.vue'
 import HomeNavPanel from '../components/home/HomeNavPanel.vue'
 import AppleIcon from '../components/ui/AppleIcon.vue'
 import AuthorCard from '../components/AuthorCard.vue'
 import UserAvatar from '../components/ui/UserAvatar.vue'
-import SupportChat from '../components/SupportChat.vue'
+import SupportLauncherFallback from '../components/SupportLauncherFallback.vue'
 import BackToTop from '../components/BackToTop.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 import { recordVisit } from '../utils/habitTracker'
 import { Bell, ShoppingCart, Wallet, Target, LineChart, Ticket, ListChecks, Flame, Crown, CreditCard, Store, UserRound, MessageSquare, MapPin, ShieldCheck, Settings, LogOut } from 'lucide-vue-next'
+
+// 客服聊天为异步组件：从主包（entry）拆出独立 chunk，进入主布局后按需加载。
+// 200ms 内加载完成则不闪 loading；10s 超时或 chunk 加载失败走 error 兜底；
+// onError 自动重试一次，仍失败则放弃并 console.warn；error 兜底点击重试时通过
+// key 重建异步组件实例重新拉取（Vue 3.5 的 errorComponent 只注入 error，不注入 retry，
+// key 重建同时覆盖「超时但 loader 尚未 reject」的场景）。模板用法保持 <SupportChat /> 不变。
+const supportChatReloadTick = ref(0)
+const SupportChatFallbackLoading = defineComponent({
+  name: 'SupportChatFallbackLoading',
+  setup: () => () => h(SupportLauncherFallback, { state: 'loading' })
+})
+const SupportChatFallbackError = defineComponent({
+  name: 'SupportChatFallbackError',
+  // Vue 会向 errorComponent 注入 error；显式声明避免其作为 attrs 落到 DOM 按钮上
+  props: { error: { default: null } },
+  setup: () => () => h(SupportLauncherFallback, {
+    state: 'error',
+    onRetry: () => { supportChatReloadTick.value++ }
+  })
+})
+const SupportChatImpl = defineAsyncComponent({
+  loader: () => import('../components/SupportChat.vue'),
+  delay: 200,
+  timeout: 10000,
+  loadingComponent: SupportChatFallbackLoading,
+  errorComponent: SupportChatFallbackError,
+  onError(error, retry, fail, attempts) {
+    if (attempts <= 1) {
+      retry()
+    } else {
+      console.warn('[SupportChat] 异步加载失败，已停止自动重试', error)
+      fail()
+    }
+  }
+})
+const SupportChat = defineComponent({
+  name: 'SupportChatAsyncHost',
+  setup: () => () => h(SupportChatImpl, { key: supportChatReloadTick.value })
+})
 
 const router = useRouter()
 const route = useRoute()
@@ -176,6 +215,7 @@ const route = useRoute()
 // 用户习惯收集（分析类 Cookie 授权门控在 tracker 内部）：30 分钟窗口内的路由切换只记 1 次访问
 watch(() => route.path, () => { try { recordVisit() } catch (e) { /* 收集永不影响浏览 */ } }, { immediate: true })
 const user = useUserStore()
+const caps = useCapabilityStore()
 
 /**
  * 平台业务账号标签：登录后才在页头显示，用于标明账号类型的人员
@@ -189,7 +229,6 @@ const platformRole = computed(() => {
   return null
 })
 const cart = useCartStore()
-const settings = useSettingsStore()
 
 const NAV_PATHS = [
   { key: 'home', match: (p) => p === '/' },
@@ -325,7 +364,9 @@ onMounted(async () => {
     await user.fetchMe()
   }
   if (user.logged) {
-    cart.load()
+    // 购物车角标是弱依赖：/cart/list 失败不能让首页产生未处理 rejection；
+    // 错误提示由请求拦截器统一负责，这里只吞掉 Promise（与 Cart.vue 同口径）
+    cart.load().catch(() => {})
     startUnreadPolling()
   }
   nextTick(updateIndicator)
@@ -392,8 +433,8 @@ function onTap(e) {
   tapFeedback(e.currentTarget)
 }
 async function doLogout() {
+  // user.logout 内部统一清理 membership/cart/settings/profile（含 IndexedDB settings 缓存）
   await user.logout()
-  settings.clear() // 退出后恢复默认外观
   router.push('/login')
 }
 
@@ -486,6 +527,12 @@ function secretTap() {
 @media (max-width: 991px) {
   .logo { margin-right: 16px; }
   .header-inner { gap: 8px; }
+  /* 平板 768–991：头部改为两行（品牌/操作 + 导航横向滑动），避免桌面单行导航在 768 横向溢出 */
+  .header { height: auto; }
+  .header-inner { flex-wrap: wrap; height: auto; padding: 6px 12px; }
+  .nav-shell { flex-basis: 100%; order: 3; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
+  .nav-shell::-webkit-scrollbar { display: none; }
+  .nav { white-space: nowrap; }
 }
 @media (max-width: 767px) {
   /* 移动端：头部两行布局——品牌+操作区在上，导航独占一行可横向滑动（防 flex 压缩塌缩为 0） */

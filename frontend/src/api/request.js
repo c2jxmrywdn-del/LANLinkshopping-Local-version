@@ -15,15 +15,26 @@ import { isCsrfProtectedMutation } from './csrfPolicy'
  * （user store 依赖 api/index.js，后者依赖本文件）
  */
 function clearSession() {
+  // 先记下当前账号 uid：清理资料缓存/草稿时要按 uid 命名空间精确删除
+  let uid = null
+  try {
+    const snap = JSON.parse(localStorage.getItem('ll_user') || 'null')
+    uid = snap && snap.userId != null ? snap.userId : null
+  } catch (e) { /* 快照损坏按无 uid 处理 */ }
   try {
     localStorage.removeItem('ll_user')
   } catch (e) { /* 隐私模式下 localStorage 可能抛错，忽略 */ }
   import('../store/user').then(({ useUserStore }) => {
     try {
       const store = useUserStore()
+      uid = store.user && store.user.userId != null ? store.user.userId : uid
       store.user = null
       store.chatUnread = 0
     } catch (e) { /* pinia 未激活时忽略，快照已清即可 */ }
+    // P1-01/P1-02：401 与主动注销共用同一套清理（会员/购物车/设置/资料缓存/草稿）
+    import('../utils/sessionCleanup')
+      .then(({ cleanupSession }) => cleanupSession(uid))
+      .catch(() => { /* 清理失败不影响登出语义 */ })
   }).catch(() => { /* store 加载失败不影响登出语义 */ })
 }
 
@@ -77,9 +88,13 @@ export async function fetchCsrfToken() {
 async function ensureCsrfToken() {
   if (csrfToken) return csrfToken
   if (!csrfTokenRequest) {
-    csrfTokenRequest = fetchCsrfToken().finally(() => {
+    const pending = fetchCsrfToken().finally(() => {
       csrfTokenRequest = null
     })
+    // 共享 Promise 创建即挂兜底：fire-and-forget 调用方不 await 时也不会产生
+    // unhandledrejection；显式 await 的调用方仍会收到同一受控错误（401/网络失败）
+    pending.catch(() => {})
+    csrfTokenRequest = pending
   }
   return csrfTokenRequest
 }
@@ -91,16 +106,47 @@ function isCsrfFailure(status, body) {
 
 // 换新令牌并重放一次原请求（config._retried 防循环）
 async function retryWithCsrf(config) {
-  await fetchCsrfToken()
+  try {
+    // 必须强制拉新令牌（403 CSRF 说明缓存令牌已失效），不能走 ensureCsrfToken 的缓存分支
+    await fetchCsrfToken()
+  } catch (e) {
+    // 令牌端点 401（会话过期）时不能静默失败：补一次清会话+登录跳转
+    if (isUnauthorizedError(e)) throw sessionExpiredError(config)
+    throw e
+  }
   config._retried = true
   config.headers = config.headers || {}
   config.headers['X-CSRF-TOKEN'] = csrfToken
   return request(config)
 }
 
+function isUnauthorizedError(e) {
+  return Number(e?.bizCode) === 401 || Number(e?.response?.status) === 401
+}
+
+/**
+ * CSRF 引导期会话失效：令牌端点以 silent 请求 401 是预期行为，不能沿用 silent 语义吞掉；
+ * 这里统一清会话、跳登录（带当前路径），并返回一个标记 silent 的错误避免二次 toast/跳转。
+ */
+function sessionExpiredError(config) {
+  clearSession()
+  const current = router.currentRoute.value
+  const redirect = current && current.fullPath && current.path !== '/login' ? current.fullPath : undefined
+  router.push({ path: '/login', query: redirect ? { redirect } : {} })
+  const authErr = new Error('登录已过期，请重新登录')
+  authErr.bizCode = 401
+  authErr.config = { ...(config || {}), silent: true }
+  return authErr
+}
+
 request.interceptors.request.use(async (config) => {
   if (isCsrfProtectedMutation(config)) {
-    await ensureCsrfToken()
+    try {
+      await ensureCsrfToken()
+    } catch (e) {
+      if (isUnauthorizedError(e)) throw sessionExpiredError(config)
+      throw e
+    }
     config.headers = config.headers || {}
     config.headers['X-CSRF-TOKEN'] = csrfToken
   }
@@ -156,7 +202,8 @@ request.interceptors.response.use(
       return Promise.reject(bizErr)
     }
     hideBusyLoading(180)
-    return body.data
+    // 200/204 空体或不含 R 信封的响应体：返回原值而不是 body.data（undefined.data 会 TypeError）
+    return body ? body.data : body
   },
   (err) => {
     const resp = err.response

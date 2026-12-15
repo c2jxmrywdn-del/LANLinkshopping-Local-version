@@ -3,6 +3,7 @@ package com.lanlink.shopping.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.lanlink.shopping.common.BusinessException;
 import com.lanlink.shopping.common.R;
+import com.lanlink.shopping.common.ValidationRules;
 import com.lanlink.shopping.common.storage.StorageService;
 import com.lanlink.shopping.config.UserContext;
 import com.lanlink.shopping.entity.Product;
@@ -56,6 +57,8 @@ public class ProductController {
     }
 
     private static final long MAX_IMG_SIZE = 5 * 1024 * 1024;
+    /** 公开分页上限：避免 size=10000 这类请求拖垮 DB；超过按参数错误拒绝。 */
+    private static final long MAX_PAGE_SIZE = 100;
 
     /**
      * 商城商品分页（公开）。personalization=true 且登录且 analytics 已授权时走个性化推流
@@ -71,6 +74,8 @@ public class ProductController {
                           @RequestParam(defaultValue = "false") boolean personalization,
                           @RequestHeader(value = "Cookie", required = false) String cookie,
                           HttpServletRequest request) {
+        requirePage(current, size);
+        requireKeyword(keyword);
         // 语义搜索：有关键词且无结构化筛选时走 jieba+向量双路 RRF + 多目标融合重排
         //（userId/ll_analytics Cookie 透传作 Per 分量双信号，SearchService 内部门控降级）
         IPage<Product> page = hasText(keyword)
@@ -107,6 +112,27 @@ public class ProductController {
 
     private static boolean hasText(String s) {
         return s != null && !s.isBlank();
+    }
+
+    /**
+     * 公开分页参数校验：current≥1、size 1..100。
+     *
+     * <p>此前 current=-1/size=-5 会被当作正常分页返回 200、size=10000 也会被接受，
+     * 既掩盖调用方错误，也给了大页拖库的口子。非法参数按项目约定用业务码 400 拒绝
+     * （{@link BusinessException} 由全局异常处理器映射为 R.code=400）。
+     */
+    private static void requirePage(long current, long size) {
+        if (current < 1 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new BusinessException(400, "分页参数不合法：current 必须 ≥1，size 必须在 1~" + MAX_PAGE_SIZE + " 之间");
+        }
+    }
+
+    /** 公开搜索关键词边界：超长串会触发分词 + 嵌入推理，必须按参数错误拒绝（防资源消耗）。 */
+    private static void requireKeyword(String keyword) {
+        if (keyword != null && keyword.length() > ValidationRules.SEARCH_KEYWORD_MAX) {
+            throw new BusinessException(400,
+                    "搜索关键词不合法：长度不能超过 " + ValidationRules.SEARCH_KEYWORD_MAX + " 个字符");
+        }
     }
 
     private static String analyticsCookie(String cookieHeader) {

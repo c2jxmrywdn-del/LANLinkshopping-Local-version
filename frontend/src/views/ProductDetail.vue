@@ -288,7 +288,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CheckCircle2, Volume2, Square, Lock ,TrendingUp, ChevronDown, BellPlus, BellRing, Eye, ChevronRight, MessageCircle} from 'lucide-vue-next'
 import PriceChart from '../components/ui/PriceChart.vue'
@@ -539,15 +539,28 @@ async function loadPriceTrend() {
     if (product.length) out.push({ name: '商品价', color: '#1E6EB8', data: product })
     if (bench.length) out.push({ name: '行业基准', color: '#c97e12', data: bench, dashed: true, width: 1.6, fill: false })
     trendSeries.value = out
-    // 已有订阅则直接显示"已开启"态
-    try {
-      const mine = await priceMonitorApi.productAlerts(route.params.id, { silent: true })
-      alertCreated.value = (mine || []).some(a => a.conditionType === 'BELOW')
-    } catch (e) { /* 未登录静默 */ }
+    // 已有订阅则直接显示"已开启"态（匿名不请求 authed 端点）
+    await loadMyAlert()
   } catch (e) { /* 走势加载失败静默：不阻塞商品主流程 */ } finally {
     trendLoaded.value = true
   }
 }
+
+/**
+ * 登录用户才拉「我的降价提醒」：productAlerts 是 authed 端点，
+ * 匿名请求会产生一次 401 控制台噪音；登录态晚于详情页挂载时就绪的场景由下面 watch 补拉。
+ */
+async function loadMyAlert() {
+  if (!user.logged) {
+    alertCreated.value = false
+    return
+  }
+  try {
+    const mine = await priceMonitorApi.productAlerts(route.params.id, { silent: true })
+    alertCreated.value = (mine || []).some(a => a.conditionType === 'BELOW')
+  } catch (e) { /* 提醒状态保持 false，不阻塞主流程 */ }
+}
+watch(() => user.logged, (logged) => { if (logged) loadMyAlert() })
 
 async function subscribeAlert() {
   if (needLogin()) return

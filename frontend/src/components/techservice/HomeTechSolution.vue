@@ -139,7 +139,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
@@ -152,6 +152,8 @@ import { useUserStore } from '../../store/user'
 const router = useRouter()
 const user = useUserStore()
 const formOpen = ref(false)
+const emit = defineEmits(['ready'])
+onMounted(() => nextTick(() => emit('ready')))
 // 提交主体只限普通用户与商户：运营账号的职责是审核发布与抢单，不作为需求方发单
 const canSubmit = computed(() => user.logged && !user.isAdmin)
 // 按钮文案随身份变化：未登录引导登录，运营账号引导去后台

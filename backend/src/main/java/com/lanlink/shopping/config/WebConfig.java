@@ -65,6 +65,9 @@ public class WebConfig implements WebMvcConfigurer {
                         "/attachment/**",
                         // 商品主图上传（POLICIES 有 /product/image 条目）：5MB 图片解码+对象写入，须限流
                         "/product/image",
+                        // 公开商品搜索：keyword 触发 jieba+embedding+KNN，匿名可调；POLICIES 有
+                        // /product/page 且开启 throttleGet，必须同步注册（否则拦截器不执行 = 无限流）
+                        "/product/page",
                         // AI 标题润色（POLICIES 有 /product/ai/* 前缀条目）：单请求 10-30s 模型推理，
                         // Spring Ant 语义注册（POLICIES 表内是 "/*" 前缀 startsWith 语义，勿混用）
                         "/product/ai/**",
@@ -179,8 +182,8 @@ public class WebConfig implements WebMvcConfigurer {
                         // 商户 SKU 多规格树读写（SKU 切片 Task 3）：与前端 csrfPolicy.js
                         // /^\/product\/my\/sku\// 同步；已被上一条 /product/my/** 覆盖，显式登记以自注释
                         "/product/my/sku/**",
-                        // 商户流量事件上报（登录态写库）——被 /merchant/** 覆盖，保留显式条目以自注释
-                        "/merchant/traffic/events",
+                        // 商户流量事件上报为匿名公开写（无会话权威）：CsrfInterceptor 内显式豁免，
+                        // 仅保留 60/min 限流；此处不再登记（/merchant/** 的匹配由拦截器豁免兜住）
                         // 价格预警订阅 + AI 问答
                         "/price-monitor/alerts", "/price-monitor/alerts/*", "/price-monitor/ask",
                         // 价格监控管理端写端点（因子重算/单商品刷新）：同样不在 /admin/** 下

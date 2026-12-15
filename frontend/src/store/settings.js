@@ -1,7 +1,7 @@
 // 系统设置 store：加载 / 乐观更新 / 重置 + 外观（主题、字号、语言）应用
 import { defineStore } from 'pinia'
 import { userApi } from '../api'
-import { getCache, setCache } from '../utils/idb'
+import { getCache, setCache, idbDel } from '../utils/idb'
 import { setLocale } from '../i18n'
 import { LOCALE_STORAGE_KEY } from '../utils/localeDetect'
 
@@ -31,12 +31,15 @@ export const useSettingsStore = defineStore('settings', {
   state: () => ({
     settings: null,
     loaded: false,
-    isDark: false // 供 App.vue 的 antd 主题算法使用
+    isDark: false, // 供 App.vue 的 antd 主题算法使用
+    epoch: 0       // 账号切换代数：clear 后丢弃迟到的旧账号响应
   }),
   actions: {
     /** 先读 IndexedDB 缓存兜底展示，再后台拉取刷新；网络失败且有缓存则静默 */
     async load() {
+      const epoch = this.epoch
       const cached = await getCache('settings')
+      if (epoch !== this.epoch) return
       if (cached) {
         this.settings = cached
         this.loaded = true
@@ -44,11 +47,14 @@ export const useSettingsStore = defineStore('settings', {
       }
       try {
         const data = await userApi.getSettings()
+        // 注销/切换账号后迟到的响应属于上一个账号：丢弃
+        if (epoch !== this.epoch) return
         this.settings = data
         this.loaded = true
         setCache('settings', data, 24 * 60 * 60 * 1000)
         this.applyAppearance()
       } catch (e) {
+        if (epoch !== this.epoch) return
         if (!cached) throw e
       }
     },
@@ -102,11 +108,18 @@ export const useSettingsStore = defineStore('settings', {
           return next
         })
     },
-    /** 登出后清空并回到默认外观 */
+    /** 登出后清空并回到默认外观（P1-01：同时删 IndexedDB 缓存，防 B 登录前看到 A 的主题/语言） */
     clear() {
+      this.epoch += 1
       this.settings = null
       this.loaded = false
       this.applyAppearance()
+      // 返回删除 Promise：注销流程可 await，避免 B 登录瞬间读到 A 的缓存
+      try {
+        return idbDel('settings').catch(() => {})
+      } catch (e) {
+        return Promise.resolve()
+      }
     },
     /** 根据 settings.appearance 应用主题 / 字号 / 语言（无 settings 时按默认值） */
     applyAppearance() {

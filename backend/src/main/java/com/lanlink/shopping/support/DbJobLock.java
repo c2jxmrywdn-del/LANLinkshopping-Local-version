@@ -1,9 +1,13 @@
 package com.lanlink.shopping.support;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.ConnectionProxy;
 import org.springframework.stereotype.Component;
+
+import javax.sql.DataSource;
 
 /**
  * 跨实例定时任务互斥（基于 MySQL 命名锁，零新依赖）。
@@ -67,15 +71,50 @@ public class DbJobLock {
                 task.run();
                 return Boolean.TRUE;
             } finally {
-                // 必须显式释放：连接会回到池里被复用，不释放会让锁一直被这个会话占着
-                try (java.sql.PreparedStatement ps = con.prepareStatement("SELECT RELEASE_LOCK(?)")) {
-                    ps.setString(1, lockName);
-                    ps.executeQuery().close();
-                } catch (Exception releaseError) {
-                    log.warn("[job-lock] {} 释放失败（连接关闭后会自动释放）: {}", lockName, releaseError.getMessage());
-                }
+                releaseOrDiscard(con, lockName);
             }
         });
         return Boolean.TRUE.equals(ran);
+    }
+
+    /**
+     * 释放命名锁。释放失败不能只 warn：连接会回到池里被复用，而 MySQL {@code GET_LOCK}
+     * 是<b>会话级</b>锁，会跟着这个物理连接一直滞留，下一个借到该连接的实例甚至可能
+     * 「继承」这把锁。因此释放失败时必须让物理连接真正关闭（MySQL 在会话断开时自动释放
+     * 全部命名锁）。
+     *
+     * <p>{@link JdbcTemplate#execute(org.springframework.jdbc.core.ConnectionCallback)}
+     * 回调里的 Connection 是 close 被抑制的 {@link ConnectionProxy}，直接 {@code close()}
+     * 不会关闭底层连接。这里先取回目标连接（池代理对象）：Hikari 池用
+     * {@link HikariDataSource#evictConnection(java.sql.Connection)} 关闭物理连接；
+     * 其他 DataSource/直连退化为 {@code target.close()}（尽力而为，连接断开即释放锁）。
+     */
+    private void releaseOrDiscard(java.sql.Connection con, String lockName) {
+        try (java.sql.PreparedStatement ps = con.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+            ps.setString(1, lockName);
+            ps.executeQuery().close();
+        } catch (Exception releaseError) {
+            log.warn("[job-lock] {} 释放失败，丢弃连接以终止会话级命名锁: {}", lockName, releaseError.getMessage());
+            discardConnection(con);
+        }
+    }
+
+    private void discardConnection(java.sql.Connection con) {
+        java.sql.Connection target = (con instanceof ConnectionProxy proxy)
+                ? proxy.getTargetConnection() : con;
+        DataSource dataSource = jdbc.getDataSource();
+        if (dataSource instanceof HikariDataSource hikari) {
+            try {
+                hikari.evictConnection(target);
+                return;
+            } catch (RuntimeException evictError) {
+                log.warn("[job-lock] 驱逐 Hikari 连接失败，回退到 target.close(): {}", evictError.getMessage());
+            }
+        }
+        try {
+            target.close();
+        } catch (Exception closeError) {
+            log.warn("[job-lock] 关闭连接失败（连接断开后 MySQL 也会释放命名锁）: {}", closeError.getMessage());
+        }
     }
 }

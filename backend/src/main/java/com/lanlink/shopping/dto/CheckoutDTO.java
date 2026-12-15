@@ -40,7 +40,9 @@ public class CheckoutDTO {
     /**
      * 幂等键（需求 2：防重复提交）。前端在打开结算页时生成 UUID，
      * 同一结算动作重试必须携带同一 key，服务端据此拦截重复下单。
+     * 长度与 t_idempotent_token.biz_key VARCHAR(64) 对齐，超长直接 400 而不是落库 503。
      */
+    @Size(max = ValidationRules.IDEMPOTENT_KEY_MAX, message = "幂等键过长")
     private String idempotentKey;
 
     /**

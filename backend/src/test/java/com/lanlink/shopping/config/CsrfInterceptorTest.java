@@ -73,6 +73,16 @@ class CsrfInterceptorTest {
         assertEquals(first, req.getSession().getAttribute(CsrfInterceptor.TOKEN_ATTR));
     }
 
+    @Test
+    void anonymousTrafficTelemetryIsExemptFromCsrf() throws Exception {
+        // 匿名公开埋点：无会话/令牌，后端显式豁免（与 AuthInterceptor、前端 csrfPolicy 三处同步）
+        assertTrue(interceptor.preHandle(request("POST", "/merchant/traffic/events"),
+                new MockHttpServletResponse(), new Object()));
+        // 其它 /merchant 写端点仍必须带令牌
+        assertFalse(interceptor.preHandle(request("POST", "/merchant/apply"),
+                new MockHttpServletResponse(), new Object()));
+    }
+
     private MockHttpServletRequest request(String method, String path) {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setMethod(method);

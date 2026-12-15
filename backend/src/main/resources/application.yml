@@ -1,5 +1,13 @@
 server:
   port: 8080
+  # 优雅停机：收到 SIGTERM 后停止接新请求，等待在途请求完成（等待上限见 spring.lifecycle）。
+  shutdown: graceful
+  # HTTP 压缩：文本类响应 >1KB 时 gzip。nginx 侧对 /api/ 不再强制 gzip off，
+  # 已压缩响应（Content-Encoding）透传不二次压缩，静态资源由 gzip_static 兜底。
+  compression:
+    enabled: true
+    mime-types: application/json,application/javascript,text/css,text/plain,text/html,application/xml,image/svg+xml
+    min-response-size: 1024
   servlet:
     context-path: /api
     encoding:
@@ -16,6 +24,9 @@ server:
 spring:
   profiles:
     default: dev
+  # 优雅停机等待窗口：与 server.shutdown=graceful 配套，30s 足够排空常规请求
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   task:
     scheduling:
       # 本地知识库 outbox、商品索引、资讯抓取等定时任务并行，避免默认 1 线程互相饿死。
@@ -200,6 +211,35 @@ lanlink:
     max-uses: ${LANLINK_INVITE_MAX_USES:0}
     register-url: ${LANLINK_INVITE_REGISTER_URL:http://localhost:5173/register}
     merchant-apply-url: ${LANLINK_INVITE_MERCHANT_APPLY_URL:http://localhost:5173/merchant}
+  # 能力目录 / 模块开关（扩展地基）：GET /api/platform/capabilities 输出 apiVersion + 启用模块 + 行业目录。
+  # 新增业务域在此登记 code（Map 键）/version/description；下线模块只置 enabled=false，前端按 apiVersion 兼容探测。
+  platform:
+    api-version: v1
+    modules:
+      rfq:
+        enabled: true
+        version: v1
+        description: 询价报价（RFQ）
+      techservice:
+        enabled: true
+        version: v1
+        description: 技术服务
+      credit-term:
+        enabled: true
+        version: v1
+        description: 账期结算
+      live:
+        enabled: true
+        version: v1
+        description: 直播
+      membership:
+        enabled: true
+        version: v1
+        description: 会员
+      settlement:
+        enabled: true
+        version: v1
+        description: 平台结算
 
 # 消息队列消费通道开关（out/storage-mq-plan.md B4）：mq=走 RabbitMQ（默认），event=回退 Spring 事件。
 # 必须用占位符显式桥接：Boot 宽松绑定对带连字符属性走去连字符形式（APP_MQ_ORDERFLOW），

@@ -34,8 +34,9 @@ describe('CSRF request policy', () => {
     expect(isCsrfProtectedMutation({ method: 'post', url: '/admin/ab/1' })).toBe(true)
   })
 
-  it('covers merchant traffic events and price alert subscriptions', () => {
-    expect(isCsrfProtectedMutation({ method: 'post', url: '/merchant/traffic/events' })).toBe(true)
+  it('leaves anonymous public telemetry alone and covers price alert subscriptions', () => {
+    // 匿名流量埋点：无会话权威，后端 CsrfInterceptor 显式豁免；匿名阶段不能要求令牌
+    expect(isCsrfProtectedMutation({ method: 'post', url: '/merchant/traffic/events' })).toBe(false)
     expect(isCsrfProtectedMutation({ method: 'post', url: '/price-monitor/alerts' })).toBe(true)
     expect(isCsrfProtectedMutation({ method: 'delete', url: '/price-monitor/alerts/12' })).toBe(true)
   })

@@ -170,41 +170,22 @@ public class SupportController {
                 // 带附件时必须进入模型/MCP 分支：eligibleForAiModel 只看文本意图，
                 // 文档类问题（如「文档里的订单号」）会被判为不可答而漏掉附件证据。
                 } else if (substantive || StringUtils.hasText(media.text()) || decision.isComplexDiverted()) {
-                    // 复杂问题/带附件：优先让本地模型经 MCP 只读工具取数后作答（答案可追溯到工具轨迹）。
+                    // 本站 RAG + 商品实体回补只做一次：同时供 MCP/外部模型与本地降级使用。
+                    PlatformGrounding platform = buildPlatformGrounding(question, matched, kbAnswer, english);
+                    // 复杂问题/带附件：优先经 AI 网关调用只读工具 + 注入本站 RAG 资料后作答。
                     java.util.Optional<SupportMcpAnswerService.Answer> mcp = java.util.Optional.empty();
                     try {
-                        mcp = mcpAnswer.answer(question, media.text());
+                        mcp = mcpAnswer.answer(question, media.text(), platform.text(), decision);
                     } catch (Exception mcpEx) {
-                        // 含来源校验失败（502）：一律降级本地 RAG/知识库，绝不再外呼答案。
+                        // 含来源校验失败（502/403）：一律降级本地 RAG/知识库，绝不再外呼答案。
                         log.warn("[support] mcp answer unavailable: {}", mcpEx.getMessage());
                     }
                     if (mcp.isPresent()) {
                         answer = mcp.get().text();
                         answerSource = "MCP";
                         evidence = summarizeTrace(mcp.get().traceJson());
-                    } else if (supportAi.available()) {
-                        String ragContext = "";
-                        try {
-                            com.lanlink.shopping.module.aikb.KnowledgeRagService.RagContext ctx =
-                                    rag.buildContext(question, 6, RAG_MIN_SCORE, english);
-                            if (ctx.usable()) ragContext = ctx.text();
-                        } catch (Exception ragEx) {
-                            log.warn("[support] rag retrieval skipped: {}", ragEx.getMessage());
-                        }
-                        StringBuilder grounding = new StringBuilder();
-                        if (StringUtils.hasText(matched)) grounding.append(kbAnswer);
-                        if (!ragContext.isEmpty()) {
-                            if (grounding.length() > 0) grounding.append("\n\n");
-                            grounding.append(ragContext);
-                        }
-                        // 商品实体精准回补：若向量检索未命中或未命中具体商品，从 t_product 在售表精准回补最新商品知识卡片
-                        if (ragContext.isEmpty() || !ragContext.contains("【商品编号")) {
-                            String entityCard = tryProductEntityFallback(question, english);
-                            if (!entityCard.isEmpty()) {
-                                if (grounding.length() > 0) grounding.append("\n\n");
-                                grounding.append(entityCard);
-                            }
-                        }
+                    } else if (supportAi.available(decision.isComplexDiverted())) {
+                        StringBuilder grounding = new StringBuilder(platform.text());
                         // MCP 不可用时附件证据不能丢：一并交给本地 RAG 组织答案。
                         if (StringUtils.hasText(media.text())) {
                             if (grounding.length() > 0) grounding.append("\n\n");
@@ -213,12 +194,14 @@ public class SupportController {
 
                         String modelText = null;
                         if (grounding.length() > 0) {
-                            modelText = supportAi.answerRag(question, grounding.toString()).orElse(null);
+                            modelText = supportAi.answerRag(question, grounding.toString(),
+                                    decision.isComplexDiverted()).orElse(null);
                         } else if (StringUtils.hasText(matched)) {
                             // 无检索资料但命中条目：对权威答案做纯润色
-                            modelText = supportAi.answer(question, kbAnswer).orElse(null);
+                            modelText = supportAi.answer(question, kbAnswer,
+                                    decision.isComplexDiverted()).orElse(null);
                         }
-                        boolean hasRag = !ragContext.isEmpty() || grounding.length() > 0;
+                        boolean hasRag = grounding.length() > 0;
                         if (modelText != null) {
                             answer = modelText;
                             answerSource = hasRag ? "RAG" : "AI";
@@ -226,7 +209,7 @@ public class SupportController {
                         boolean deflected = modelText == null || modelText.contains("超出知识库范围")
                                 || (english && containsCjk(modelText));
                         if (english && hasRag && deflected) {
-                            String extracted = contextExtract(ragContext, true);
+                            String extracted = contextExtract(platform.ragContext(), true);
                             if (!extracted.isBlank()) {
                                 answer = extracted;
                                 answerSource = "RAG";
@@ -235,7 +218,7 @@ public class SupportController {
                     }
                 }
             } catch (Exception ex) {
-                // 主客服服务异常 → 备用链路接管（知识问答仍只走本地知识库；外部模型仅限寒暄润色）
+                // 主客服服务异常 → 备用链路接管（知识问答仍只走本地知识库）
                 log.error("[support] primary answer failed, switching to fallback", ex);
                 answer = fallbackService.answerInBackup(question);
             }
@@ -244,6 +227,13 @@ public class SupportController {
                 if (answer.equals(answers.greeting())) answer = answers.englishGreeting();
                 else if (answer.equals(answers.selfIntro())) answer = answers.englishSelfIntro();
                 else if (answer.equals(answers.fallback())) answer = answers.englishFallback();
+            }
+            // 所有模型/工具输出统一过输出约束（KB 权威答案不动）：
+            // 去除工具引用/思考标记/来源元话术，英文提问清 CJK，超长按句末截断。
+            if (!"KB".equals(answerSource) && answer != null) {
+                String safe = com.lanlink.shopping.support.orchestrator.SupportOutputGuard.sanitize(answer, english);
+                answer = StringUtils.hasText(safe)
+                        ? safe : (english ? answers.englishFallback() : answers.fallback());
             }
             // 英文模式下的终态清洗：去除模型可能夹带的残留汉字/假名/全角标点（保留 ¥ 与数字）。
             if (english && ("RAG".equals(answerSource) || "AI".equals(answerSource))) {
@@ -320,7 +310,10 @@ public class SupportController {
         String fallback = answers.fallback();
         SupportRequestGuard.ProxyChannel channel = guard.authorizedChannel(request);
         if (channel == SupportRequestGuard.ProxyChannel.NONE) {
-            SupportAiAnswerService.sendSimulatedStream(emitter, fallback, "KB");
+            // 与 /support/ask 同一 fail-closed 语义：未带可信代理密钥/平台 Key 时返回真实 403。
+            // 前端 askStream 检测 !response.ok 后会回退到非流式 /support/ask，不消耗 AI/知识库。
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            emitter.complete();
             return emitter;
         }
 
@@ -383,12 +376,15 @@ public class SupportController {
 
             // 组合接地检索 (KB + Hybrid RAG + 商品在售卡片)
             final String finalVisitorToken = visitorToken;
+            final String finalKbAnswer = kbAnswer;
+            final String finalMatched = matched;
+            final boolean finalEnglish = english;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
-                // MCP 优先：先用非流式拿完整答案，再按 SSE 分片重放——前端协议不变，
-                // 答案仍来自本地模型 + 本项目只读工具；失败才回落到原有流式 RAG。
+                PlatformGrounding platform = buildPlatformGrounding(question, finalMatched, finalKbAnswer, finalEnglish);
+                // MCP 优先：经 AI 网关调用只读工具 + 注入本站 RAG 资料，非流式取完整答案后按 SSE 分片重放。
                 try {
                     java.util.Optional<SupportMcpAnswerService.Answer> mcp =
-                            mcpAnswer.answer(question, media.text());
+                            mcpAnswer.answer(question, media.text(), platform.text(), decision);
                     if (mcp.isPresent()) {
                         String full = mcp.get().text();
                         SupportAiAnswerService.sendChunkedStream(emitter, full, "MCP", 32);
@@ -404,34 +400,13 @@ public class SupportController {
                 } catch (Exception mcpEx) {
                     log.warn("[support-stream] mcp answer unavailable: {}", mcpEx.getMessage());
                 }
-                if (!supportAi.available()) {
+                if (!supportAi.available(decision.isComplexDiverted())) {
                     // 网关 MCP 与流式直连都不可用：知识库兜底，保证 SSE 一定收尾。
-                    SupportAiAnswerService.sendSimulatedStream(emitter, kbAnswer, "KB");
+                    SupportAiAnswerService.sendSimulatedStream(emitter, finalKbAnswer, "KB");
                     return;
                 }
                 try {
-                    String ragContext = "";
-                    try {
-                        com.lanlink.shopping.module.aikb.KnowledgeRagService.RagContext ctx =
-                                rag.buildContext(question, 6, RAG_MIN_SCORE, english);
-                        if (ctx.usable()) ragContext = ctx.text();
-                    } catch (Exception ragEx) {
-                        log.warn("[support-stream] rag retrieval skipped: {}", ragEx.getMessage());
-                    }
-
-                    StringBuilder grounding = new StringBuilder();
-                    if (StringUtils.hasText(matched)) grounding.append(kbAnswer);
-                    if (!ragContext.isEmpty()) {
-                        if (grounding.length() > 0) grounding.append("\n\n");
-                        grounding.append(ragContext);
-                    }
-                    if (ragContext.isEmpty() || !ragContext.contains("【商品编号")) {
-                        String entityCard = tryProductEntityFallback(question, english);
-                        if (!entityCard.isEmpty()) {
-                            if (grounding.length() > 0) grounding.append("\n\n");
-                            grounding.append(entityCard);
-                        }
-                    }
+                    StringBuilder grounding = new StringBuilder(platform.text());
                     // MCP 不可用时附件证据不能丢：交给本地流式 RAG 一起组织答案。
                     if (StringUtils.hasText(media.text())) {
                         if (grounding.length() > 0) grounding.append("\n\n");
@@ -446,10 +421,10 @@ public class SupportController {
                                 log.warn("[support-stream] persist turn failed: {}", e.getMessage());
                             }
                         }
-                    });
+                    }, decision.isComplexDiverted());
                 } catch (Exception ex) {
                     log.error("[support-stream] pipeline execution error", ex);
-                    SupportAiAnswerService.sendSimulatedStream(emitter, kbAnswer, "FALLBACK");
+                    SupportAiAnswerService.sendSimulatedStream(emitter, finalKbAnswer, "FALLBACK");
                 }
             });
 
@@ -590,6 +565,39 @@ public class SupportController {
         cleaned = cleaned.replaceAll("[,;:.\\s]+$", "").trim();
         if (cleaned.isEmpty()) return EN_OUT_OF_SCOPE_FALLBACK;
         return cleaned;
+    }
+
+    /**
+     * 本站专业客服的 RAG 接地：KB 权威答案 + Hybrid RAG + 商品实体实时回补。
+     * 只构建一次，MCP/外部模型与本地降级共用，避免同题重复检索。
+     */
+    private PlatformGrounding buildPlatformGrounding(String question, String matched, String kbAnswer, boolean english) {
+        StringBuilder grounding = new StringBuilder();
+        if (StringUtils.hasText(matched)) grounding.append(kbAnswer);
+        String ragContext = "";
+        try {
+            com.lanlink.shopping.module.aikb.KnowledgeRagService.RagContext ctx =
+                    rag.buildContext(question, 6, RAG_MIN_SCORE, english);
+            if (ctx.usable()) ragContext = ctx.text();
+        } catch (Exception ragEx) {
+            log.warn("[support] rag retrieval skipped: {}", ragEx.getMessage());
+        }
+        if (!ragContext.isEmpty()) {
+            if (grounding.length() > 0) grounding.append("\n\n");
+            grounding.append(ragContext);
+        }
+        // 商品实体精准回补：向量检索未命中具体商品时，从在售表实时组装知识卡片
+        if (ragContext.isEmpty() || !ragContext.contains("【商品编号")) {
+            String entityCard = tryProductEntityFallback(question, english);
+            if (!entityCard.isEmpty()) {
+                if (grounding.length() > 0) grounding.append("\n\n");
+                grounding.append(entityCard);
+            }
+        }
+        return new PlatformGrounding(grounding.toString(), ragContext);
+    }
+
+    private record PlatformGrounding(String text, String ragContext) {
     }
 
     /**

@@ -12,7 +12,11 @@
     <div class="order-tabs">
       <FluidAnimatedTabs v-model="filter" :items="orderTabs" variant="pill" />
     </div>
-    <a-table :data-source="filteredOrders" :columns="cols" row-key="orderNo" :loading="loading" :scroll="{ x: 1020 }">
+    <!-- 列表错误态：加载失败时保留页面结构并给可重试入口；toast 由请求拦截器统一负责 -->
+    <a-alert v-if="loadError" type="error" show-icon :message="loadError" class="orders-load-error">
+      <template #action><a-button size="small" @click="load">重试</a-button></template>
+    </a-alert>
+    <a-table v-if="!isMobile" :data-source="filteredOrders" :columns="cols" row-key="orderNo" :loading="loading" :scroll="{ x: 1020 }">
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'total'">
           ¥{{ record.totalAmount }}
@@ -49,7 +53,42 @@
         </template>
       </template>
     </a-table>
-    <a-empty v-if="!loading && orders.length === 0" description="还没有订单">
+    <!-- Phase B 切片 3：移动端订单卡片（桌面表格保留） -->
+    <div v-if="isMobile" class="orders-mobile">
+      <div v-for="record in filteredOrders" :key="record.orderNo" class="order-card">
+        <div class="oc-head">
+          <span class="oc-no">订单号 {{ record.orderNo }}</span>
+          <a-tag>{{ statusMap[record.orderStatus] || record.orderStatus }}</a-tag>
+        </div>
+        <div class="oc-meta">
+          <span>{{ payTypeText[record.payType] || record.payType || '—' }}</span>
+          <span>{{ record.createTime }}</span>
+        </div>
+        <div class="oc-amount">
+          <span>金额</span><b>¥{{ record.totalAmount }}</b>
+          <a-tag :color="record.payStatus === 1 ? 'green' : (record.payStatus === 2 ? 'purple' : 'orange')">
+            {{ record.payStatus === 1 ? '已支付' : (record.payStatus === 2 ? '已退款' : '未支付') }}
+          </a-tag>
+        </div>
+        <div v-if="record.refundStatus === 'applied'" class="rf rf-wait">退款申请中 · 待商家初审</div>
+        <div v-else-if="record.refundStatus === 'rejected'" class="rf rf-rej">退款申请被驳回：{{ record.refundRejectReason || '不符合退款条件' }}</div>
+        <div v-else-if="record.refundStatus === 'partial'" class="rf">已部分退款 ¥{{ record.refundAmount }}，剩余金额可再次申请</div>
+        <div v-else-if="record.refundStatus === 'success'" class="rf">已全额退款 ¥{{ record.refundAmount }}</div>
+        <div class="oc-actions">
+          <a-button class="ll-touch" @click="$router.push('/orders/' + record.orderNo)">详情</a-button>
+          <a-button v-if="record.payStatus === 0 && record.orderStatus === 0 && record.payType !== 'term'" class="ll-touch" type="primary" @click="openPay(record)">支付</a-button>
+          <a-button v-if="Number(record.payStatus) === 1 && record.orderStatus === 1" class="ll-touch" @click="confirmReceipt(record)">确认收货</a-button>
+          <a-button v-if="canReview(record)" class="ll-touch" @click="openOrderReview(record)">评价</a-button>
+          <a-button v-if="canRefund(record)" class="ll-touch" @click="openRefund(record)">申请退款</a-button>
+          <a-button v-if="record.orderStatus === 0 && (record.payStatus === 0 || record.payType === 'term')" class="ll-touch" @click="cancel(record)">取消</a-button>
+        </div>
+      </div>
+      <a-empty v-if="!loading && orders.length === 0" description="还没有订单">
+        <a-button type="primary" @click="$router.push('/mall')">去下单</a-button>
+      </a-empty>
+    </div>
+
+    <a-empty v-if="!isMobile && !loading && orders.length === 0" description="还没有订单">
       <a-space direction="vertical" :size="8">
         <a-button type="primary" @click="$router.push('/mall')">去下单</a-button>
         <a-button type="link" @click="$router.back()">返回</a-button>
@@ -216,6 +255,7 @@ import { buildPayQrPayload, renderQrToDataUrl } from '../utils/qrCode'
 const corporateBank = ref({})
 import RefundEvidenceUpload from '../components/refund/RefundEvidenceUpload.vue'
 import { useUserStore } from '../store/user'
+import { useViewport } from '../utils/useViewport'
 import PaymentMethodSelector from '../components/payment/PaymentMethodSelector.vue'
 import MerchantCorporateBankCard from '../components/payment/MerchantCorporateBankCard.vue'
 import StripeCardElement from '../components/payment/StripeCardElement.vue'
@@ -229,8 +269,10 @@ const $router = useRouter()
 // 仅真实商户显示（admin 的 admin:all 是通配权限，会误命中，需排除）
 const isMerchant = computed(() => !user.isAdmin &&
   (user.hasPerm('merchant:manage') || user.hasPerm('product:publish')))
+const { isMobile } = useViewport()
 const orders = ref([])
 const loading = ref(false)
+const loadError = ref('')
 const filter = ref('all')
 const orderTabs = [
   { value: 'all', label: '全部' },
@@ -308,8 +350,15 @@ function payMethodDisplayName(k) {
 
 async function load() {
   loading.value = true
-  try { orders.value = await orderApi.my() }
-  finally { loading.value = false }
+  loadError.value = ''
+  try {
+    orders.value = await orderApi.my()
+  } catch (e) {
+    // 拦截器已经 toast；这里只落页面内错误态，既避免未处理 rejection，也不重复弹提示
+    loadError.value = '订单加载失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 
 async function openPay(record) {
@@ -624,7 +673,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--ll-primary)}.sub{margin:-10px 0 12px;color:var(--ll-muted)}.merchant-bridge{margin:0 0 14px;border-radius:12px}.order-tabs{margin-bottom:16px}.order-tabs :deep(.ant-radio-button-wrapper){font-size:12px}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--ll-primary)}.sub{margin:-10px 0 12px;color:var(--ll-muted)}.merchant-bridge{margin:0 0 14px;border-radius:12px}.order-tabs{margin-bottom:16px}.orders-load-error{margin:0 0 14px;border-radius:12px}.order-tabs :deep(.ant-radio-button-wrapper){font-size:12px}
 .ch { font-size: 12px; color: var(--ll-muted, #64748b); margin-top: 2px; }
 /* 优惠构成回显行：金额列下方的小字明细 */
 .disc-line { font-size: 12px; color: #067647; margin-top: 2px; }
@@ -764,4 +813,15 @@ onMounted(() => {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Phase B 切片 3：移动端订单卡片（操作按钮 2 列、触控 ≥44px） */
+.orders-mobile { display: flex; flex-direction: column; gap: 12px; }
+.order-card { border: 1px solid var(--ll-border, #e5e7eb); border-radius: 14px; padding: 14px; background: var(--ll-card, #fff); }
+.oc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.oc-no { font-weight: 650; font-size: 13px; word-break: break-all; }
+.oc-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--ll-muted, #64748b); font-size: 12px; margin-top: 6px; }
+.oc-amount { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.oc-amount b { font-size: 18px; color: var(--ll-price, #9b2d20); margin-right: auto; }
+.oc-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.oc-actions .ant-btn { min-height: 44px; width: 100%; }
 </style>

@@ -13,7 +13,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node scripts/check-i18n-duplicates.mjs && vitest run",
-    "lighthouse": "node scripts/lighthouse-check.mjs"
+    "lighthouse": "node scripts/lighthouse-check.mjs",
+    "check:bundle": "node scripts/check-bundle-size.mjs",
+    "antd:scan": "node scripts/antd-usage-scan.mjs",
+    "route:crawl": "node scripts/route-crawl.mjs",
+    "smoke:merchant": "node scripts/merchant-apply-smoke.mjs",
+    "check:cls": "node scripts/cls-check.mjs",
+    "check:responsive": "node scripts/responsive-check.mjs",
+    "check:tables": "node scripts/table-scroll-scan.mjs"
   },
   "dependencies": {
     "@ai-sdk/deepseek": "^3.0.70",
@@ -36,6 +43,7 @@
     "@vitejs/plugin-vue": "^5.2.4",
     "jsdom": "^29.1.1",
     "lighthouse": "^13.5.0",
+    "puppeteer-core": "^25.12.0",
     "vite": "^6.4.5",
     "vitest": "^4.1.11"
   },

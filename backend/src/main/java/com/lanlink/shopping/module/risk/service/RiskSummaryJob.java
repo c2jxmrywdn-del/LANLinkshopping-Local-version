@@ -2,6 +2,8 @@ package com.lanlink.shopping.module.risk.service;
 
 import com.lanlink.shopping.module.risk.mapper.UserRiskEventMapper;
 import com.lanlink.shopping.module.risk.mapper.UserRiskSummaryMapper;
+import com.lanlink.shopping.support.DbJobLock;
+import com.lanlink.shopping.support.ScheduledJobLocks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,6 +30,14 @@ public class RiskSummaryJob {
     private final UserRiskSummaryMapper summaryMapper;
     private final RiskEventService riskEventService;
 
+    /** 可选：纯单测不注入时按单实例语义执行（生产容器必有 DbJobLock）。 */
+    private DbJobLock jobLock;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void setJobLock(DbJobLock jobLock) {
+        this.jobLock = jobLock;
+    }
+
     public RiskSummaryJob(UserRiskEventMapper eventMapper, UserRiskSummaryMapper summaryMapper,
                           RiskEventService riskEventService) {
         this.eventMapper = eventMapper;
@@ -37,16 +47,19 @@ public class RiskSummaryJob {
 
     @Scheduled(cron = "0 */30 * * * ?")
     public void detectAndSummarize() {
-        try {
-            detect();
-        } catch (Exception e) {
-            log.warn("[risk] detect failed: {}", e.getMessage());
-        }
-        try {
-            summarize();
-        } catch (Exception e) {
-            log.warn("[risk] summarize failed: {}", e.getMessage());
-        }
+        // 汇总物化是 clear→rebuild 非幂等序列；多实例并发会互相覆盖：跨实例互斥
+        ScheduledJobLocks.run(jobLock, "lanlink:job:risk-summary", () -> {
+            try {
+                detect();
+            } catch (Exception e) {
+                log.warn("[risk] detect failed: {}", e.getMessage());
+            }
+            try {
+                summarize();
+            } catch (Exception e) {
+                log.warn("[risk] summarize failed: {}", e.getMessage());
+            }
+        });
     }
 
     private void detect() {

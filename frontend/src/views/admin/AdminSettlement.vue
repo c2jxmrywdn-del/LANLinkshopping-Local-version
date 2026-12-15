@@ -152,12 +152,12 @@ import { message, Modal } from 'ant-design-vue'
 import { Plus, RefreshCw } from 'lucide-vue-next'
 import { adminSettlementApi } from '../../api'
 import { locale } from '../../i18n'
-import { UI_ZH_EN_EXTRA } from '../../i18n/zh-en-extra'
+import { uiExtraText } from '../../i18n'
 import { fmtMoney } from '../../utils/merchantStatus'
 
 const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'))
 // 模板 CJK=0：UI 串集中在下方 L 表，txt() 按语言查补充词典（缺失回退中文原文）
-const txt = (zh) => (isEn.value ? (UI_ZH_EN_EXTRA[zh] || zh) : zh)
+const txt = (zh) => (isEn.value ? uiExtraText(zh) : zh)
 
 // 文案表（与 zh-en-extra.js 同名键一一对应）
 const L = {
@@ -261,7 +261,7 @@ const cols = computed(() => [
   { title: txt(L.colPeriod), key: 'period', width: 300 },
   { title: txt(L.colTotalNet), key: 'totalNet', width: 122 },
   { title: txt(L.colCommissionTotal), key: 'commissionTotal', width: 120 },
-  { title: txt(L.colItemCount), dataIndex: 'itemCount', width: 88 },
+  { title: txt(L.colItemCount), dataIndex: 'itemCount', width: 88, responsive: ['md'] },
   { title: txt(L.colStatus), key: 'status', width: 96 },
   { title: txt(L.colPayVoucher), key: 'payVoucher', width: 150 },
   { title: txt(L.colCreateTime), key: 'createTime', width: 148 },

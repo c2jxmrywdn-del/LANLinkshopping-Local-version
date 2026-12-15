@@ -22,6 +22,11 @@ public class CsrfInterceptor implements HandlerInterceptor {
 
     public static final String TOKEN_ATTR = "CSRF_TOKEN";
     private static final String HEADER = "X-CSRF-TOKEN";
+    /**
+     * 匿名公开写端点：无用户会话/权限语义，只靠限流与字段白名单防刷，不能走 CSRF 校验
+     * （匿名拿不到令牌）。与 AuthInterceptor 的对应放行、frontend csrfPolicy 三处同步。
+     */
+    private static final String PUBLIC_TELEMETRY_URI = "/merchant/traffic/events";
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Override
@@ -31,7 +36,7 @@ public class CsrfInterceptor implements HandlerInterceptor {
             return true;
         }
         String uri = request.getRequestURI().replace(request.getContextPath(), "");
-        if ("/user/csrf-token".equals(uri)) {
+        if ("/user/csrf-token".equals(uri) || PUBLIC_TELEMETRY_URI.equals(uri)) {
             return true;
         }
         String sessionToken = (String) request.getSession().getAttribute(TOKEN_ATTR);

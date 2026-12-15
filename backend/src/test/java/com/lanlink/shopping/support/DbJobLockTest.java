@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -86,5 +87,27 @@ class DbJobLockTest {
                 }));
 
         verify(con, atLeast(2)).prepareStatement(anyString());
+    }
+
+    @Test
+    @DisplayName("释放锁失败时丢弃连接：close 必须被调用，任务本身仍然成功")
+    void discardsConnectionWhenReleaseFails() throws Exception {
+        PreparedStatement getLock = mock(PreparedStatement.class);
+        ResultSet getLockResult = mock(ResultSet.class);
+        PreparedStatement release = mock(PreparedStatement.class);
+        when(con.prepareStatement(anyString())).thenReturn(getLock, release);
+        when(getLock.executeQuery()).thenReturn(getLockResult);
+        when(getLockResult.next()).thenReturn(true);
+        when(getLockResult.getInt(1)).thenReturn(1);
+        when(release.executeQuery()).thenThrow(new SQLException("release boom"));
+
+        AtomicBoolean ran = new AtomicBoolean(false);
+
+        boolean result = lock.runExclusive("lanlink:job:x", () -> ran.set(true));
+
+        assertTrue(result, "释放失败不应把已执行的任务判为未执行");
+        assertTrue(ran.get(), "任务体应已执行");
+        // close 底层连接才会结束 MySQL 会话并释放命名锁；连接回池复用会让锁继续滞留
+        verify(con).close();
     }
 }

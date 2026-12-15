@@ -11,6 +11,7 @@ import com.lanlink.shopping.service.LicenseImageWatermark;
 import com.lanlink.shopping.service.LicenseViewGateService;
 import com.lanlink.shopping.service.MerchantService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -195,7 +196,11 @@ public class MerchantController {
 
     /** 运营端: 安全调阅商户敏感明文（法人身份证、对公银行账号，需操作验权并留存审计日志） */
     @GetMapping("/admin/sensitive/{merId}")
-    public R<Map<String, Object>> adminSensitive(@PathVariable Long merId, HttpServletRequest request) {
+    public R<Map<String, Object>> adminSensitive(@PathVariable Long merId, HttpServletRequest request,
+                                                 HttpServletResponse response) {
+        // PII 明文响应禁止任何缓存（浏览器回退/中间代理都不应留下副本）
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
         Long adminUserId = UserContext.currentUserId(request);
         return R.ok(merchantService.getAdminSensitive(merId, adminUserId, request));
     }

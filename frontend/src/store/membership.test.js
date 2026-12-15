@@ -103,4 +103,28 @@ describe('membership store（双轨口径聚合）', () => {
     store.setSub({ status: 'cancelled' })
     expect(store.hasActiveSub).toBe(false)
   })
+
+  it('reset 清空口径并丢弃 reset 前迟到的旧账号响应（P1-01）', async () => {
+    let resolveMy
+    membershipApi.my.mockImplementation(() => new Promise(r => { resolveMy = r }))
+    const store = useMembershipStore()
+    const pending = store.ensure()
+
+    store.reset()
+    resolveMy({ level: { discountRate: 0.8 }, subscription: { status: 'active' } })
+    await pending
+
+    expect(store.level).toBeNull()
+    expect(store.rule).toBeNull()
+    expect(store.sub).toBeNull()
+    expect(store.checked).toBe(false)
+    expect(store.hasDiscount).toBe(false)
+    expect(store.discountRate).toBe(1)
+
+    // reset 后 checked=false：新账号（B）的 ensure 会重新请求而不是复用 A 的结果
+    membershipApi.my.mockResolvedValue({ level: { discountRate: 0.95 } })
+    await store.ensure()
+    expect(store.discountRate).toBe(0.95)
+    expect(store.checked).toBe(true)
+  })
 })

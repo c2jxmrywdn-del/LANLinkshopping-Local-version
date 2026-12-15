@@ -63,7 +63,8 @@ for (const [zh] of expected) {
 const i18nFile = path.resolve(frontendRoot, 'src/i18n/index.js')
 const source = fs.readFileSync(i18nFile, 'utf8')
 const start = source.indexOf('const UI_ZH_EN = {')
-const closeMatch = start < 0 ? -1 : source.slice(start).search(/\r?\n\}\r?\n\r?\nconst _zhOrder/)
+// 块结尾 = 顶层收尾花括号行（兼容 LF/CRLF；Phase B 拆包后不再以 const _zhOrder 作为锚点）
+const closeMatch = start < 0 ? -1 : source.slice(start).search(/\r?\n\}\r?\n/)
 const end = closeMatch < 0 ? -1 : start + closeMatch
 
 if (start < 0 || end < 0) {

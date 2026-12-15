@@ -256,7 +256,8 @@ function safeInternalPath(value) {
 }
 
 async function afterLoginSuccess(next, method = 'password') {
-  await cart.load()
+  // 登录已建会话：购物车加载是弱依赖，失败不阻断成功提示与跳转（拦截器已负责 toast）
+  await cart.load().catch(() => {})
   trackEvent('login', { method })
   message.success('登录成功')
   // 必须等导航结束社交回跳的 finally 如果紧接着 replace 回 /login，会把这次跳转盖掉
