@@ -5,10 +5,12 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.jsontype.impl.LaissezFaireSubTypeValidator;
+import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import com.fasterxml.jackson.databind.jsontype.PolymorphicTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer;
 import org.springframework.cache.annotation.CachingConfigurer;
 import org.springframework.cache.interceptor.CacheErrorHandler;
 import org.springframework.context.annotation.Bean;
@@ -44,14 +46,28 @@ public class RedisConfig implements CachingConfigurer {
     /** 默认条目存活时间（秒），可按需在具体 @Cacheable 上覆盖。 */
     private static final Duration DEFAULT_TTL = Duration.ofMinutes(10);
 
-    private ObjectMapper cacheObjectMapper() {
+    ObjectMapper cacheObjectMapper() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         mapper.setVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.ANY);
         // 保留具体类型信息，JSON 反序列化时才能还原为原始 POJO 类型。
+        // 只允许本应用实体与缓存实际使用的 JDK 类型，避免 LaissezFaire 对任意 @class 放行。
+        PolymorphicTypeValidator typeValidator = BasicPolymorphicTypeValidator.builder()
+                .allowIfSubType("com.lanlink.shopping.")
+                .allowIfSubType("java.util.ArrayList")
+                .allowIfSubType("java.util.LinkedHashMap")
+                .allowIfSubType("java.util.HashMap")
+                .allowIfSubType("java.util.HashSet")
+                .allowIfSubType("java.util.LinkedHashSet")
+                .allowIfSubType("java.util.Arrays$ArrayList")
+                .allowIfSubType("java.util.Collections$")
+                .allowIfSubType("java.util.ImmutableCollections$")
+                .allowIfSubType("java.time.")
+                .allowIfSubType("java.math.")
+                .build();
         mapper.activateDefaultTyping(
-                LaissezFaireSubTypeValidator.instance,
+                typeValidator,
                 ObjectMapper.DefaultTyping.NON_FINAL,
                 JsonTypeInfo.As.PROPERTY);
         return mapper;
@@ -89,6 +105,19 @@ public class RedisConfig implements CachingConfigurer {
                         .fromSerializer(new StringRedisSerializer()))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair
                         .fromSerializer(valueSerializer));
+    }
+
+    /**
+     * 首页热点缓存的分级 TTL：行业/分类变化少（1 小时），热销榜变化快（2 分钟）。
+     * 未列出的缓存继续使用 {@link #DEFAULT_TTL}。
+     */
+    @Bean
+    public RedisCacheManagerBuilderCustomizer homeCacheTtlCustomizer(
+            RedisCacheConfiguration redisCacheConfiguration) {
+        return builder -> builder
+                .withCacheConfiguration("home:industries", redisCacheConfiguration.entryTtl(Duration.ofHours(1)))
+                .withCacheConfiguration("home:categories", redisCacheConfiguration.entryTtl(Duration.ofHours(1)))
+                .withCacheConfiguration("home:hot", redisCacheConfiguration.entryTtl(Duration.ofMinutes(2)));
     }
 
     /**

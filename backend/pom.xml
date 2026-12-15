@@ -252,6 +252,8 @@
                          注解处理，需显式 -proc:full 恢复 Lombok 编译期增强 -->
                     <compilerArgs>
                         <arg>-proc:full</arg>
+                        <!-- Spring SpEL/参数名解析不再依赖 debug 局部变量表；CI 可安全使用 -g:none -->
+                        <arg>-parameters</arg>
                     </compilerArgs>
                 </configuration>
             </plugin>
