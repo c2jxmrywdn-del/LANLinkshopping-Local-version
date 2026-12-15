@@ -12,7 +12,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -21,6 +23,14 @@ import java.util.stream.Collectors;
  */
 @Component
 public class JdkSocialHttp implements SocialHttp {
+
+    private static final Set<String> ALLOWED_SOCIAL_HOSTS = Set.of(
+            "oauth2.googleapis.com",
+            "openidconnect.googleapis.com",
+            "api.weixin.qq.com",
+            "appleid.apple.com",
+            "openapi.alipay.com"
+    );
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
@@ -32,7 +42,7 @@ public class JdkSocialHttp implements SocialHttp {
         String body = form.entrySet().stream()
                 .map(e -> enc(e.getKey()) + "=" + enc(e.getValue()))
                 .collect(Collectors.joining("&"));
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
+        HttpRequest.Builder b = HttpRequest.newBuilder(validateUrl(url))
                 .timeout(Duration.ofSeconds(8))
                 .header("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
                 .header("Accept", "application/json")
@@ -48,7 +58,7 @@ public class JdkSocialHttp implements SocialHttp {
 
     @Override
     public String get(String url, Map<String, String> headers, long timeoutMs) {
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
+        HttpRequest.Builder b = HttpRequest.newBuilder(validateUrl(url))
                 .timeout(Duration.ofMillis(Math.max(200L, timeoutMs)))
                 .header("Accept", "application/json")
                 .GET();
@@ -88,5 +98,21 @@ public class JdkSocialHttp implements SocialHttp {
 
     private static String enc(String v) {
         return URLEncoder.encode(v == null ? "" : v, StandardCharsets.UTF_8);
+    }
+
+    private static URI validateUrl(String url) {
+        try {
+            URI uri = URI.create(url);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (!"https".equalsIgnoreCase(scheme)
+                    || host == null
+                    || !ALLOWED_SOCIAL_HOSTS.contains(host.toLowerCase(Locale.ROOT))) {
+                throw new BusinessException("不允许访问该社交平台地址");
+            }
+            return uri;
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new BusinessException("社交平台请求地址无效");
+        }
     }
 }
