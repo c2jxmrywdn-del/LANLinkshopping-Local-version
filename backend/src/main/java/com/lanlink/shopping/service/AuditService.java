@@ -29,6 +29,14 @@ public class AuditService {
      * 避免数据库异常导致主流程（如越权拦截的 403 响应）被中断。
      */
     public void record(Long userId, String action, String detail, HttpServletRequest request) {
+        recordReturningId(userId, action, detail, request);
+    }
+
+    /**
+     * 记录审计日志并返回自增流水 ID（PII 调阅回执需要真实审计流水号，前端不得伪造）。
+     * 失败返回 null（调用方展示空态，不阻断主流程）。
+     */
+    public Long recordReturningId(Long userId, String action, String detail, HttpServletRequest request) {
         try {
             AuditLog entry = new AuditLog();
             // 匿名/系统调用没有登录用户：t_audit_log.user_id 为 NOT NULL，统一落 0（系统账号），
@@ -42,8 +50,10 @@ public class AuditService {
             }
             entry.setCreateTime(LocalDateTime.now());
             mapper.insert(entry);
+            return entry.getId();
         } catch (RuntimeException e) {
             log.error("[audit] 审计日志写入失败 action={} userId={} detail={}", action, userId, detail, e);
+            return null;
         }
     }
 

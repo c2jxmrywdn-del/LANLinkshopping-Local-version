@@ -206,6 +206,29 @@ class LicenseViewGateServiceTest {
         assertTrue(unknown.getMessage().contains("无效"));
     }
 
+    // ===== 用途隔离（API-07：执照查看 vs 敏感明文调阅） =====
+
+    @Test
+    void purposeIsolationBetweenLicenseAndSensitive() {
+        LicenseViewGateService.CaptchaIssue sensitiveCaptcha =
+                service.newCaptcha(1L, LicenseViewGateService.PURPOSE_SENSITIVE);
+        String sensitiveTicket = service.issueTicket(9L, 1L, sensitiveCaptcha.captchaId(),
+                service.codeOf(sensitiveCaptcha.captchaId()), LicenseViewGateService.PURPOSE_SENSITIVE);
+
+        // 敏感票不能当执照票用（用途不匹配，且不消费原票）
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.consumeTicket(9L, 1L, sensitiveTicket));
+        assertTrue(ex.getMessage().contains("用途"));
+        assertDoesNotThrow(() -> service.consumeTicket(9L, 1L, sensitiveTicket,
+                LicenseViewGateService.PURPOSE_SENSITIVE));
+
+        // 执照验证码不能换敏感票
+        LicenseViewGateService.CaptchaIssue licenseCaptcha = service.newCaptcha(1L);
+        assertThrows(BusinessException.class,
+                () -> service.issueTicket(9L, 1L, licenseCaptcha.captchaId(),
+                        service.codeOf(licenseCaptcha.captchaId()), LicenseViewGateService.PURPOSE_SENSITIVE));
+    }
+
     // ===== 水印图渲染（PNG 结构级校验） =====
 
     @Test

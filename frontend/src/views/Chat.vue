@@ -143,6 +143,8 @@ function isMedia(m) {
 }
 
 let pollTimer = null
+// 轮询 in-flight 守卫：RTT > 4s 时跳过本轮，避免并发重复请求/乱序覆盖消息
+let pollBusy = false
 let lastId = 0
 let stopped = false
 
@@ -291,7 +293,12 @@ function onVisibility() {
 
 function startPolling(sessionId) {
   if (pollTimer || stopped || !sessionId) return
-  pollTimer = window.setInterval(() => load(sessionId, false), 4000)
+  pollTimer = window.setInterval(async () => {
+    if (pollBusy) return
+    pollBusy = true
+    try { await load(sessionId, false) }
+    finally { pollBusy = false }
+  }, 4000)
 }
 
 function stopPolling() {

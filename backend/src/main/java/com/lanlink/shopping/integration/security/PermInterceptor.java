@@ -65,6 +65,8 @@ public class PermInterceptor implements HandlerInterceptor {
     }
 
     private void write(HttpServletResponse response, R<?> body) throws Exception {
+        // 真实 HTTP 状态码：401/403 语义供网关、探针与前端统一错误分流；body 保持 R 结构兼容
+        response.setStatus(body.getCode() == null ? 200 : body.getCode());
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write(objectMapper.writeValueAsString(body));
     }

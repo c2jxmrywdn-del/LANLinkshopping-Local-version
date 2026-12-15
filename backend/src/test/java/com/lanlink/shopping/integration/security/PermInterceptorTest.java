@@ -76,6 +76,8 @@ class PermInterceptorTest {
         // 未登录：identity = GUEST
         when(request.getAttribute(UserContext.IDENTITY_KEY)).thenReturn(UserIdentity.GUEST);
         assertFalse(interceptor.preHandle(request, response, method("publish")));
+        // API-09：真实 HTTP 401，而不是仅 body 携带 code
+        verify(response).setStatus(401);
     }
 
     @Test
@@ -86,6 +88,7 @@ class PermInterceptorTest {
         when(session.getAttribute(UserContext.SESSION_KEY)).thenReturn(null);
 
         assertFalse(interceptor.preHandle(request, response, method("publish")));
+        verify(response).setStatus(403);
         verify(auditService, times(1)).record(isNull(), eq("ACCESS_DENIED"), contains("product:publish"), eq(request));
     }
 

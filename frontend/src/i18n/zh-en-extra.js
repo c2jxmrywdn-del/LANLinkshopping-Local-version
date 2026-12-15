@@ -3935,6 +3935,127 @@ export const UI_ZH_EN_EXTRA = {
   '撤回后店铺将恢复正常经营，可稍后重新提交申请':
     'The store returns to normal operation; you can submit a new request later.',
 
+  // ===== Phase 2：行业目录 18-24（17 有色金属已有词条） =====
+  '橡胶塑料': 'Rubber & Plastics',
+  '仪器仪表': 'Instruments & Meters',
+  '五金机电': 'Hardware & Electromechanical',
+  '劳保安防': 'Labor Protection & Security',
+  '造纸纸制品': 'Paper & Paper Products',
+  '煤炭矿业': 'Coal & Mining',
+  '工业与数字化服务': 'Industrial & Digital Services',
+  // 行业卡第二行「查看{行业}专区商品」：缺此词条会让整节点回退中文并带出行业中文名
+  '专区商品': 'dedicated products',
+  // 首页行情区「行业资讯」标签（新闻正文为后端中文数据，不翻译）
+  '行业资讯': 'Industry News',
+
+  // ===== Phase 2：HomeTechSolution / ProductionLinePreview 静态文案 =====
+  'TECH SOLUTION · 专人对接 + AI 赋能': 'TECH SOLUTION · Dedicated Specialist + AI Enablement',
+  '产线上的难题，': 'Production line challenges,',
+  '由人来解': 'solved by people',
+  '工业生产中的技术难点、产线升级规划与定制化方案，从需求对接到顺利投产，':
+    'Technical challenges, line upgrade planning and custom solutions in industrial production — from requirement alignment to a smooth ramp-up,',
+  '全程有专人跟进；投产后继续提供售后响应、维保与远程协助，问题有人接，记录可追溯':
+    'a dedicated specialist follows through the entire process; after ramp-up we continue with after-sales response, maintenance and remote assistance — every issue is owned and every record is traceable',
+  'AI 负责把产线结构、运行状态和调试进度讲清楚':
+    'AI explains the line structure, operating status and commissioning progress clearly',
+  '了解技术服务': 'Explore Tech Services',
+  '运营账号请从后台发布工单': 'Operator accounts: publish work orders from the admin console',
+  '专人对接': 'Dedicated Specialist',
+  '您提交工单，平台审核发布后由专人抢单接单人通过平台消息、电话或邮箱与您联系，一人跟到底':
+    'Submit a work order; after platform review and publishing, a specialist claims it and contacts you via platform messages, phone or email — one owner sees it through',
+  'AI 赋能': 'AI Enablement',
+  '把产线形态、模块分工和实时运行状态可视化，问题定位更快，决策有依据':
+    'Visualize line layout, module responsibilities and real-time status for faster diagnosis and evidence-based decisions',
+  '产线预览': 'Production Line Preview',
+  '示意模型': 'Demo Model',
+  '点击模块查看结构与指标示意数据用于说明能力，实际项目以现场勘测为准':
+    'Click a module to view its structure and demo metrics; actual projects are subject to on-site survey',
+  '从提出问题到投产售后': 'From Question to Ramp-Up & After-Sales',
+  '提交服务工单': 'Submit a Service Work Order',
+  '填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档':
+    'Provide company, address, contact, requirements and budget; site photos or documents can be uploaded',
+  '平台发布 · 专人抢单': 'Platform Publishing · Specialist Claim',
+  '平台审核后发布工单，专人抢单接手，并通过平台消息、电话或邮箱联系您':
+    'After review the work order is published; a specialist claims it and contacts you via platform messages, phone or email',
+  '按需实地考察': 'On-Site Survey as Needed',
+  '需要看现场就安排到场，记录设备、节拍、场地与人员配置':
+    'If a site visit is needed we arrange it and record equipment, cycle time, site and staffing',
+  '输出定制方案': 'Custom Solution',
+  '结合工艺与预算给出升级方案，说明改什么、为什么改、要投入多少':
+    'We propose an upgrade plan within your process and budget, explaining what to change, why, and the investment',
+  '合同期全程跟进': 'End-to-End Follow-Up During the Contract',
+  '合同期内由同一负责人跟进，节点、变更与风险都留记录':
+    'One owner follows the contract throughout; milestones, changes and risks are all recorded',
+  '调试与耐久验证': 'Commissioning & Durability Validation',
+  '产线联调、试跑，并按约定周期做耐久测试，确认稳定后再交付':
+    'Line integration, trial runs and durability tests per the agreed cycle; delivery only after stability is confirmed',
+  '顺利投产': 'Smooth Ramp-Up',
+  '验收通过后移交操作与维护要点，后续问题继续有人接':
+    'After acceptance we hand over operation and maintenance essentials; later issues still have an owner',
+  '售后持续跟进': 'Ongoing After-Sales',
+  '投产后提供异常响应、定期维保与远程协助，备件和调试记录持续留痕':
+    'After ramp-up we provide incident response, scheduled maintenance and remote assistance; spare parts and commissioning records remain traceable',
+  '我们能帮上忙的场景': 'Scenarios We Can Help With',
+  '生产过程中的技术难点排查': 'Troubleshooting technical challenges in production',
+  '产线升级规划与改造方案': 'Production line upgrade planning and retrofit',
+  '设备选型、工艺参数与节拍优化': 'Equipment selection, process parameters and cycle-time optimization',
+  '质量不稳、良品率上不去': 'Unstable quality or low yield',
+  '人工依赖重，想提升自动化程度': 'Heavy manual dependency; improve automation',
+  '新产线从规划到投产的整体方案': 'Turnkey plan for a new line from planning to ramp-up',
+  '投产后的异常响应、维保与远程协助': 'Post-ramp-up incident response, maintenance and remote assistance',
+  '面向全行业客户下面是常见问题，不在其中的也可以直接咨询':
+    'Serving all industries; common questions are listed below — you can also ask us directly',
+  '智能中枢系统配套': 'Smart Hub System Add-On',
+  '在技术方案之外，您可以自主选择是否叠加智能中枢：把产线数据、告警与调试记录集中到一处，方便后续运维不叠加也不影响技术方案本身的交付':
+    'Beyond the technical solution you may optionally add the Smart Hub: centralize line data, alarms and commissioning records for easier operations; skipping it does not affect delivery of the solution itself',
+  '设备状态与告警统一查看': 'Unified view of equipment status and alarms',
+  '调试与变更记录留痕': 'Traceable commissioning and change records',
+  '产线运行报表导出': 'Export production line reports',
+  '按需选配，费用单独核算，签约前会说明清楚': 'Optional; priced separately and clarified before signing',
+  '创建服务工单，专人接单对接': 'Create a service work order; a specialist takes it',
+  '填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档平台发布后由专人抢单，通过平台消息、电话或邮箱与您联系':
+    'Provide company, address, contact, requirements and budget; upload site photos or documents. After publishing, a specialist claims it and contacts you via platform messages, phone or email',
+  '创建服务工单': 'Create a Service Work Order',
+  '登录后创建服务工单': 'Sign in to create a service work order',
+  '运营账号请从后台发布': 'Operator accounts: publish from the admin console',
+  '平台运营账号不能提交服务工单，请使用普通用户或商户账号':
+    'Operator accounts cannot submit service work orders; use a buyer or merchant account',
+  '请先登录后创建服务工单': 'Please sign in before creating a service work order',
+  '智能中枢': 'Smart Hub',
+  '智能中枢已接入': 'Smart Hub connected',
+  '智能中枢未接入': 'Smart Hub disconnected',
+  '拖拽旋转 · 双击复位': 'Drag to rotate · Double-click to reset',
+  '产线模块': 'Production line modules',
+  '上料': 'Feeding',
+  '加工': 'Machining',
+  '检测': 'Inspection',
+  '包装': 'Packaging',
+  '自动上料单元': 'Automatic Feeding Unit',
+  '振动盘与机械臂协同，按节拍把原料送到工位，减少人工搬运与漏料':
+    'Vibratory bowl and robotic arm feed materials to the station on cycle, reducing manual handling and spills',
+  '数控加工单元': 'CNC Machining Unit',
+  '主轴与刀具库按工艺参数自动切换，加工精度由在线测头实时补偿':
+    'Spindle and tool magazine switch automatically per process parameters; online probes compensate accuracy in real time',
+  '视觉检测单元': 'Vision Inspection Unit',
+  '工业相机多角度取图，AI 模型识别外观缺陷并自动分拣不良品':
+    'Industrial cameras capture multiple angles; AI models detect appearance defects and sort out rejects',
+  '自动包装单元': 'Automatic Packaging Unit',
+  '按订单规格自动装袋、贴标、码垛，与 WMS 对接后可追溯每件去向':
+    'Automatic bagging, labeling and palletizing per order specs; WMS integration makes every item traceable',
+  '售后服务单元': 'After-Sales Service Unit',
+  '投产后持续记录设备运行与维保情况，异常告警、备件更换和远程协助由专人跟进':
+    'Continuously records equipment operation and maintenance after ramp-up; alarms, spare parts and remote assistance are handled by a dedicated specialist',
+  '节拍': 'Cycle',
+  '良品率': 'Yield',
+  '主轴转速': 'Spindle Speed',
+  '定位精度': 'Positioning Accuracy',
+  '检出率': 'Detection Rate',
+  '误判率': 'False Rate',
+  '包装速度': 'Packaging Speed',
+  '追溯覆盖': 'Traceability',
+  '响应时效': 'Response Time',
+  '维保留痕': 'Maintenance Log',
+
 }
 
 // 动态句式：整句匹配后按捕获组拼接，避免"数字 + 中文量词"整段回退为中文
@@ -4241,6 +4362,9 @@ export const ZH_EN_PATTERNS = [
   [/^已选用\s*(.+?)\s*的地址$/, m => `Using ${m[1]}'s address`],
   // 商户退店（P2）：公示到期扫表回执（"公示到期转清算：3 家" 整句优先，其次量词兜底）
   [/^公示到期转清算[：:]\s*(\d+)\s*家$/, m => `Notice expired; moved to settlement: ${m[1]} store(s)`],
-  [/^(\d+)\s*家$/, m => `${m[1]} store(s)`]
+  [/^(\d+)\s*家$/, m => `${m[1]} store(s)`],
+  // 产线预览状态角标（每秒刷新）：运行中 00:00:12 · 智能中枢已接入/未接入
+  [/^运行中\s+(\d{2}:\d{2}:\d{2})\s*·\s*(智能中枢已接入|智能中枢未接入)$/,
+    m => `Running ${m[1]} · ${m[2] === '智能中枢已接入' ? 'Smart Hub connected' : 'Smart Hub disconnected'}`]
 ]
 

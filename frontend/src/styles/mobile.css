@@ -276,3 +276,19 @@ html[data-viewport='mobile'] .ant-select-selection-item,
 html[data-viewport='mobile'] .ant-select-selection-search-input {
   font-size: 16px !important;
 }
+
+/* ===== 141 长尾兜底：Ant Design 表格横向滚动 =====
+   背景：未显式配置 scroll.x 的表格会把 .ant-table-content 撑到内容宽度，
+   在移动端造成页面级横向溢出。这里全局兜底为「表格内部横向滚动」；
+   逐表 scroll.x / fixed 列仍是首选，本规则不替代列宽与固定列策略。 */
+.ant-table-wrapper,
+.ant-table-container,
+.ant-table-content,
+.ant-table-body {
+  max-width: 100%;
+}
+.ant-table-content,
+.ant-table-body {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}

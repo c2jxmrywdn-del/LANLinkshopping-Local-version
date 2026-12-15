@@ -98,6 +98,10 @@ describe('最终验收闭环（E3/E4/匿名遥测）', () => {
     expect(src).toContain('homeLoadError')
     expect(src).toContain('loadHomeSections')
     expect(src).toContain('class="home-load-error"')
+    expect(src).toContain('role="alert"')
+    expect(src).toContain('部分首页内容加载失败')
+    expect(src).toContain('@click="loadHomeSections"')
+    expect(src).not.toContain('<a-alert')
   })
 
   it('匿名遥测：consent/登录/路径白名单门控 + 内部 catch 静默', () => {

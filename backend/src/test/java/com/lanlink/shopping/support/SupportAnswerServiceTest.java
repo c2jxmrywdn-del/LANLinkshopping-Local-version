@@ -29,13 +29,13 @@ class SupportAnswerServiceTest {
 
     @Test
     void supportedQuestionReturnsExactKnowledgeBaseAnswer() {
-        assertEquals("您好！请打开登录页面并切换到“注册”标签，选择“采购方”或“商户/供应商”身份，填写手机号、密码及页面要求的信息后提交注册成功后，使用注册的手机号和密码登录",
+        assertEquals("您好！请打开登录页面并切换到“注册”标签，选择“采购方”或“商户/供应商”身份，填写手机号、密码及页面要求的信息后提交。注册成功后，使用注册的手机号和密码登录。",
                 answers.answer("请问如何注册账号？"));
     }
 
     @Test
     void cartCheckoutQuestionReturnsExactKnowledgeBaseAnswer() {
-        assertEquals("您好！购物车和结算功能需要先登录登录后可在商城或商品详情中使用购物车，再从“购物车”进入结算页面",
+        assertEquals("您好！购物车和结算功能需要先登录。登录后可在商城或商品详情中使用购物车，再从“购物车”进入结算页面。",
                 answers.answer("购物车怎么结算？"));
     }
 

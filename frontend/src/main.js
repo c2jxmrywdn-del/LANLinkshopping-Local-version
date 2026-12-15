@@ -77,12 +77,12 @@ const savedLocale = applySavedLocaleSync()
  * 壳层加载失败时记录错误并继续挂载：宁可样式降级也不白屏，SplashScreen 逻辑保持不变。
  */
 async function boot() {
-  // 壳层加载最多等 3s：超时先降级挂载（避免白屏/无限等待），晚到的 chunk 再补装一次（幂等）。
+  // 壳层加载最多等 6s：超时先降级挂载（避免白屏/无限等待），晚到的 chunk 再补装一次（幂等）。
   const shellImport = import('./plugins/antdShell')
   let shellTimer = null
   try {
     const timeout = new Promise((_, reject) => {
-      shellTimer = setTimeout(() => reject(new Error('antd shell load timeout (3s)')), 3000)
+      shellTimer = setTimeout(() => reject(new Error('antd shell load timeout (6s)')), 6000)
     })
     const { installAntdShell } = await Promise.race([shellImport, timeout])
     installAntdShell(app)

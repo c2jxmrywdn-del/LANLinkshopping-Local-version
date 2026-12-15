@@ -228,6 +228,9 @@ const prodForm = reactive({}) // prodId -> { livePrice, liveStock }
 // 控制台轮询
 let statsTimer = null
 let chatTimer = null
+// 轮询 in-flight 守卫：RTT 超过间隔时跳过本轮，避免并发统计/评论请求乱序覆盖
+let statsBusy = false
+let chatBusy = false
 const monitorComments = ref([])
 
 const money = (v) => Number(v || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -366,8 +369,16 @@ async function loadChat() {
 
 function startConsolePolling() {
   stopConsolePolling()
-  statsTimer = setInterval(() => { if (mode.value === 'console') loadStats() }, 5000)
-  chatTimer = setInterval(() => { if (mode.value === 'console') loadChat() }, 3000)
+  statsTimer = setInterval(async () => {
+    if (mode.value !== 'console' || statsBusy) return
+    statsBusy = true
+    try { await loadStats() } finally { statsBusy = false }
+  }, 5000)
+  chatTimer = setInterval(async () => {
+    if (mode.value !== 'console' || chatBusy) return
+    chatBusy = true
+    try { await loadChat() } finally { chatBusy = false }
+  }, 3000)
 }
 
 function stopConsolePolling() {

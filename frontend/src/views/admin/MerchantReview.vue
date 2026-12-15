@@ -333,17 +333,17 @@
           </div>
 
           <a-descriptions :column="2" size="small" bordered class="custom-descriptions">
-            <a-descriptions-item label="法定代表人">{{ detail.merchant?.legalPerson || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="法定代表人">{{ detail.sensitiveMasked?.legalPersonMasked || '—' }}</a-descriptions-item>
             <a-descriptions-item label="法人身份证">
-              <span class="font-mono">{{ detail.merchant?.legalIdCard || '••••••••••••••••••' }}</span>
+              <span class="font-mono">{{ detail.sensitiveMasked?.legalIdCardMasked || '••••••••••••••••••' }}</span>
             </a-descriptions-item>
-            <a-descriptions-item label="联系电话">{{ detail.merchant?.contactPhone || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="联系邮箱">{{ detail.merchant?.contactEmail || '—' }}</a-descriptions-item>
-            <a-descriptions-item label="对公银行">{{ detail.merchant?.bankName || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="联系电话">{{ detail.sensitiveMasked?.contactPhoneMasked || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="联系邮箱">{{ detail.sensitiveMasked?.contactEmailMasked || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="对公银行">{{ detail.sensitiveMasked?.bankName || '—' }}</a-descriptions-item>
             <a-descriptions-item label="银行账号">
-              <span class="font-mono">{{ detail.merchant?.bankAccount || '••••••••••••••••' }}</span>
+              <span class="font-mono">{{ detail.sensitiveMasked?.bankAccountMasked || '••••••••••••••••' }}</span>
             </a-descriptions-item>
-            <a-descriptions-item label="经营地址" :span="2">{{ detail.merchant?.businessAddress || '—' }}</a-descriptions-item>
+            <a-descriptions-item label="经营地址" :span="2">{{ detail.sensitiveMasked?.businessAddress || '—' }}</a-descriptions-item>
           </a-descriptions>
         </div>
 

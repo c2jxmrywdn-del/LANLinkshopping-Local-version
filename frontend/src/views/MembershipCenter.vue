@@ -133,7 +133,7 @@ function formatPrice(n){return n==null?'—':Number(n).toLocaleString('zh-CN')}
 // 会员订阅暂不支持 Stripe 卡支付（订阅单无卡控件挂载位，且未做 confirmCardPayment 确认链）：
 // 显式禁用卡渠道并给可行动提示，避免"预授权已创建"被误当支付成功；商品订单收银台已支持真实卡支付
 const SUBSCRIPTION_UNSUPPORTED_CHANNELS = ['stripe', 'apple_pay', 'google_pay', 'term', 'corporate']
-const payOpen=ref(false);const payPlan=ref(null);const payChannel=ref('alipay');const paying=ref(false);let payTimer=null
+const payOpen=ref(false);const payPlan=ref(null);const payChannel=ref('alipay');const paying=ref(false);let payTimer=null;let payPollBusy=false
 // 企业钱包余额：弹窗内展示真实可用余额并据此启用/禁用 balance 渠道（后端 decideChannel 经 balance→wallet 映射结算）
 const walletBalance=ref(0)
 function buy(p){if(!p||purchasing.value)return;payPlan.value=p;payChannel.value='alipay';payOpen.value=true;refreshWalletBalance()}
@@ -179,10 +179,14 @@ function startPolling(orderNo){
   payTimer=setInterval(async()=>{
     ticks++
     if(ticks>96){stopPolling();message.info('支付确认中，完成后可在「订阅订单」查看结果');return}
+    // 轮询 in-flight 守卫：RTT > 2.5s 时跳过本轮，避免并发请求与乱序覆盖支付状态
+    if(payPollBusy)return
+    payPollBusy=true
     try{
       const st=await paymentApi.query(orderNo)
       if(st&&Number(st.payStatus)===1){finishPay();stopPolling()}
     }catch(e){/* 单次轮询失败忽略，下轮重试 */}
+    finally{payPollBusy=false}
   },2500)
 }
 function stopPolling(){if(payTimer){clearInterval(payTimer);payTimer=null}}

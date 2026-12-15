@@ -489,12 +489,41 @@ public class MerchantService {
         masked.put("encryptionAlgorithm", "AES-256-GCM");
 
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
-        out.put("merchant", m);
+        // 安全投影：详情默认响应绝不下发 Merchant 实体（实体带解密 typeHandler，会把
+        // 法人姓名/身份证/银行账号等 PII 明文带到浏览器）。明文只允许 /admin/sensitive 二次验权。
+        out.put("merchant", safeMerchantDetailProjection(m));
         out.put("enterprise", ent);
         out.put("qualifications", quals);
         out.put("certReadiness", readiness);
         out.put("sensitiveMasked", masked);
         return out;
+    }
+
+    /** adminDetail 的商户安全投影：仅非敏感字段；禁止添加 legalPerson/legalIdCard/bankAccount 等 PII 键。 */
+    static Map<String, Object> safeMerchantDetailProjection(Merchant m) {
+        Map<String, Object> safe = new LinkedHashMap<>();
+        safe.put("merId", m.getMerId());
+        safe.put("entId", m.getEntId());
+        safe.put("userId", m.getUserId());
+        safe.put("regType", m.getRegType());
+        safe.put("regCapital", m.getRegCapital());
+        safe.put("taxStatus", m.getTaxStatus());
+        safe.put("joinType", m.getJoinType());
+        safe.put("joinCode", m.getJoinCode());
+        safe.put("reviewStatus", m.getReviewStatus());
+        safe.put("rejectReason", m.getRejectReason());
+        safe.put("licenseUrl", m.getLicenseUrl());
+        safe.put("taxProofUrls", m.getTaxProofUrls());
+        safe.put("hasSpecialPermit", m.getHasSpecialPermit());
+        safe.put("specialPermitName", m.getSpecialPermitName());
+        safe.put("specialPermitUrl", m.getSpecialPermitUrl());
+        safe.put("taxRegNo", m.getTaxRegNo());
+        safe.put("commissionRate", m.getCommissionRate());
+        safe.put("platformInvited", m.getPlatformInvited());
+        safe.put("exitStatus", m.getExitStatus());
+        safe.put("createTime", m.getCreateTime());
+        safe.put("updateTime", m.getUpdateTime());
+        return safe;
     }
 
     /**
@@ -503,8 +532,10 @@ public class MerchantService {
     public Map<String, Object> getAdminSensitive(Long merId, Long adminUserId, HttpServletRequest request) {
         Merchant m = merchantMapper.selectById(merId);
         if (m == null) throw new BusinessException("商户不存在");
+        Long auditLogId = null;
         if (auditService != null) {
-            auditService.record(adminUserId, "MERCHANT_SENSITIVE_VIEW",
+            // 返回真实审计流水 ID：前端回执展示必须可追溯到本条 t_audit_log
+            auditLogId = auditService.recordReturningId(adminUserId, "MERCHANT_SENSITIVE_VIEW",
                     "运营人员查看商户 #" + merId + " 的法人身份证、对公银行账号等明文敏感数据", request);
         }
         Map<String, Object> sensitive = new LinkedHashMap<>();
@@ -516,7 +547,8 @@ public class MerchantService {
         sensitive.put("contactPhone", m.getContactPhone());
         sensitive.put("contactEmail", m.getContactEmail());
         sensitive.put("businessAddress", m.getBusinessAddress());
-        sensitive.put("auditLogged", true);
+        sensitive.put("auditLogId", auditLogId);
+        sensitive.put("auditLogged", auditLogId != null);
         return sensitive;
     }
 

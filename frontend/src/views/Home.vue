@@ -17,12 +17,16 @@
 
     <BannerCarousel />
 
-    <!-- E4：行业/热门加载失败时给可见降级与重试，不产生未处理 rejection -->
-    <a-alert v-if="homeLoadError" type="warning" show-icon class="home-load-error"
-             message="部分首页内容加载失败"
-             description="行业方案或热门商品暂时不可用，其余内容不受影响">
-      <template #action><a-button size="small" @click="loadHomeSections">重试</a-button></template>
-    </a-alert>
+    <!-- E4：行业/热门加载失败时给可见降级与重试，不产生未处理 rejection。
+         Home 是 shell-only 路由，错误卡只用壳层组件（a-button），不引入 a-alert 重型组件。 -->
+    <div v-if="homeLoadError" class="home-load-error" role="alert" aria-live="polite">
+      <span class="home-load-error-icon" aria-hidden="true">!</span>
+      <div class="home-load-error-copy">
+        <strong>部分首页内容加载失败</strong>
+        <p>行业方案或热门商品暂时不可用，其余内容不受影响</p>
+      </div>
+      <a-button size="small" class="home-load-error-retry" @click="loadHomeSections">重试</a-button>
+    </div>
 
     <!-- 活动入口条：进行中的促销活动（取前 3 条）+ 活动中心入口卡；无活动时整条不渲染 -->
     <section v-if="promoActs.length" class="promo-strip" data-reveal="fade-up">
@@ -78,14 +82,22 @@
 
     <div id="pulse" ref="pulseHost" :class="{ 'lazy-slot': !pulseSettled }">
       <div ref="pulseContent" class="lazy-content" :style="{ visibility: pulseSettled ? 'visible' : 'hidden' }" :aria-hidden="pulseSettled ? 'false' : 'true'">
-        <HomeMarketPulse v-if="pulseVisible" @ready="onPulseReady" />
+        <div v-if="pulseLoadFailed" class="home-lazy-error" role="alert">
+          <span>行情模块加载失败，已隐藏该区块</span>
+          <a-button size="small" @click="retryPulse">重试</a-button>
+        </div>
+        <HomeMarketPulse v-else-if="pulseVisible" :key="pulseReloadTick" @ready="onPulseReady" />
       </div>
     </div>
 
     <!-- 技术解决方案：专人对接 + AI 赋能，面向工业产线升级（折叠下延迟加载，见 script） -->
     <div v-if="caps.moduleEnabled('techservice')" ref="techHost" class="tech-slot" :class="{ 'lazy-slot': !techSettled }">
       <div ref="techContent" class="lazy-content" :style="{ visibility: techSettled ? 'visible' : 'hidden' }" :aria-hidden="techSettled ? 'false' : 'true'">
-        <HomeTechSolution v-if="techVisible" @ready="onTechReady" />
+        <div v-if="techLoadFailed" class="home-lazy-error" role="alert">
+          <span>技术服务模块加载失败，已隐藏该区块</span>
+          <a-button size="small" @click="retryTech">重试</a-button>
+        </div>
+        <HomeTechSolution v-else-if="techVisible" :key="techReloadTick" @ready="onTechReady" />
       </div>
     </div>
 
@@ -155,7 +167,7 @@ import PlatformInvitedBadge from '../components/merchant/PlatformInvitedBadge.vu
  *   3) IntersectionObserver 不可用时立即加载，保持老浏览器可用。
  * 两区实测 top≈1044 / 3130（1440×900）；未加载时给容器最小占位高度（避免零面积相交误触发并减轻滚动跳变），25% 可见才加载。
  */
-function lazyHeavy(importer, onReady) {
+function lazyHeavy(importer, onReady, onFail) {
   return defineAsyncComponent({
     loader: async () => {
       const { ensureAntdHeavy } = await import('../plugins/antdHeavy')
@@ -171,6 +183,8 @@ function lazyHeavy(importer, onReady) {
       else {
         console.warn('[home] lazy heavy section failed to load:', error)
         fail()
+        // P1 慢网：最终失败必须置 settled 并展示紧凑重试卡，避免 lazy-slot 上千 px 空白
+        if (onFail) onFail(error)
       }
     }
   })
@@ -189,10 +203,36 @@ function onPulseReady() { settleSoon(pulseSettled) }
 function onTechReady() { settleSoon(techSettled) }
 const HomeMarketPulse = lazyHeavy(() => import('../components/pricemonitor/HomeMarketPulse.vue'), () => {
   setTimeout(() => { if (!pulseSettled.value) pulseSettled.value = true }, 6000)
-})
+}, onPulseLoadFailed)
 const HomeTechSolution = lazyHeavy(() => import('../components/techservice/HomeTechSolution.vue'), () => {
   setTimeout(() => { if (!techSettled.value) techSettled.value = true }, 6000)
-})
+}, onTechLoadFailed)
+
+// P1 慢网：lazy 区块最终失败 → 结束占位、收起大 min-height，渲染紧凑重试卡
+const pulseLoadFailed = ref(false)
+const techLoadFailed = ref(false)
+const pulseReloadTick = ref(0)
+const techReloadTick = ref(0)
+function onPulseLoadFailed() {
+  pulseLoadFailed.value = true
+  pulseVisible.value = false
+  pulseSettled.value = true
+}
+function onTechLoadFailed() {
+  techLoadFailed.value = true
+  techVisible.value = false
+  techSettled.value = true
+}
+function retryPulse() {
+  pulseLoadFailed.value = false
+  pulseVisible.value = true
+  pulseReloadTick.value += 1
+}
+function retryTech() {
+  techLoadFailed.value = false
+  techVisible.value = true
+  techReloadTick.value += 1
+}
 
 const pulseHost = ref(null)
 const techHost = ref(null)
@@ -348,6 +388,11 @@ onBeforeUnmount(() => {
    使慢网（6s+）快速滚动时内容替换不产生显著 CLS（零高度容器还会让 IO 以 ratio=1 误触发）。
    实测：≥1220 pulse 2052/tech 1327；≤1220 3256/2348；≤900 3812/2440；≤767 4392/2611。 */
 .lazy-slot { min-height: 2052px; }
+.home-lazy-error {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 20px 16px; margin: 8px 0; border: 1px dashed var(--ll-border, #e5e2da);
+  border-radius: 16px; color: var(--ll-muted, #64748b); background: var(--ll-card, #fff);
+}
 .tech-slot.lazy-slot { min-height: 1327px; }
 @media (max-width: 1220px) {
   #pulse.lazy-slot { min-height: 3256px; }
@@ -440,7 +485,13 @@ onBeforeUnmount(() => {
 .home-page{color:var(--ll-ink)}
 /* 侧栏导航跳转时避开 sticky 头部（64px）遮挡 */
 #industries,#hot{scroll-margin-top:84px}
-.home-load-error{margin:16px 0}
+.home-load-error{margin:16px 0;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid rgba(200,164,92,.42);border-radius:12px;background:linear-gradient(180deg,rgba(255,250,240,.98),rgba(249,242,226,.9));box-shadow:0 8px 22px rgba(128,96,31,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+.home-load-error-icon{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ll-brand-gold-strong,#b7791f);color:#fff;font-size:14px;font-weight:800;line-height:1}
+.home-load-error-copy{min-width:0;flex:1}
+.home-load-error-copy strong{display:block;color:var(--ll-brand-base,#13233a);font-size:13px;line-height:1.5}
+.home-load-error-copy p{margin:2px 0 0;color:var(--ll-gray,#667085);font-size:12px;line-height:1.6}
+.home-load-error-retry{flex:none}
+@media (max-width: 480px){.home-load-error{align-items:flex-start;flex-wrap:wrap}.home-load-error-retry{margin-left:34px}}
 .brand-hero{min-height:430px;position:relative;overflow:hidden;border-radius:28px;padding:60px 68px;display:flex;align-items:center;isolation:isolate;border:1px solid rgba(255,255,255,.12);background:radial-gradient(920px 520px at 82% 14%,rgba(246,211,138,.30),transparent 64%),radial-gradient(780px 480px at 102% 92%,rgba(14,165,233,.38),transparent 62%),radial-gradient(640px 440px at 6% 104%,rgba(155,45,32,.30),transparent 60%),radial-gradient(560px 360px at 14% -8%,rgba(34,211,238,.22),transparent 60%),var(--ll-brand-hero-gradient);box-shadow:0 24px 70px rgba(19,35,58,.18)}
 .brand-hero::before{content:"";position:absolute;inset:-30%;z-index:0;background:conic-gradient(from 140deg at 68% 32%,rgba(246,211,138,.22),rgba(30,110,184,.26),rgba(155,45,32,.20),rgba(34,211,238,.18),rgba(246,211,138,.22));filter:blur(64px);opacity:.95;animation:auroraDrift 20s ease-in-out infinite alternate}
 .brand-hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.16;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");background-size:180px 180px}

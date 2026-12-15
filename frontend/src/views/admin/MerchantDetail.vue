@@ -80,7 +80,7 @@
                   {{ detail.merchant.joinType === '邀约' ? '邀约码' : '加盟码' }}: {{ detail.merchant.joinCode }}
                 </a-tag>
               </a-descriptions-item>
-              <a-descriptions-item label="经营地址">{{ detail.merchant.businessAddress || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="经营地址">{{ detail.sensitiveMasked?.businessAddress || '—' }}</a-descriptions-item>
             </a-descriptions>
           </div>
 
@@ -103,16 +103,16 @@
             </div>
 
             <a-descriptions :column="1" size="small" bordered class="custom-descriptions">
-              <a-descriptions-item label="法定代表人">{{ detail.merchant.legalPerson || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="法定代表人">{{ detail.sensitiveMasked?.legalPersonMasked || '—' }}</a-descriptions-item>
               <a-descriptions-item label="法人身份证号">
-                <span class="font-mono">{{ detail.merchant.legalIdCard || '••••••••••••••••••' }}</span>
+                <span class="font-mono">{{ detail.sensitiveMasked?.legalIdCardMasked || '••••••••••••••••••' }}</span>
               </a-descriptions-item>
-              <a-descriptions-item label="对公结算银行">{{ detail.merchant.bankName || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="对公结算银行">{{ detail.sensitiveMasked?.bankName || '—' }}</a-descriptions-item>
               <a-descriptions-item label="对公银行账号">
-                <span class="font-mono">{{ detail.merchant.bankAccount || '••••••••••••••••' }}</span>
+                <span class="font-mono">{{ detail.sensitiveMasked?.bankAccountMasked || '••••••••••••••••' }}</span>
               </a-descriptions-item>
-              <a-descriptions-item label="联系电话">{{ detail.merchant.contactPhone || '—' }}</a-descriptions-item>
-              <a-descriptions-item label="企业电子邮箱">{{ detail.merchant.contactEmail || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="联系电话">{{ detail.sensitiveMasked?.contactPhoneMasked || '—' }}</a-descriptions-item>
+              <a-descriptions-item label="企业电子邮箱">{{ detail.sensitiveMasked?.contactEmailMasked || '—' }}</a-descriptions-item>
             </a-descriptions>
           </div>
 
@@ -320,6 +320,7 @@
       :footer="null"
       centered
       class="custom-drilldown-modal"
+      @cancel="resetSensitiveModal"
     >
       <div v-if="sensitiveLoading" class="modal-loading-box">
         <a-spin tip="正在验权并执行 AES-256-GCM 硬件解密..." />
@@ -329,7 +330,7 @@
           <SafetyCertificateOutlined style="color: #0284c7; font-size: 20px; margin-right: 10px; flex-shrink: 0" />
           <div class="awb-text">
             <strong>已完成安全验权与加密解密调阅</strong>
-            <p>本次调阅已依据《数据安全法》永久记入系统审计日志（操作: <code>MERCHANT_SENSITIVE_VIEW</code>，审计流水: <code>{{ sensitiveData.auditLogId || 'LOG_SENSITIVE' }}</code>，耗时: <code>{{ sensitiveData.decryptedIn || '1.1ms' }}</code>）</p>
+            <p>本次调阅已依据《数据安全法》永久记入系统审计日志（操作: <code>MERCHANT_SENSITIVE_VIEW</code>，审计流水: <code>{{ sensitiveData.auditLogId ?? '—' }}</code>）</p>
           </div>
         </div>
 
@@ -358,7 +359,23 @@
         </a-descriptions>
 
         <div style="text-align: right; margin-top: 16px">
-          <a-button type="primary" @click="sensitiveModalOpen = false">核验完毕并关闭</a-button>
+          <a-button type="primary" @click="closeSensitiveModal">核验完毕并关闭</a-button>
+        </div>
+      </div>
+      <div v-else class="sensitive-gate">
+        <p class="sensitive-gate__title"><SafetyCertificateOutlined /> 敏感信息调阅需先通过人机验证</p>
+        <p class="sensitive-gate__hint">验证通过后签发票据（5 分钟、单次有效），关闭弹窗即失效</p>
+        <div class="sensitive-gate__row">
+          <img v-if="sensitiveCaptchaImage" :src="sensitiveCaptchaImage" class="sensitive-gate__captcha"
+               alt="人机验证码，点击刷新" @click="loadSensitiveCaptcha" />
+          <a-spin v-else size="small" />
+          <a class="sensitive-gate__refresh" @click="loadSensitiveCaptcha">看不清？点击刷新</a>
+        </div>
+        <div class="sensitive-gate__form">
+          <a-input v-model:value="sensitiveCaptchaCode" maxlength="4" placeholder="请输入图中的验证码"
+                   @pressEnter="verifySensitive" />
+          <a-button type="primary" :loading="sensitiveVerifying" :disabled="!sensitiveCaptchaCode"
+                    @click="verifySensitive">验证并调阅</a-button>
         </div>
       </div>
     </a-modal>
@@ -392,7 +409,7 @@
           </div>
           <div class="dl-check-item">
             <span class="dl-label">法定代表人</span>
-            <div class="dl-val">{{ detail.merchant?.legalPerson || '—' }}</div>
+            <div class="dl-val">{{ detail.sensitiveMasked?.legalPersonMasked || '—' }}</div>
           </div>
           <div class="dl-check-item">
             <span class="dl-label">实缴资本</span>
@@ -656,6 +673,39 @@ async function reject() {
 const sensitiveModalOpen = ref(false)
 const sensitiveLoading = ref(false)
 const sensitiveData = ref(null)
+// API-07：验证码 → 单次票据 → 带票调阅；票据只存内存，关闭即清
+const sensitiveCaptchaId = ref('')
+const sensitiveCaptchaImage = ref('')
+const sensitiveCaptchaCode = ref('')
+const sensitiveVerifying = ref(false)
+const sensitiveTicket = ref('')
+
+function resetSensitiveModal() {
+  sensitiveData.value = null
+  sensitiveTicket.value = ''
+  sensitiveCaptchaId.value = ''
+  sensitiveCaptchaImage.value = ''
+  sensitiveCaptchaCode.value = ''
+  sensitiveVerifying.value = false
+  sensitiveLoading.value = false
+}
+
+function closeSensitiveModal() {
+  sensitiveModalOpen.value = false
+  resetSensitiveModal()
+}
+
+async function loadSensitiveCaptcha() {
+  sensitiveCaptchaImage.value = ''
+  sensitiveCaptchaCode.value = ''
+  try {
+    const res = await merchantApi.licenseCaptcha(detail.value.merchant.merId, 'sensitive')
+    sensitiveCaptchaId.value = res?.captchaId || ''
+    sensitiveCaptchaImage.value = res?.image || ''
+  } catch (e) {
+    message.error('验证码获取失败，请重试')
+  }
+}
 
 function triggerSensitiveModal() {
   Modal.confirm({
@@ -664,19 +714,41 @@ function triggerSensitiveModal() {
     okText: '确认验权调阅',
     cancelText: '取消',
     async onOk() {
+      resetSensitiveModal()
       sensitiveModalOpen.value = true
-      sensitiveLoading.value = true
-      try {
-        const res = await merchantApi.adminSensitive(detail.value.merchant.merId)
-        sensitiveData.value = res
-      } catch (e) {
-        message.error('敏感信息解密授权失败')
-        sensitiveModalOpen.value = false
-      } finally {
-        sensitiveLoading.value = false
-      }
+      await loadSensitiveCaptcha()
     }
   })
+}
+
+async function verifySensitive() {
+  if (!sensitiveCaptchaCode.value) return
+  sensitiveVerifying.value = true
+  try {
+    const verified = await merchantApi.licenseVerify({
+      merId: detail.value.merchant.merId,
+      captchaId: sensitiveCaptchaId.value,
+      captchaCode: sensitiveCaptchaCode.value,
+      purpose: 'sensitive'
+    })
+    sensitiveTicket.value = verified?.ticket || ''
+    if (!sensitiveTicket.value) throw new Error('ticket missing')
+    sensitiveLoading.value = true
+    try {
+      sensitiveData.value = await merchantApi.adminSensitive(
+        detail.value.merchant.merId, sensitiveTicket.value)
+    } finally {
+      sensitiveLoading.value = false
+    }
+  } catch (e) {
+    // 票据/验证码失效：清票并换新验证码，允许重新验证；不展示明文
+    sensitiveTicket.value = ''
+    sensitiveData.value = null
+    message.error(e?.bizCode === 403 ? '验证未通过或凭证已失效，请重新验证' : '敏感信息调阅失败，请重试')
+    await loadSensitiveCaptcha()
+  } finally {
+    sensitiveVerifying.value = false
+  }
 }
 
 // ==========================================
@@ -1114,4 +1186,12 @@ onMounted(load)
   border-left: 3px solid #0284c7;
   margin-top: 4px !important;
 }
+/* API-07：敏感调阅人机验证门 */
+.sensitive-gate { padding: 8px 2px 4px; }
+.sensitive-gate__title { font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sensitive-gate__hint { color: #64748b; font-size: 12px; margin-bottom: 14px; }
+.sensitive-gate__row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sensitive-gate__captcha { height: 44px; border-radius: 8px; cursor: pointer; border: 1px solid #e2e8f0; }
+.sensitive-gate__refresh { font-size: 12px; }
+.sensitive-gate__form { display: flex; gap: 10px; max-width: 420px; }
 </style>

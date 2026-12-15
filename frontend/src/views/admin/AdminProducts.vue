@@ -625,11 +625,11 @@
         <a-descriptions bordered size="small" :column="2" class="custom-descriptions">
           <a-descriptions-item label="主体类型">{{ merchantDetail.merchant?.regType || '企业' }}</a-descriptions-item>
           <a-descriptions-item label="实缴资本">¥{{ merchantDetail.merchant?.regCapital || '0.00' }}</a-descriptions-item>
-          <a-descriptions-item label="法人姓名">{{ merchantDetail.merchant?.legalPerson || '—' }}</a-descriptions-item>
-          <a-descriptions-item label="联系电话">{{ merchantDetail.merchant?.contactPhone || '—' }}</a-descriptions-item>
-          <a-descriptions-item label="对公银行">{{ merchantDetail.merchant?.bankName || '—' }}</a-descriptions-item>
-          <a-descriptions-item label="结算账号">{{ merchantDetail.merchant?.bankAccount || '—' }}</a-descriptions-item>
-          <a-descriptions-item label="经营地址" :span="2">{{ merchantDetail.merchant?.businessAddress || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="法人姓名">{{ merchantDetail.sensitiveMasked?.legalPersonMasked || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="联系电话">{{ merchantDetail.sensitiveMasked?.contactPhoneMasked || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="对公银行">{{ merchantDetail.sensitiveMasked?.bankName || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="结算账号">{{ merchantDetail.sensitiveMasked?.bankAccountMasked || '—' }}</a-descriptions-item>
+          <a-descriptions-item label="经营地址" :span="2">{{ merchantDetail.sensitiveMasked?.businessAddress || '—' }}</a-descriptions-item>
         </a-descriptions>
 
         <div class="cert-preview-sec">

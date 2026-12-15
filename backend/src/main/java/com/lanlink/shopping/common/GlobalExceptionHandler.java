@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -89,6 +90,18 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
     public R<Void> handleMediaType(HttpMediaTypeNotSupportedException e) {
         return R.fail(415, "请求内容类型不支持");
+    }
+
+    /**
+     * 客户端 Accept 与端点 produces 不匹配（如对 SSE 端点发 Accept: application/json）。
+     * 这是客户端可修正的请求问题，必须返回真实 406；此前落到 Exception 兜底成 500，
+     * 会让排障误判为服务端故障。
+     */
+    @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+    @ResponseStatus(HttpStatus.NOT_ACCEPTABLE)
+    public R<Void> handleNotAcceptable(HttpMediaTypeNotAcceptableException e) {
+        log.warn("[bad-request] 不支持的响应类型: {}", e.getMessage());
+        return R.fail(406, "不支持的响应类型");
     }
 
     /**

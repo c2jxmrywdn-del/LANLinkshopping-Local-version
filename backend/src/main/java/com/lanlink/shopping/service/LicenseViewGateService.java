@@ -34,6 +34,9 @@ public class LicenseViewGateService {
     static final long TICKET_TTL_MS = 5 * 60 * 1000L;
     /** 验证码最多错 5 次，超限作废防爆破 */
     static final int MAX_CAPTCHA_ATTEMPTS = 5;
+    /** 用途隔离：执照查看与敏感明文调阅各用各的验证码/票据，不能跨用途复用 */
+    public static final String PURPOSE_LICENSE = "license";
+    public static final String PURPOSE_SENSITIVE = "sensitive";
     /** 去掉易混淆字符（0/O、1/I/L）的验证码字母表 */
     private static final String CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     private static final int CODE_LENGTH = 4;
@@ -59,6 +62,7 @@ public class LicenseViewGateService {
     private static class CaptchaBox {
         String code;
         Long merId;
+        String purpose;
         long exp;
         int failedAttempts;
         /** 单次使用标记：成功换票后置位，重放校验直接判「已被使用」 */
@@ -68,9 +72,14 @@ public class LicenseViewGateService {
     private static class TicketBox {
         Long userId;
         Long merId;
+        String purpose;
         long exp;
         /** 单次使用标记：CAS 置位成功才算消费，并发双取只能成功一次 */
         final AtomicBoolean used = new AtomicBoolean(false);
+    }
+
+    private static String normPurpose(String purpose) {
+        return purpose == null || purpose.isBlank() ? PURPOSE_LICENSE : purpose.trim();
     }
 
     /** 验证码签发结果：captchaId 供 POST 校验回传，imageBase64 为 PNG data URL 前端直接展示 */
@@ -81,9 +90,15 @@ public class LicenseViewGateService {
      * 生成图形验证码并入库。merId 必传：校验时票据只签给同一个商户，防止拿 A 商户验证码换 B 商户票据。
      */
     public CaptchaIssue newCaptcha(Long merId) {
+        return newCaptcha(merId, PURPOSE_LICENSE);
+    }
+
+    /** 按用途生成验证码（license=执照查看默认；sensitive=敏感明文调阅），用途在换票/消费时严格匹配。 */
+    public CaptchaIssue newCaptcha(Long merId, String purpose) {
         if (merId == null) {
             throw new BusinessException(400, "缺少商户参数");
         }
+        String usePurpose = normPurpose(purpose);
         long now = clock.getAsLong();
         expireCaptchas(now);
         StringBuilder code = new StringBuilder(CODE_LENGTH);
@@ -94,6 +109,7 @@ public class LicenseViewGateService {
         CaptchaBox box = new CaptchaBox();
         box.code = code.toString();
         box.merId = merId;
+        box.purpose = usePurpose;
         box.exp = now + captchaTtlMs;
         captchaStore.put(captchaId, box);
         try {
@@ -108,11 +124,17 @@ public class LicenseViewGateService {
      * 校验验证码（单次使用）并签发票据。验证码与商户绑定不一致、过期、错码超限均拒绝。
      */
     public String issueTicket(Long userId, Long merId, String captchaId, String captchaCode) {
+        return issueTicket(userId, merId, captchaId, captchaCode, PURPOSE_LICENSE);
+    }
+
+    /** 按用途校验验证码并签票：验证码用途与请求用途必须一致，避免执照验证码换敏感调阅票据。 */
+    public String issueTicket(Long userId, Long merId, String captchaId, String captchaCode, String purpose) {
         if (userId == null) throw new BusinessException(401, "请先登录");
         if (merId == null) throw new BusinessException(400, "缺少商户参数");
         if (captchaId == null || captchaId.isBlank() || captchaCode == null || captchaCode.isBlank()) {
             throw new BusinessException(400, "请输入验证码");
         }
+        String usePurpose = normPurpose(purpose);
         long now = clock.getAsLong();
         expireCaptchas(now);
         expireTickets(now);
@@ -130,6 +152,9 @@ public class LicenseViewGateService {
         if (!merId.equals(box.merId)) {
             throw new BusinessException(403, "验证码与商户不匹配，请重新获取");
         }
+        if (!usePurpose.equals(box.purpose)) {
+            throw new BusinessException(403, "验证码用途不匹配，请重新获取");
+        }
         if (!box.code.equalsIgnoreCase(captchaCode.trim())) {
             box.failedAttempts++;
             if (box.failedAttempts >= MAX_CAPTCHA_ATTEMPTS) {
@@ -146,6 +171,7 @@ public class LicenseViewGateService {
         TicketBox tb = new TicketBox();
         tb.userId = userId;
         tb.merId = merId;
+        tb.purpose = usePurpose;
         tb.exp = now + ticketTtlMs;
         ticketStore.put(ticket, tb);
         return ticket;
@@ -156,10 +182,16 @@ public class LicenseViewGateService {
      * 放行即从存储移除（单次使用）。任何不满足都拒绝，供水印端点映射为 HTTP 403。
      */
     public void consumeTicket(Long userId, Long merId, String ticket) {
+        consumeTicket(userId, merId, ticket, PURPOSE_LICENSE);
+    }
+
+    /** 按用途消费票据：license 票据不能调敏感明文，sensitive 票据也不能看执照。 */
+    public void consumeTicket(Long userId, Long merId, String ticket, String purpose) {
         if (userId == null) throw new BusinessException(401, "请先登录");
         if (ticket == null || ticket.isBlank()) {
             throw new BusinessException(403, "缺少查看凭证，请先完成人机验证");
         }
+        String usePurpose = normPurpose(purpose);
         long now = clock.getAsLong();
         expireTickets(now);
         TicketBox box = ticketStore.get(ticket.trim());
@@ -175,6 +207,9 @@ public class LicenseViewGateService {
         }
         if (!userId.equals(box.userId) || !merId.equals(box.merId)) {
             throw new BusinessException(403, "查看凭证与当前账号或商户不匹配");
+        }
+        if (!usePurpose.equals(box.purpose)) {
+            throw new BusinessException(403, "查看凭证用途不匹配，请重新完成人机验证");
         }
         // CAS 置位即消费：并发重放只有一个请求能拿到水印图
         if (!box.used.compareAndSet(false, true)) {

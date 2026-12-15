@@ -187,6 +187,9 @@ const chatList = ref(null)
 
 let commentTimer = null
 let roomTimer = null
+// 轮询 in-flight 守卫：RTT 超过间隔时跳过本轮，避免并发评论/房间状态请求乱序覆盖
+let commentBusy = false
+let roomBusy = false
 const heartTimers = new Set()
 let chatStick = true // 用户未主动上翻时保持自动滚底
 
@@ -293,12 +296,21 @@ function onVisibility() {
 
 // ===== 轮询 =====
 function startPolling() {
-  if (!commentTimer) commentTimer = setInterval(loadComments, 3000)
+  if (!commentTimer) {
+    commentTimer = setInterval(async () => {
+      if (commentBusy) return
+      commentBusy = true
+      try { await loadComments() } finally { commentBusy = false }
+    }, 3000)
+  }
   if (!roomTimer) {
-    roomTimer = setInterval(() => {
-      liveApi.room(roomId.value, { silent: true })
-        .then(r => { if (r) room.value = r })
-        .catch(() => { /* 静默 */ })
+    roomTimer = setInterval(async () => {
+      if (roomBusy) return
+      roomBusy = true
+      try {
+        const r = await liveApi.room(roomId.value, { silent: true })
+        if (r) room.value = r
+      } catch (e) { /* 静默 */ } finally { roomBusy = false }
     }, 6000)
   }
 }

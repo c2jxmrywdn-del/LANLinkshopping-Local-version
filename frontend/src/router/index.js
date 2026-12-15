@@ -141,6 +141,23 @@ function scrollBehavior(to,from,savedPosition){
 applyUiTiers(routes)
 applyRouteCapabilities(routes)
 const router=createRouter({history:createWebHistory(),routes,scrollBehavior})
+/** 重型组件注册超时（P1 慢网）：壳层 chunk 10s 未就绪即降级回首页，避免导航无限等待 */
+const HEAVY_LOAD_TIMEOUT_MS=10000
+async function ensureHeavyWithTimeout(){
+  let timer=null
+  try{
+    const load=(async()=>{
+      const { ensureAntdHeavy }=await import('../plugins/antdHeavy')
+      await ensureAntdHeavy()
+    })()
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('antd-heavy load timeout (10s)')),HEAVY_LOAD_TIMEOUT_MS)
+    })
+    await Promise.race([load,timeout])
+  }finally{
+    if(timer)clearTimeout(timer)
+  }
+}
 // 发版替换 chunk 后，旧页面的动态 import 会 404（"Failed to fetch dynamically imported module"）：
 // 自动 reload 一次拿新入口；sessionStorage 打标防止坏版本导致无限刷新
 const CHUNK_RELOAD_KEY='ll_chunk_reload_once'
@@ -158,8 +175,7 @@ router.beforeEach(async to=>{
   // 注册失败只记录并继续导航（组件缺失会表现为局部空块，但绝不整页白屏）。
   if(to.matched.some(r=>r.meta&&r.meta.ui==='heavy')){
     try{
-      const { ensureAntdHeavy }=await import('../plugins/antdHeavy')
-      await ensureAntdHeavy()
+      await ensureHeavyWithTimeout()
     }catch(e){
       console.error('[antd-heavy] 组件注册失败:',e)
       // 重型组件缺失会让页面接近空白：给出可见提示并退回首页，避免用户面对“半白屏”

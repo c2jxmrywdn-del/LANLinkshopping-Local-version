@@ -566,13 +566,15 @@ export const merchantApi = {
   adminList: (reviewStatus) => request.get('/merchant/admin/list', { params: { reviewStatus } }),
   adminStats: () => request.get('/merchant/admin/stats'),
   adminDetail: (merId) => request.get(`/merchant/admin/detail/${merId}`),
-  adminSensitive: (merId) => request.get(`/merchant/admin/sensitive/${merId}`),
+  adminSensitive: (merId, ticket) => request.get(`/merchant/admin/sensitive/${merId}`, { params: ticket ? { ticket } : undefined }),
   adminBatchReview: (payload) => request.post('/merchant/admin/batch-review', payload),
   adminAuditLogs: (merId) => request.get(`/merchant/admin/audit-logs/${merId}`),
   adminReview: (merId, reviewStatus, reason) => request.post(`/merchant/admin/review/${merId}`, null, { params: { reviewStatus, reason } }),
   markPlatformInvited: (merId, enabled) => request.post(`/merchant/admin/platform-invited/${merId}`, null, { params: { enabled } }),
   // 营业执照查看验证门：验证码签发与校验（校验通过换短时效单次票据，票据拼在水印图 URL 上）
-  licenseCaptcha: (merId) => request.get('/merchant/admin/license-captcha', { params: { merId } }),
+  // purpose 可选：缺省 license（执照查看）；sensitive 用于敏感明文调阅，票据不可跨用途复用
+  licenseCaptcha: (merId, purpose) => request.get('/merchant/admin/license-captcha',
+    { params: purpose ? { merId, purpose } : { merId } }),
   licenseVerify: (payload) => request.post('/merchant/admin/license-verify', payload),
   // 商户端自助查看：merId 由服务端按登录账号解析，前端不传（防越权看他人执照）
   myLicenseCaptcha: () => request.get('/merchant/license-captcha'),

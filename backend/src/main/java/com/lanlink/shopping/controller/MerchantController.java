@@ -176,7 +176,9 @@ public class MerchantController {
      */
     @GetMapping("/admin/list")
     public R<List<com.lanlink.shopping.vo.MerchantAdminListItemVO>> adminList(
-            @RequestParam(required = false) Integer reviewStatus) {
+            @RequestParam(required = false) Integer reviewStatus,
+            HttpServletResponse response) {
+        noStore(response);
         return R.ok(merchantService.listForAdmin(reviewStatus).stream()
                 .map(com.lanlink.shopping.vo.MerchantAdminListItemVO::from)
                 .toList());
@@ -190,40 +192,66 @@ public class MerchantController {
 
     /** 运营端: 商户详情（工商信息/资质/证照完整度，资料维护与资质验证视图） */
     @GetMapping("/admin/detail/{merId}")
-    public R<Map<String, Object>> adminDetail(@PathVariable Long merId) {
+    public R<Map<String, Object>> adminDetail(@PathVariable Long merId, HttpServletResponse response) {
+        noStore(response);
         return R.ok(merchantService.adminDetail(merId));
     }
 
     /** 运营端: 安全调阅商户敏感明文（法人身份证、对公银行账号，需操作验权并留存审计日志） */
     @GetMapping("/admin/sensitive/{merId}")
-    public R<Map<String, Object>> adminSensitive(@PathVariable Long merId, HttpServletRequest request,
+    public R<Map<String, Object>> adminSensitive(@PathVariable Long merId,
+                                                 @RequestParam(required = false) String ticket,
+                                                 HttpServletRequest request,
                                                  HttpServletResponse response) {
         // PII 明文响应禁止任何缓存（浏览器回退/中间代理都不应留下副本）
         response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         response.setHeader("Pragma", "no-cache");
         Long adminUserId = UserContext.currentUserId(request);
+        if (adminUserId == null) {
+            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+            return R.fail(401, "请先登录");
+        }
+        try {
+            // 二次验证门：复用营业执照查看的验证码→单次票据链路（绑定账号+商户、5 分钟、单次消费）。
+            // 用途固定为 sensitive：执照查看票据不能直接调阅敏感明文。
+            licenseViewGateService.consumeTicket(adminUserId, merId, ticket, LicenseViewGateService.PURPOSE_SENSITIVE);
+        } catch (BusinessException e) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            return R.fail(403, GATE_REQUIRED_MESSAGE);
+        }
         return R.ok(merchantService.getAdminSensitive(merId, adminUserId, request));
     }
 
     /** 运营端: 审核通过/驳回 */
     @PostMapping("/admin/review/{merId}")
-    public R<Merchant> review(@PathVariable Long merId,
-                              @RequestParam Integer reviewStatus,
-                              @RequestParam(required = false) String reason) {
-        return R.ok(merchantService.review(merId, reviewStatus, reason));
+    public R<com.lanlink.shopping.vo.MerchantAdminListItemVO> review(
+            @PathVariable Long merId,
+            @RequestParam Integer reviewStatus,
+            @RequestParam(required = false) String reason,
+            HttpServletResponse response) {
+        noStore(response);
+        return R.ok(com.lanlink.shopping.vo.MerchantAdminListItemVO.from(
+                merchantService.review(merId, reviewStatus, reason)));
     }
 
     /** 运营端：手动标记或取消「平台特邀商户」。未过审或店铺已关闭时前台不展示标识。 */
     @PostMapping("/admin/platform-invited/{merId}")
-    public R<Merchant> markPlatformInvited(@PathVariable Long merId,
-                                           @RequestParam boolean enabled) {
+    public R<com.lanlink.shopping.vo.MerchantAdminListItemVO> markPlatformInvited(
+            @PathVariable Long merId,
+            @RequestParam boolean enabled,
+            HttpServletResponse response) {
+        noStore(response);
         return R.ok(enabled ? "已标记为平台特邀商户" : "已取消平台特邀标记",
-                merchantService.markPlatformInvited(merId, enabled));
+                com.lanlink.shopping.vo.MerchantAdminListItemVO.from(
+                        merchantService.markPlatformInvited(merId, enabled)));
     }
 
     /** 运营端: 批量审核商户（批量通过/批量驳回） */
     @PostMapping("/admin/batch-review")
-    public R<Map<String, Object>> batchReview(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+    public R<Map<String, Object>> batchReview(@RequestBody Map<String, Object> body,
+                                              HttpServletRequest request,
+                                              HttpServletResponse response) {
+        noStore(response);
         Long adminUserId = UserContext.currentUserId(request);
         @SuppressWarnings("unchecked")
         List<Integer> rawIds = (List<Integer>) body.get("merIds");
@@ -247,8 +275,9 @@ public class MerchantController {
      * 验证码与商户绑定：校验时票据只签给同一商户。
      */
     @GetMapping("/admin/license-captcha")
-    public R<Map<String, String>> licenseCaptcha(@RequestParam Long merId) {
-        LicenseViewGateService.CaptchaIssue issue = licenseViewGateService.newCaptcha(merId);
+    public R<Map<String, String>> licenseCaptcha(@RequestParam Long merId,
+                                                 @RequestParam(required = false) String purpose) {
+        LicenseViewGateService.CaptchaIssue issue = licenseViewGateService.newCaptcha(merId, purpose);
         return R.ok(Map.of("captchaId", issue.captchaId(), "image", issue.imageBase64()));
     }
 
@@ -259,7 +288,8 @@ public class MerchantController {
         Long merId = body.get("merId") instanceof Number n ? n.longValue() : null;
         String captchaId = body.get("captchaId") instanceof String s ? s : null;
         String captchaCode = body.get("captchaCode") instanceof String s ? s : null;
-        String ticket = licenseViewGateService.issueTicket(userId, merId, captchaId, captchaCode);
+        String purpose = body.get("purpose") instanceof String s ? s : null;
+        String ticket = licenseViewGateService.issueTicket(userId, merId, captchaId, captchaCode, purpose);
         return R.ok("验证通过", Map.of("ticket", ticket));
     }
 
@@ -488,6 +518,13 @@ public class MerchantController {
     }
 
     // ===== 上传文件落盘与合规校验 =====
+
+    /** 管理端商户资料/审核响应统一禁缓存：即使响应体已脱敏，也不允许浏览器/代理留下副本。 */
+    private static void noStore(HttpServletResponse response) {
+        if (response == null) return;
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
+    }
 
     /** 读取文件头魔数，防伪造扩展名 */
     private static String sniff(MultipartFile file) throws IOException {

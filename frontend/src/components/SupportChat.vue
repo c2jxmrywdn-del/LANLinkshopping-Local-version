@@ -278,6 +278,8 @@ const mediaUploader = ref(null)
 const dragDepth = ref(0)
 const dragActive = computed(() => dragDepth.value > 0)
 let pollTimer = null
+// 历史同步 in-flight 守卫：RTT > 12s 时跳过本轮，避免并发拉取乱序覆盖消息
+let historyBusy = false
 let currentStreamAbort = null
 let currentAudio = null
 // 播放令牌：每次停止/切换自增，异步合成回来后据此丢弃过期结果
@@ -567,7 +569,11 @@ watch(visible, isVisible => {
   stopPolling()
   if (isVisible) {
     void syncHistory()
-    pollTimer = window.setInterval(() => { void syncHistory() }, 12000)
+    pollTimer = window.setInterval(async () => {
+      if (historyBusy) return
+      historyBusy = true
+      try { await syncHistory() } finally { historyBusy = false }
+    }, 12000)
   }
 })
 onMounted(() => { document.addEventListener('ll-open-support', openFromExternal) })
