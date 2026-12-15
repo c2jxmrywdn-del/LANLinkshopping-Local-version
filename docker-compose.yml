@@ -17,7 +17,9 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-lanlink_shopping}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       TZ: Asia/Shanghai
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+08:00
+    # 显式固化为 200（镜像默认 151）：backend 连接池 30 + SQLBot 只读/训练/运维连接，
+    # 并为多实例扩容预留余量，避免升级镜像时默认值变化导致隐性缩容。
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+08:00 --max-connections=200
     ports:
       # 仅回环：供本地训练脚本（training/dataset_build.py）读取意图日志与语料，不暴露到局域网
       - "127.0.0.1:3306:3306"
