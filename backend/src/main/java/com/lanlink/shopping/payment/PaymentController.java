@@ -92,7 +92,7 @@ public class PaymentController {
 
     /** 发起退款（仅平台运营） */
     @PostMapping("/refund")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Boolean> refund(@Valid @RequestBody RefundRequest req, HttpServletRequest request) {
         Long adminId = UserContext.currentUserId(request);
         return R.ok("退款已受理", paymentService.refund(req, adminId));

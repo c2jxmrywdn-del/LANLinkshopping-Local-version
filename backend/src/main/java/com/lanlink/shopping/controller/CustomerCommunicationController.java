@@ -18,6 +18,7 @@ import java.util.Map;
 /** Admin-only customer communication inbox and human-reviewed dialogue-learning lifecycle. */
 @RestController
 @RequestMapping("/admin/customer-communications")
+@com.lanlink.shopping.integration.security.RequirePerm("support:manage")
 public class CustomerCommunicationController {
     private final CustomerCommunicationService communications;
 

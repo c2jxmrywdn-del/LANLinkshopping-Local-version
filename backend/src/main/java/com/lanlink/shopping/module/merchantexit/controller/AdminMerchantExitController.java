@@ -43,7 +43,7 @@ public class AdminMerchantExitController {
     }
 
     @GetMapping("/list")
-    @RequirePerm("admin:all")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> list(@RequestParam(defaultValue = "1") long current,
                                        @RequestParam(defaultValue = "10") long size,
                                        @RequestParam(required = false) String exitStatus) {
@@ -51,7 +51,7 @@ public class AdminMerchantExitController {
     }
 
     @GetMapping("/detail/{merId}")
-    @RequirePerm("admin:all")
+    @RequirePerm("ops:read")
     public R<Map<String, Object>> detail(@PathVariable Long merId) {
         Map<String, Object> out = new LinkedHashMap<>(queryService.adminRow(merId));
         out.put("gateReport", gateService.check(merId));
@@ -62,14 +62,14 @@ public class AdminMerchantExitController {
     }
 
     @PostMapping("/{merId}/approve")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Map<String, Object>> approve(@PathVariable Long merId, HttpServletRequest req) {
         exitService.approve(com.lanlink.shopping.config.UserContext.currentUserId(req), merId, req);
         return R.ok(Map.of("ok", true));
     }
 
     @PostMapping("/{merId}/reject")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Map<String, Object>> reject(@PathVariable Long merId, @RequestBody Map<String, String> body,
                                          HttpServletRequest req) {
         exitService.reject(com.lanlink.shopping.config.UserContext.currentUserId(req), merId,
@@ -78,7 +78,7 @@ public class AdminMerchantExitController {
     }
 
     @PostMapping("/{merId}/close")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Map<String, Object>> close(@PathVariable Long merId,
                                         @RequestBody(required = false) Map<String, Object> body,
                                         HttpServletRequest req) {
@@ -92,7 +92,7 @@ public class AdminMerchantExitController {
     }
 
     @PostMapping("/run-notice")
-    @RequirePerm("admin:all")
+    @RequirePerm("finance:approve")
     public R<Map<String, Object>> runNotice() {
         return R.ok(Map.of("frozen", noticeJob.freezeDue()));
     }

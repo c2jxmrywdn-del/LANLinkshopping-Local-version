@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -29,8 +30,20 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BusinessException.class)
-    public R<Void> handleBusiness(BusinessException e) {
-        return R.fail(e.getCode(), e.getMessage());
+    public ResponseEntity<R<Void>> handleBusiness(BusinessException e) {
+        // 业务体 code 保持原值（前端 request.js 兼容 body.code），HTTP 状态按 code 映射：
+        // 401/403/404/409/413/415/422/429/502/503 等不再伪装成 200；未知码按 500。
+        HttpStatus status = httpStatusFor(e.getCode());
+        return ResponseEntity.status(status).body(R.fail(e.getCode(), e.getMessage()));
+    }
+
+    /** BusinessException code → 真实 HTTP 状态；只接受 4xx/5xx，未知/空回落 500。 */
+    static HttpStatus httpStatusFor(Integer code) {
+        if (code != null && code >= 400 && code <= 599) {
+            HttpStatus resolved = HttpStatus.resolve(code);
+            if (resolved != null) return resolved;
+        }
+        return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 
     /**

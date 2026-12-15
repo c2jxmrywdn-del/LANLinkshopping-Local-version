@@ -33,6 +33,7 @@ import java.util.regex.Pattern;
  */
 @RestController
 @RequestMapping("/admin/support-learning")
+@com.lanlink.shopping.integration.security.RequirePerm("support:manage")
 public class SupportLearningSandboxController {
     private static final Logger log = LoggerFactory.getLogger(SupportLearningSandboxController.class);
     private static final Pattern ENTRY_ID = Pattern.compile("[a-z0-9][a-z0-9-]{1,63}");

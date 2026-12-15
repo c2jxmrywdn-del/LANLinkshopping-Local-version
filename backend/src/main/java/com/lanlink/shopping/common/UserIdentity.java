@@ -43,8 +43,22 @@ public enum UserIdentity {
     BUSINESS_STAFF("business_staff", "业务专员", "客户对接、工单跟进、现场协调",
             List.of("product:view", "product:search", "tech:staff")),
 
+    /*
+     * API-08 阶段 2：保留 admin:all（既有管理员行为不变），并新增四个独立运营身份。
+     * 细分角色仅通过细粒度权限码访问已标注端点；未注解/仅 admin:all 的端点仍仅 ADMIN。
+     */
     ADMIN("admin", "管理员", "全部前台服务 + 平台运营后台（数据概览、商户管理、商品管理、交易管理、审计日志）",
-            List.of("admin:all"));
+            List.of("admin:all", "merchant:sensitive:read", "finance:approve",
+                    "settlement:manage", "support:manage", "ops:read")),
+
+    SUPPORT("support", "客服运营", "客服会话、工单、知识库与学习沙盒",
+            List.of("support:manage")),
+    FINANCE("finance", "财务运营", "退款复核、提现审核、结算与退店资金动作",
+            List.of("finance:approve", "settlement:manage")),
+    AUDITOR("auditor", "审核运营", "审计、风控、配置与只读运营数据",
+            List.of("ops:read")),
+    TECH_OPS("techops", "技服运营", "技服运营与客户沟通支撑",
+            List.of("ops:read", "support:manage"));
 
     /** 稳定标识（前端/日志使用） */
     private final String code;

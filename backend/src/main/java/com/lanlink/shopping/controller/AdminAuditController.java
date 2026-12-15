@@ -25,6 +25,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/audit")
+@com.lanlink.shopping.integration.security.RequirePerm("ops:read")
 public class AdminAuditController {
 
     private final AuditLogMapper auditLogMapper;

@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.method.HandlerMethod;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -131,6 +132,39 @@ class AuthInterceptorTest {
         assertFalse(proceed, "越权请求应被拒绝");
         verify(response).setStatus(403);
         verify(auditService).record(eq(9L), eq("ACCESS_DENIED"), anyString(), eq(request));
+    }
+
+    @Test
+    @DisplayName("细分运营角色只放行细粒度注解端点，admin:all/无注解端点仍拒绝")
+    void independentOperatorOnlyEntersFineGrainedAdminEndpoints() throws Exception {
+        when(request.getRequestURI()).thenReturn("/api/admin/customer-communications/overview");
+        HttpSession session = mock(HttpSession.class);
+        User support = new User();
+        support.setUserId(30L);
+        support.setRoleId(7L);
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute(UserContext.SESSION_KEY)).thenReturn(support);
+        when(identityService.identify(request)).thenReturn(com.lanlink.shopping.common.UserIdentity.SUPPORT);
+        when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter(), true));
+
+        HandlerMethod fine = new HandlerMethod(new OpsEndpoints(), OpsEndpoints.class.getMethod("supportOnly"));
+        assertTrue(interceptor.preHandle(request, response, fine), "support:manage 端点应放行细分客服角色");
+
+        HandlerMethod adminOnly = new HandlerMethod(new OpsEndpoints(), OpsEndpoints.class.getMethod("adminOnly"));
+        assertFalse(interceptor.preHandle(request, response, adminOnly), "admin:all 端点不得放行细分角色");
+
+        HandlerMethod open = new HandlerMethod(new OpsEndpoints(), OpsEndpoints.class.getMethod("open"));
+        assertFalse(interceptor.preHandle(request, response, open), "未注解 admin 端点不得放行细分角色");
+    }
+
+    static class OpsEndpoints {
+        @com.lanlink.shopping.integration.security.RequirePerm("support:manage")
+        public void supportOnly() {}
+
+        @com.lanlink.shopping.integration.security.RequirePerm("admin:all")
+        public void adminOnly() {}
+
+        public void open() {}
     }
 
     @Test

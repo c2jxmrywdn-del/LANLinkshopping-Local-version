@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 公开商品分页参数校验（C-5）：current=-1 / size=-5 / size=10000 曾被当作正常分页返回 200。
  *
  * <p>本仓库业务校验统一走 {@link com.lanlink.shopping.common.BusinessException} →
- * R 信封 code=400（HTTP 200），与其它业务错误一致；未改全局 HTTP 语义以避免接口兼容性变更。
+ * R 信封 code=400 + 真实 HTTP 400（API-09 起）；未注册路径/服务端异常仍分别 404/500。
  */
 class ProductControllerPagingValidationTest {
 
@@ -57,7 +57,7 @@ class ProductControllerPagingValidationTest {
     @Test
     void rejectsNegativeCurrentBeforeTouchingService() throws Exception {
         mockMvc.perform(get("/product/page").param("current", "-1").param("size", "12"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("current")));
@@ -68,7 +68,7 @@ class ProductControllerPagingValidationTest {
     @Test
     void rejectsNegativeSizeBeforeTouchingService() throws Exception {
         mockMvc.perform(get("/product/page").param("current", "1").param("size", "-5"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
 
         verifyNoInteractions(productService);
@@ -77,7 +77,7 @@ class ProductControllerPagingValidationTest {
     @Test
     void rejectsSizeAboveMaximum() throws Exception {
         mockMvc.perform(get("/product/page").param("current", "1").param("size", "101"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("1~100")));
@@ -105,7 +105,7 @@ class ProductControllerPagingValidationTest {
         // 超长 keyword 会进入分词/嵌入推理；必须在控制器边界按 400 拒绝
         mockMvc.perform(get("/product/page").param("current", "1").param("size", "12")
                         .param("keyword", "钢".repeat(81)))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("80")));

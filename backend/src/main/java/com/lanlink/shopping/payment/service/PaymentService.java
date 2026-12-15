@@ -662,7 +662,7 @@ public class PaymentService {
      *
      * <p><b>守卫矩阵（状态 × 角色 × 入口）</b>：
      * <ol>
-     *   <li><b>角色</b>：本方法只允许平台运营调用（Controller 上 {@code @RequirePerm("admin:all")}），
+     *   <li><b>角色</b>：本方法只允许平台运营调用（Controller 上 {@code @RequirePerm("finance:approve")}），
      *       商户/买家侧没有任何路径能到这里；RMA 侧商户动作只改状态，出款必须等平台复核；</li>
      *   <li><b>状态</b>：仅 {@code merchant_approved / shipping_back / received / partial} 可出款；
      *       {@code rejected} 永久禁止（出款不得推翻驳回），{@code success/processing/applied/none} 均拒绝；</li>

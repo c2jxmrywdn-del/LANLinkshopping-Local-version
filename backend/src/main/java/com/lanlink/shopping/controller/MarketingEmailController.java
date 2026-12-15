@@ -18,6 +18,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/marketing-email")
+@com.lanlink.shopping.integration.security.RequirePerm("support:manage")
 public class MarketingEmailController {
     private final MarketingEmailService marketingEmailService;
 

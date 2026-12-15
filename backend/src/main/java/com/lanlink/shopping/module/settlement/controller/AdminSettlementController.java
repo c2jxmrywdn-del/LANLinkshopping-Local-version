@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * 管理端结算运营（对账 / 生成批次 / 审核 / 打款登记 / 佣金率 / 手动对账）。
  *
- * <p>登录 + {@code @RequirePerm("admin:all")} + CSRF + 限流（{@code /admin/settlement/**}，
+ * <p>登录 + {@code @RequirePerm("settlement:manage")} + CSRF + 限流（{@code /admin/settlement/**}，
  * 见 WebConfig 的 CsrfInterceptor/AuthRateLimitInterceptor 与 AuthRateLimitInterceptor.POLICIES）。
  *
  * <p><b>二清红线</b>：pay 只登记线下对公打款的凭证号（{@code pay_voucher}），平台不代付、
@@ -47,7 +47,7 @@ public class AdminSettlementController {
 
     /** 手动触发一轮对账（与每日定时任务共用同一入口，全幂等）。 */
     @PostMapping("/sync")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Map<String, Object>> syncNow() {
         sync.syncAll();
         return R.ok(Map.of("ok", true));
@@ -60,7 +60,7 @@ public class AdminSettlementController {
      * @param periodEnd   账期止（ISO-8601），可空
      */
     @PostMapping("/generate")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Object> generate(@RequestParam Long merId,
                               @RequestParam(required = false) String periodStart,
                               @RequestParam(required = false) String periodEnd) {
@@ -71,7 +71,7 @@ public class AdminSettlementController {
 
     /** 批次分页（merId / status 可选过滤）。 */
     @GetMapping("/list")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Map<String, Object>> list(@RequestParam(defaultValue = "1") long current,
                                        @RequestParam(defaultValue = "10") long size,
                                        @RequestParam(required = false) Long merId,
@@ -81,28 +81,28 @@ public class AdminSettlementController {
 
     /** 批次详情（批次摘要 + 明细快照）。批次不存在 404。 */
     @GetMapping("/detail/{settleId}")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Map<String, Object>> detail(@PathVariable Long settleId) {
         return R.ok(query.adminDetail(settleId));
     }
 
     /** 审核：DRAFT → APPROVED（非法流转 400）。 */
     @PostMapping("/{settleId}/approve")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Object> approve(@PathVariable Long settleId) {
         return R.ok((Object) batch.approve(settleId));
     }
 
     /** 打款登记：APPROVED → PAID，body {@code {payVoucher}}（线下对公打款凭证号，必填）。 */
     @PostMapping("/{settleId}/pay")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Object> pay(@PathVariable Long settleId, @RequestBody Map<String, String> body) {
         return R.ok((Object) batch.pay(settleId, body.get("payVoucher")));
     }
 
     /** 设置/清除商户佣金率：body {@code {commissionRate}}，null 表示回落到全局默认。 */
     @PutMapping("/commission/{merId}")
-    @RequirePerm("admin:all")
+    @RequirePerm("settlement:manage")
     public R<Map<String, Object>> setCommission(@PathVariable Long merId,
                                                 @RequestBody Map<String, Object> body) {
         Object v = body.get("commissionRate");

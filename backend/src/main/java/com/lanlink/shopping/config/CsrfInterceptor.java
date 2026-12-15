@@ -14,7 +14,7 @@ import java.util.UUID;
  * /merchant/traffic/events、/price-monitor/alerts[/*]）：
  * - 令牌为会话级：GET /user/csrf-token 获取（幂等，未生成则生成），存 session attr CSRF_TOKEN
  * - 非 GET / OPTIONS 且非 /user/csrf-token 的受保护请求，须携带 X-CSRF-TOKEN 头且与会话令牌一致
- * - 校验失败：R.fail(403, "CSRF校验失败...")——message 必须包含 "CSRF"，
+ * - 校验失败：真实 HTTP 403 + R.fail(403, "CSRF校验失败...")——message 必须包含 "CSRF"，
  *   前端 request.js 检测到 403+CSRF 会自动换新令牌并重放一次该请求
  * - 前端镜像策略：frontend/src/api/csrfPolicy.js（新增受保护路径须两处同步）
  */
@@ -42,6 +42,8 @@ public class CsrfInterceptor implements HandlerInterceptor {
         String sessionToken = (String) request.getSession().getAttribute(TOKEN_ATTR);
         String got = request.getHeader(HEADER);
         if (sessionToken == null || got == null || !sessionToken.equals(got)) {
+            // 真实 HTTP 403：网关/探针/前端状态码分流都能识别；body 仍保留 R 的 code=403。
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write(objectMapper.writeValueAsString(R.fail(403, "CSRF校验失败，页面已过期，请刷新后重试")));
             return false;

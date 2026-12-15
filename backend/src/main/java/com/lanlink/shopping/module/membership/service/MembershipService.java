@@ -337,7 +337,7 @@ public class MembershipService {
      * identityService 未注入（兼容构造）时仅按订阅判定。
      */
     public int multiplierOf(Long userId, Long roleId) {
-        if (roleId != null && (roleId == 2L || roleId == 3L)) return 1;
+        if (roleId != null && (roleId == 2L || com.lanlink.shopping.common.UserRoles.isPlatformOperator(roleId))) return 1;
         if (identityService != null && identityService.identify(userId, roleId) == UserIdentity.VIP) {
             return MemberRule.VIP_EARN_MULTIPLIER;
         }

@@ -53,7 +53,7 @@ USE lanlink_shopping;
 CREATE TABLE IF NOT EXISTS t_role (
   role_id   BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '角色ID',
   role_name VARCHAR(32) NOT NULL COMMENT '角色名称',
-  role_code VARCHAR(32) NOT NULL COMMENT '角色编码 buyer/merchant/admin'
+  role_code VARCHAR(32) NOT NULL COMMENT '角色编码 buyer/merchant/admin/support/finance/auditor/techops'
 ) ENGINE=InnoDB COMMENT='角色';
 
 -- 企业表
@@ -1049,7 +1049,9 @@ CREATE TABLE IF NOT EXISTS t_finance_ledger (
 INSERT IGNORE INTO t_role (role_id, role_name, role_code) VALUES
  (1,'采购方','buyer'), (2,'商户','merchant'), (3,'平台运营','admin'),
  -- 平台业务类型账号（三类）：只读商品与技术资料，不做下单/上架，前端以标签区分
- (4,'平台专家','platform_expert'), (5,'技术经纪人','tech_broker'), (6,'业务专员','business_staff');
+ (4,'平台专家','platform_expert'), (5,'技术经纪人','tech_broker'), (6,'业务专员','business_staff'),
+ -- API-08 阶段 2：独立运营角色（仍共享后台入口，按细粒度权限码访问对应端点）
+ (7,'客服运营','support'), (8,'财务运营','finance'), (9,'审核运营','auditor'), (10,'技服运营','techops');
 
 INSERT IGNORE INTO t_industry (ind_id, name, code, config_json, sort) VALUES
  (1,'建筑行业','construction','{"needQual":["建筑业企业资质证书","安全生产许可证"]}',1),

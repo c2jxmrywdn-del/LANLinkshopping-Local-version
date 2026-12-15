@@ -18,8 +18,9 @@ import java.util.Objects;
  * 用户身份识别服务（实时计算）。
  *
  * 识别机制：
- *  - 未登录 → GUEST（访客）
- *  - role_id=3 → ADMIN；role_id=2 → MERCHANT；role_id=1 → 查累计已支付金额，≥VIP阈值 → VIP，否则 BUYER
+ *  - 未登录 → GUEST
+ *  - role_id=3/7/8/9/10 → ADMIN/SUPPORT/FINANCE/AUDITOR/TECH_OPS
+ *  - role_id=2 → MERCHANT；role_id=1 → 查累计已支付金额，≥VIP阈值 → VIP，否则 BUYER
  *
  * 实时性：每次请求由 AuthInterceptor 调用 identify() 现场计算。
  * 平滑切换：身份不写入会话快照，角色变更（如商户审核通过）或 VIP 达标后，下一次请求即返回新身份，无需重新登录。
@@ -37,6 +38,10 @@ public class IdentityService {
     private static final long ROLE_PLATFORM_EXPERT = 4L;
     private static final long ROLE_TECH_BROKER = 5L;
     private static final long ROLE_BUSINESS_STAFF = 6L;
+    private static final long ROLE_SUPPORT = 7L;
+    private static final long ROLE_FINANCE = 8L;
+    private static final long ROLE_AUDITOR = 9L;
+    private static final long ROLE_TECH_OPS = 10L;
 
     private final OrderMapper orderMapper;
     private final UserMapper userMapper;
@@ -80,6 +85,10 @@ public class IdentityService {
      */
     public UserIdentity identify(Long userId, Long roleId) {
         if (roleId != null && roleId == ROLE_ADMIN) return UserIdentity.ADMIN;
+        if (roleId != null && roleId == ROLE_SUPPORT) return UserIdentity.SUPPORT;
+        if (roleId != null && roleId == ROLE_FINANCE) return UserIdentity.FINANCE;
+        if (roleId != null && roleId == ROLE_AUDITOR) return UserIdentity.AUDITOR;
+        if (roleId != null && roleId == ROLE_TECH_OPS) return UserIdentity.TECH_OPS;
         if (roleId != null && roleId == ROLE_PLATFORM_EXPERT) return UserIdentity.PLATFORM_EXPERT;
         if (roleId != null && roleId == ROLE_TECH_BROKER) return UserIdentity.TECH_BROKER;
         if (roleId != null && roleId == ROLE_BUSINESS_STAFF) return UserIdentity.BUSINESS_STAFF;

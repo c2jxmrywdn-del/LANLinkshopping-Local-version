@@ -252,7 +252,7 @@ class ProductTitlePolishGuardTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertFalse(interceptor.preHandle(request, response, new Object()), "CSRF 缺失必须拦截");
-        assertEquals(200, response.getStatus(), "CsrfInterceptor 以响应体表达 403（R.fail(403,...)）");
+        assertEquals(403, response.getStatus(), "CSRF 缺失必须返回真实 HTTP 403");
         assertTrue(response.getContentAsString(StandardCharsets.UTF_8).contains("CSRF"),
                 "message 必须含 CSRF（前端 request.js 据此换令牌重放）");
         assertTrue(response.getContentAsString(StandardCharsets.UTF_8).contains("403"));

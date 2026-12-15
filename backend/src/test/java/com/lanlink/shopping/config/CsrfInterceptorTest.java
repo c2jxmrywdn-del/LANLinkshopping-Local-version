@@ -38,8 +38,8 @@ class CsrfInterceptorTest {
         MockHttpServletRequest req = request("POST", "/order/checkout");
         MockHttpServletResponse response = new MockHttpServletResponse();
         assertFalse(interceptor.preHandle(req, response, new Object()));
-        // 拦截器沿用 R 业务体语义（HTTP 仍 200，code=403）：前端 request.js 按
-        // code=403 + message 含 "CSRF" 识别并自动换新令牌重放
+        // API-09：真实 HTTP 403，body 仍保留 R 的 code=403；前端按 403 + CSRF 自动换新令牌重放
+        assertEquals(403, response.getStatus(), "CSRF 失败必须返回真实 HTTP 403");
         assertTrue(response.getContentAsString().contains("CSRF"), "响应体须含 CSRF 标识供前端重放");
         assertTrue(response.getContentAsString().contains("403"), "业务体 code 须为 403");
     }

@@ -6,9 +6,12 @@ import com.lanlink.shopping.entity.User;
 import com.lanlink.shopping.service.AuditService;
 import com.lanlink.shopping.service.IdentityService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lanlink.shopping.integration.security.RequirePerm;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.net.Inet6Address;
@@ -76,15 +79,31 @@ public class AuthInterceptor implements HandlerInterceptor {
             write(response, R.fail(401, "请先登录"));
             return false;
         }
-        // 运营后台鉴权（越权访问记录审计日志）
+        // 运营后台鉴权（越权访问记录审计日志）：
+        // 原 ADMIN 全量放行；API-08 细分运营角色仅放行「细粒度 @RequirePerm（非 admin:all）」端点，
+        // 未注解/仅 admin:all 的端点仍只会由原 ADMIN 进入，避免新角色绕过未标注接口。
         if (uri.startsWith("/admin/") || uri.contains("/admin/")) {
             if (!com.lanlink.shopping.common.UserRoles.isAdmin(u.getRoleId())) {
-                auditService.record(u.getUserId(), "ACCESS_DENIED", "越权访问后台: " + uri, request);
-                write(response, R.fail(403, "无权限：仅平台运营可操作"));
-                return false;
+                if (!com.lanlink.shopping.common.UserRoles.isPlatformOperator(u.getRoleId())
+                        || !hasFineGrainedPerm(handler)) {
+                    auditService.record(u.getUserId(), "ACCESS_DENIED", "越权访问后台: " + uri, request);
+                    write(response, R.fail(403, "无权限：仅平台运营可操作"));
+                    return false;
+                }
             }
         }
         return true;
+    }
+
+    /** 细分运营角色只允许进入显式标注了非 admin:all 权限的端点；由 PermInterceptor 继续校验。 */
+    private static boolean hasFineGrainedPerm(Object handler) {
+        if (!(handler instanceof HandlerMethod hm)) return false;
+        RequirePerm need = AnnotatedElementUtils.findMergedAnnotation(hm.getMethod(), RequirePerm.class);
+        if (need == null) {
+            need = AnnotatedElementUtils.findMergedAnnotation(hm.getBeanType(), RequirePerm.class);
+        }
+        return need != null && need.value() != null && !need.value().isBlank()
+                && !"admin:all".equals(need.value());
     }
 
     private boolean isPublicHealthCheck(String uri, HttpServletRequest request) {

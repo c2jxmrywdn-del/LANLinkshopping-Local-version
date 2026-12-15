@@ -18,6 +18,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/mq/dlq")
+@com.lanlink.shopping.integration.security.RequirePerm("ops:read")
 @ConditionalOnProperty(name = "app.mq.order-flow", havingValue = "mq", matchIfMissing = true)
 public class AdminMqDlqController {
 

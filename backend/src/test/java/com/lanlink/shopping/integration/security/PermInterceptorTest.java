@@ -29,6 +29,9 @@ class PermInterceptorTest {
         @RequirePerm("vip:discount")
         public void vipOnly() {}
 
+        @RequirePerm("ops:read")
+        public void opsRead() {}
+
         @RequirePerm("   ")
         public void blankPerm() {}
 
@@ -108,5 +111,18 @@ class PermInterceptorTest {
     void vipWithPermPasses() throws Exception {
         when(request.getAttribute(UserContext.IDENTITY_KEY)).thenReturn(UserIdentity.VIP);
         assertTrue(interceptor.preHandle(request, response, method("vipOnly")));
+    }
+
+    @Test
+    void adminAllWildcardPassesFineGrainedCode() throws Exception {
+        when(request.getAttribute(UserContext.IDENTITY_KEY)).thenReturn(UserIdentity.ADMIN);
+        assertTrue(interceptor.preHandle(request, response, method("opsRead")));
+    }
+
+    @Test
+    void buyerDeniedFineGrainedCode() throws Exception {
+        when(request.getAttribute(UserContext.IDENTITY_KEY)).thenReturn(UserIdentity.BUYER);
+        assertFalse(interceptor.preHandle(request, response, method("opsRead")));
+        verify(response).setStatus(403);
     }
 }

@@ -12,6 +12,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/admin/config")
+@com.lanlink.shopping.integration.security.RequirePerm("ops:read")
 public class AdminConfigController {
 
     private final SysConfigService config;

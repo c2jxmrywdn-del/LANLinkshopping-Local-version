@@ -199,6 +199,7 @@ public class MerchantController {
 
     /** 运营端: 安全调阅商户敏感明文（法人身份证、对公银行账号，需操作验权并留存审计日志） */
     @GetMapping("/admin/sensitive/{merId}")
+    @com.lanlink.shopping.integration.security.RequirePerm("merchant:sensitive:read")
     public R<Map<String, Object>> adminSensitive(@PathVariable Long merId,
                                                  @RequestParam(required = false) String ticket,
                                                  HttpServletRequest request,

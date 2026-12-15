@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 首页热门位 limit 校验（C-6）：limit=-1 会被拼进 SQL 触发 DataAccessException → 503。
  *
  * <p>选择「非法即 400」而不是静默夹取：热门位是公开契约，静默夹取会把调用方 bug 藏起来；
- * 按项目约定用 R.code=400 表达参数错误（HTTP 200），不改变全局 HTTP 语义。
+ * API-09 起 BusinessException 按 code 返回真实 HTTP 400，body 仍为 R 信封。
  */
 class HomeControllerValidationTest {
 
@@ -44,7 +44,7 @@ class HomeControllerValidationTest {
     @Test
     void rejectsNegativeLimitBeforeTouchingService() throws Exception {
         mockMvc.perform(get("/home/hot").param("limit", "-1"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("1~50")));
@@ -55,7 +55,7 @@ class HomeControllerValidationTest {
     @Test
     void rejectsZeroLimit() throws Exception {
         mockMvc.perform(get("/home/hot").param("limit", "0"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
 
         verifyNoInteractions(homeService);
@@ -64,7 +64,7 @@ class HomeControllerValidationTest {
     @Test
     void rejectsLimitAboveMaximum() throws Exception {
         mockMvc.perform(get("/home/hot").param("limit", "51"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
 
         verifyNoInteractions(homeService);

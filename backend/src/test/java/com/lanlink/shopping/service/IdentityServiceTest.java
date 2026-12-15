@@ -89,4 +89,13 @@ class IdentityServiceTest {
         UserIdentity identity = service.identify(7L, 1L);
         assertEquals(UserIdentity.BUYER, identity);
     }
+
+    @Test
+    void identifyIndependentOperatorRoles() {
+        assertEquals(UserIdentity.SUPPORT, service.identify(70L, 7L));
+        assertEquals(UserIdentity.FINANCE, service.identify(71L, 8L));
+        assertEquals(UserIdentity.AUDITOR, service.identify(72L, 9L));
+        assertEquals(UserIdentity.TECH_OPS, service.identify(73L, 10L));
+        assertEquals(UserIdentity.ADMIN, service.identify(74L, 3L));
+    }
 }

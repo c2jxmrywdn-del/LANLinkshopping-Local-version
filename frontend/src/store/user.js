@@ -27,7 +27,11 @@ export const useUserStore = defineStore('user', {
     identityName: (s) => (s.user && s.user.identity && s.user.identity.name) || '访客',
     identityScope: (s) => (s.user && s.user.identity && s.user.identity.serviceScope) || '',
     // 是否具备指定权限（服务端权限矩阵的镜像，仅用于展示；服务端仍做强制校验）
-    hasPerm: (s) => (perm) => (s.user && s.user.identity && s.user.identity.permissions || []).includes(perm),
+    // admin:all 与后端 UserIdentity.has() 一致视为通配符，避免角色追加细粒度码后前端漏显示
+    hasPerm: (s) => (perm) => {
+      const perms = (s.user && s.user.identity && s.user.identity.permissions) || []
+      return perms.includes('admin:all') || perms.includes(perm)
+    },
     isVip: (s) => s.identity === 'vip',
     isMerchant: (s) => s.identity === 'merchant' || (s.user && s.user.roleCode === 'merchant'),
     isAdmin: (s) => s.identity === 'admin' || (s.user && s.user.roleCode === 'admin'),

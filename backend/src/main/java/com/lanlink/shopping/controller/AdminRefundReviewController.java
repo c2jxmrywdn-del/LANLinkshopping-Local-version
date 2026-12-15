@@ -18,7 +18,7 @@ import java.util.List;
  *
  * <p>安全边界：
  * <ul>
- *   <li>类级 {@code @RequirePerm("admin:all")}：仅平台运营可访问（商户/买家即便登录也 403）；</li>
+ *   <li>类级 {@code @RequirePerm("finance:approve")}：仅平台运营可访问（商户/买家即便登录也 403）；</li>
  *   <li>{@code /admin/**} 由 CsrfInterceptor 覆盖：POST 必须带 CSRF 令牌，防跨站伪造退款；</li>
  *   <li>商户初审（merchant_approved/shipping_back/...）+ 平台复核（PLATFORM/APPROVE 审批行）
  *       双人留痕齐全才允许出款，见 OrderRmaService；本控制器不直接调用渠道。</li>
@@ -36,7 +36,7 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/admin/refund/review")
-@RequirePerm("admin:all")
+@RequirePerm("finance:approve")
 public class AdminRefundReviewController {
 
     private final OrderRmaService rmaService;

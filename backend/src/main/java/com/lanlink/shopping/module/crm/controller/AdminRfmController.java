@@ -11,6 +11,7 @@ import java.util.Map;
 /** 管理端 RFM 用户分层（/admin/** 由 AuthInterceptor 限平台运营）。 */
 @RestController
 @RequestMapping("/admin/crm/rfm")
+@com.lanlink.shopping.integration.security.RequirePerm("ops:read")
 public class AdminRfmController {
 
     private final UserRfmService rfmService;

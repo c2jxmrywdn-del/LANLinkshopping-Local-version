@@ -13,6 +13,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/metrics")
+@com.lanlink.shopping.integration.security.RequirePerm("ops:read")
 public class MetricsController {
 
     private final MetricsService service;

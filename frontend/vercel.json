@@ -2,8 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://lanlinkshopping-production.up.railway.app/api/:path*"
+      "source": "/api/actuator/:path*",
+      "destination": "/api/actuator-deny"
     },
     {
       "source": "/(.*)",

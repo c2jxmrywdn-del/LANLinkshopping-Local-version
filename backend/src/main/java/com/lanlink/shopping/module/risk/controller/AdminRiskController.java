@@ -22,6 +22,7 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/admin/risk")
+@com.lanlink.shopping.integration.security.RequirePerm("ops:read")
 public class AdminRiskController {
 
     private final UserRiskEventMapper eventMapper;
