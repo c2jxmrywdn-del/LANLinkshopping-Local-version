@@ -1,5 +1,5 @@
 <template>
-  <nav class="tech-subnav" aria-label="技术服务导航">
+  <nav class="tech-subnav" aria-label="技术专利服务导航">
     <router-link
       v-for="item in items"
       :key="item.to"

@@ -5,7 +5,7 @@
 
     <header class="hts-head" data-reveal="fade-up">
       <div class="hts-head-copy">
-        <span class="hts-eyebrow">TECH SOLUTION · 专人对接 + AI 赋能</span>
+        <span class="hts-eyebrow">产线升级服务 · 专人陪跑 + AI 赋能</span>
         <h2 id="hts-title">产线上的难题，<em>由人来解</em></h2>
         <p>
           工业生产中的技术难点、产线升级规划与定制化方案，从需求对接到顺利投产，
@@ -18,26 +18,29 @@
           {{ submitLabel }} <ArrowRight v-if="canSubmit" :size="15" :stroke-width="2.4" />
         </button>
         <button type="button" class="hts-btn ghost" @click="goTech">
-          了解技术服务 <ArrowUpRight :size="14" :stroke-width="2.2" />
+          技术专利服务 <ArrowUpRight :size="14" :stroke-width="2.2" />
+        </button>
+        <button type="button" class="hts-btn ghost" @click="goWorkOrders">
+          我的工单
         </button>
         <span v-if="user.isAdmin" class="hts-role-note">运营账号请从后台发布工单</span>
       </div>
     </header>
 
-    <!-- 双核心：专人对接 / AI 赋能 -->
+    <!-- 双核心：平台资源匹配 / 专人全程陪跑 -->
     <div class="hts-cores" data-reveal="fade-up" data-delay="60">
       <article class="hts-core">
-        <div class="hts-core-ico"><UserRound :size="19" :stroke-width="1.9" /></div>
+        <div class="hts-core-ico"><Handshake :size="19" :stroke-width="1.9" /></div>
         <div>
-          <b>专人对接</b>
-          <p>您提交工单，平台审核发布后由专人抢单接单人通过平台消息、电话或邮箱与您联系，一人跟到底</p>
+          <b>平台资源匹配</b>
+          <p>按业务类型综合匹配最合适的服务商，平台负责筛选、协调与过程留痕，不让客户自己找资源</p>
         </div>
       </article>
       <article class="hts-core">
-        <div class="hts-core-ico ai"><Sparkles :size="19" :stroke-width="1.9" /></div>
+        <div class="hts-core-ico ai"><UserRound :size="19" :stroke-width="1.9" /></div>
         <div>
-          <b>AI 赋能</b>
-          <p>把产线形态、模块分工和实时运行状态可视化，问题定位更快，决策有依据</p>
+          <b>专人全程陪跑</b>
+          <p>从需求梳理、服务商对接到投产后的售后跟进，固定陪跑人持续跟进，问题有人接、进度可追踪</p>
         </div>
       </article>
     </div>
@@ -116,8 +119,8 @@
     <!-- 咨询入口 -->
     <div class="hts-cta" data-reveal="fade-up">
       <div class="hts-cta-copy">
-        <b>创建服务工单，专人接单对接</b>
-        <span>填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档平台发布后由专人抢单，通过平台消息、电话或邮箱与您联系</span>
+        <b>提交需求，平台匹配 + 专人陪跑</b>
+        <span>填写业务类型、公司、地址、联系方式、实际需求与预算，可上传现场照片或文档；平台按类型匹配服务商，并由专人全程陪跑</span>
       </div>
       <button type="button" class="hts-btn primary" :disabled="user.isAdmin" @click="consult">
         {{ submitLabel }} <ArrowRight v-if="canSubmit" :size="15" :stroke-width="2.4" />
@@ -128,7 +131,7 @@
     <!-- 工单表单：以抽屉形式承载，不打断首页浏览 -->
     <a-drawer
       v-model:open="formOpen"
-      title="创建服务工单"
+      title="提交产线升级需求"
       :width="560"
       placement="right"
       destroy-on-close
@@ -143,7 +146,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
-  ArrowRight, ArrowUpRight, BarChart3, Check, History, Radio, Sparkles, UserRound,
+  ArrowRight, ArrowUpRight, BarChart3, Check, Handshake, History, Radio, Sparkles, UserRound,
 } from 'lucide-vue-next'
 import ProductionLinePreview from './ProductionLinePreview.vue'
 import WorkOrderForm from './WorkOrderForm.vue'
@@ -154,18 +157,18 @@ const user = useUserStore()
 const formOpen = ref(false)
 const emit = defineEmits(['ready'])
 onMounted(() => nextTick(() => emit('ready')))
-// 提交主体只限普通用户与商户：运营账号的职责是审核发布与抢单，不作为需求方发单
+// 提交主体只限普通用户与商户：运营账号的职责是审核与派单，不作为需求方发单
 const canSubmit = computed(() => user.logged && !user.isAdmin)
 // 按钮文案随身份变化：未登录引导登录，运营账号引导去后台
 const submitLabel = computed(() => {
-  if (user.isAdmin) return '运营账号请从后台发布'
-  if (!user.logged) return '登录后创建服务工单'
-  return '创建服务工单'
+  if (user.isAdmin) return '运营账号请从后台派单'
+  if (!user.logged) return '登录后提交需求'
+  return '提交需求，平台匹配 + 专人陪跑'
 })
 
 const steps = [
   { title: '提交服务工单', desc: '填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档' },
-  { title: '平台发布 · 专人抢单', desc: '平台审核后发布工单，专人抢单接手，并通过平台消息、电话或邮箱联系您' },
+  { title: '平台匹配 · 专人陪跑', desc: '平台按业务类型综合匹配最优服务商，专人对接商家与客户，并通过平台消息、电话或邮箱联系您' },
   { title: '按需实地考察', desc: '需要看现场就安排到场，记录设备、节拍、场地与人员配置' },
   { title: '输出定制方案', desc: '结合工艺与预算给出升级方案，说明改什么、为什么改、要投入多少' },
   { title: '合同期全程跟进', desc: '合同期内由同一负责人跟进，节点、变更与风险都留记录' },
@@ -190,8 +193,9 @@ function consult() {
     return
   }
   if (!user.logged) {
-    message.info('请先登录后创建服务工单')
-    router.push({ path: '/login', query: { redirect: '/#tech-solution' } })
+    message.info('请先登录后提交需求')
+    const redirect = router.currentRoute.value.path === '/line-upgrade' ? '/line-upgrade' : '/#tech-solution'
+    router.push({ path: '/login', query: { redirect } })
     return
   }
   formOpen.value = true
@@ -205,6 +209,10 @@ function onSubmitted(res) {
 
 function goTech() {
   router.push('/tech')
+}
+
+function goWorkOrders() {
+  router.push({ name: 'tech-work-orders' })
 }
 </script>
 

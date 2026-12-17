@@ -71,6 +71,7 @@ const ROUTES = [
   { path: '/privacy/cookies', name: 'privacy-cookies', chunk: /^PrivacyCenter-/, measure: false },
   { path: '/legal/terms', name: 'legal-doc', chunk: /^LegalCenter-/, measure: false },
   { path: '/tech', name: 'tech', chunk: /^TechService-/, measure: false },
+  { path: '/line-upgrade', name: 'line-upgrade', chunk: /^LineUpgrade-/, measure: false },
   { path: '/tech/experts', name: 'tech-experts', chunk: /^TechExperts-/, measure: false },
   { path: '/activity', name: 'activity', chunk: /^ActivityCenter-/, measure: false },
   { path: '/definitely-not-a-route', name: 'not-found', chunk: /^NotFound-/, measure: false }

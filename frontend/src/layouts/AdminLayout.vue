@@ -93,14 +93,17 @@
           <template #icon><ApiOutlined /></template>
           <span>外部大模型</span>
         </a-menu-item>
-        <a-menu-item v-if="canTech" key="admin-tech-service">
+        <a-sub-menu v-if="canTech" key="admin-tech-service-group">
           <template #icon><ExperimentOutlined /></template>
-          <span>技术服务运营</span>
-        </a-menu-item>
-        <a-menu-item v-if="canTech" key="admin-join-us">
-          <template #icon><UserAddOutlined /></template>
-          <span>加入我们审核</span>
-        </a-menu-item>
+          <template #title>技术专利服务</template>
+          <a-menu-item key="admin-tech-service">技术专利运营</a-menu-item>
+          <a-menu-item key="admin-join-us">加入我们审核</a-menu-item>
+        </a-sub-menu>
+        <a-sub-menu v-if="canTech" key="admin-line-upgrade-group">
+          <template #icon><ToolOutlined /></template>
+          <template #title>产线升级服务</template>
+          <a-menu-item key="admin-line-upgrade">产线工单与派单</a-menu-item>
+        </a-sub-menu>
         <a-menu-item v-if="canOps" key="admin-audit">
           <template #icon><FileProtectOutlined /></template>
           <span>审计日志</span>
@@ -233,9 +236,9 @@ import {
   WarningOutlined,
   ApiOutlined,
   ExperimentOutlined,
+  ToolOutlined,
   FileProtectOutlined,
   CommentOutlined,
-  UserAddOutlined,
   TeamOutlined,
   LockOutlined,
   ExportOutlined,
@@ -256,6 +259,8 @@ const selectedKeys = ref(['admin-dash'])
 const openKeys = ref([])
 const mobileNavOpen = ref(false)
 const communicationMenuKey = 'admin-customer-communication'
+const techServiceMenuKey = 'admin-tech-service-group'
+const lineUpgradeMenuKey = 'admin-line-upgrade-group'
 const canAll = computed(() => user.hasPerm('admin:all'))
 const canOps = computed(() => user.hasPerm('ops:read'))
 const canSupport = computed(() => user.hasPerm('support:manage'))
@@ -306,8 +311,9 @@ const routeNameMap = {
   'admin-merchant-invite': '商家入驻邀约',
   'admin-tracking-exceptions': '物流异常件',
   'admin-ai-models': '外部大模型',
-  'admin-tech-service': '技术服务运营',
+  'admin-tech-service': '技术专利运营',
   'admin-join-us': '加入我们审核',
+  'admin-line-upgrade': '产线工单与派单',
   'admin-audit': '审计日志',
   'admin-communications': '沟通概览',
   'admin-communications-inbox': '会话工作台',
@@ -329,6 +335,16 @@ watch(() => route.name, (name) => {
   if (parentMenu) {
     selectedKeys.value = [parentMenu]
     openKeys.value = [communicationMenuKey]
+    return
+  }
+  if (['admin-tech-service', 'admin-join-us'].includes(name)) {
+    selectedKeys.value = [name]
+    openKeys.value = [techServiceMenuKey]
+    return
+  }
+  if (name === 'admin-line-upgrade') {
+    selectedKeys.value = [name]
+    openKeys.value = [lineUpgradeMenuKey]
     return
   }
   selectedKeys.value = [name]

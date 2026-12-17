@@ -49,6 +49,9 @@ public final class TechWorkOrderRequests {
         @DecimalMax(value = "99999999.99", message = "预算超出可受理范围")
         private BigDecimal budget;
 
+        @Size(max = 32, message = "业务类型不能超过 32 个字符")
+        private String businessType;
+
         /** 附件单号列表：先调 /attachment/upload 拿到 no，再随工单提交 */
         private List<String> attachmentNos;
 
@@ -80,5 +83,24 @@ public final class TechWorkOrderRequests {
         @NotBlank(message = "缺少接单人姓名")
         @Size(max = 60, message = "接单人姓名不能超过 60 个字符")
         private String assigneeName;
+    }
+
+    /** 平台派单：服务商 + 陪跑人。 */
+    @Data
+    public static class Dispatch {
+        @NotNull(message = "请选择服务商")
+        private Long providerUserId;
+
+        @Size(max = 60, message = "服务商名称不能超过 60 个字符")
+        private String providerName;
+
+        @NotNull(message = "请选择陪跑人")
+        private Long escortUserId;
+
+        @Size(max = 60, message = "陪跑人名称不能超过 60 个字符")
+        private String escortName;
+
+        @Size(max = 1000, message = "派单备注不能超过 1000 个字符")
+        private String dispatchNote;
     }
 }

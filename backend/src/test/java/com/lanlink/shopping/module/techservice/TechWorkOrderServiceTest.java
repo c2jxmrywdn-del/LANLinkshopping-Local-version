@@ -1,10 +1,21 @@
 package com.lanlink.shopping.module.techservice;
 
 import com.lanlink.shopping.common.BusinessException;
+import com.lanlink.shopping.entity.Enterprise;
+import com.lanlink.shopping.entity.Merchant;
+import com.lanlink.shopping.entity.Role;
+import com.lanlink.shopping.entity.User;
+import com.lanlink.shopping.mapper.EnterpriseMapper;
+import com.lanlink.shopping.mapper.MerchantMapper;
+import com.lanlink.shopping.mapper.RoleMapper;
+import com.lanlink.shopping.mapper.UserMapper;
 import com.lanlink.shopping.module.attachment.service.AttachmentService;
 import com.lanlink.shopping.module.techservice.domain.TechNoGenerator;
 import com.lanlink.shopping.module.techservice.dto.TechWorkOrderRequests;
+import com.lanlink.shopping.module.techservice.entity.TechExpert;
 import com.lanlink.shopping.module.techservice.entity.TechWorkOrder;
+import com.lanlink.shopping.module.techservice.event.TechSideEffectEvent;
+import com.lanlink.shopping.module.techservice.mapper.TechExpertMapper;
 import com.lanlink.shopping.module.techservice.mapper.TechWorkOrderMapper;
 import com.lanlink.shopping.module.techservice.service.TechWorkOrderService;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,8 +26,10 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,6 +51,11 @@ class TechWorkOrderServiceTest {
     private TechWorkOrderMapper mapper;
     private AttachmentService attachments;
     private ApplicationEventPublisher publisher;
+    private UserMapper userMapper;
+    private TechExpertMapper expertMapper;
+    private MerchantMapper merchantMapper;
+    private EnterpriseMapper enterpriseMapper;
+    private RoleMapper roleMapper;
     private TechWorkOrderService service;
 
     @BeforeEach
@@ -45,7 +63,16 @@ class TechWorkOrderServiceTest {
         mapper = mock(TechWorkOrderMapper.class);
         attachments = mock(AttachmentService.class);
         publisher = mock(ApplicationEventPublisher.class);
-        service = new TechWorkOrderService(mapper, attachments, publisher);
+        userMapper = mock(UserMapper.class);
+        expertMapper = mock(TechExpertMapper.class);
+        merchantMapper = mock(MerchantMapper.class);
+        enterpriseMapper = mock(EnterpriseMapper.class);
+        roleMapper = mock(RoleMapper.class);
+        when(expertMapper.selectList(any())).thenReturn(List.of());
+        when(merchantMapper.selectList(any())).thenReturn(List.of());
+        when(enterpriseMapper.selectBatchIds(any())).thenReturn(List.of());
+        service = new TechWorkOrderService(mapper, attachments, publisher, userMapper, expertMapper,
+                merchantMapper, enterpriseMapper, roleMapper);
     }
 
     private TechWorkOrder publishedOrder() {
@@ -74,6 +101,7 @@ class TechWorkOrderServiceTest {
         req.setContactPhone("13900000001");
         req.setAddress("重庆市渝北区测试路 1 号");
         req.setDemand("产线节拍偏低，希望做自动化改造");
+        req.setBusinessType("AUTOMATION");
         req.setContactChannels(List.of("phone", "MESSAGE", "PHONE", "unknown"));
 
         service.create(req, 100L);
@@ -97,12 +125,14 @@ class TechWorkOrderServiceTest {
         req.setContactPhone("13900000001");
         req.setAddress("重庆市渝北区测试路 1 号");
         req.setDemand("产线节拍偏低");
+        req.setBusinessType("OTHER");
 
         service.create(req, 100L);
 
         ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
         verify(mapper).insert(captor.capture());
         assertEquals("MESSAGE", captor.getValue().getContactChannels());
+        assertEquals("OTHER", captor.getValue().getBusinessType());
     }
 
     @Test
@@ -223,5 +253,285 @@ class TechWorkOrderServiceTest {
         assertEquals(order, service.requireVisible(1L, 100L, false));
         assertEquals(order, service.requireVisible(1L, 200L, false));
         assertEquals(order, service.requireVisible(1L, 999L, true));
+    }
+
+    @Test
+    @DisplayName("查看：派单后的服务商与陪跑人均可见")
+    void requireVisibleAllowsProviderAndEscort() {
+        TechWorkOrder order = publishedOrder();
+        order.setProviderUserId(200L);
+        order.setEscortUserId(300L);
+        when(mapper.selectById(1L)).thenReturn(order);
+
+        assertEquals(order, service.requireVisible(1L, 200L, false));
+        assertEquals(order, service.requireVisible(1L, 300L, false));
+        assertThrows(BusinessException.class, () -> service.requireVisible(1L, 999L, false));
+    }
+
+    @Test
+    @DisplayName("创建：业务类型为空时归一 OTHER，兼容旧缓存页面")
+    void createBlankBusinessTypeDefaultsOther() {
+        when(mapper.insert(any(TechWorkOrder.class))).thenReturn(1);
+        TechWorkOrderRequests.Create req = createRequest();
+        req.setBusinessType(null);
+
+        service.create(req, 100L);
+
+        ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+        verify(mapper).insert(captor.capture());
+        assertEquals("OTHER", captor.getValue().getBusinessType());
+    }
+
+    @Test
+    @DisplayName("创建：非法业务类型必须拒绝且不落库")
+    void createRejectsUnknownBusinessType() {
+        TechWorkOrderRequests.Create req = createRequest();
+        req.setBusinessType("NOT_A_TYPE");
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.create(req, 100L));
+        assertEquals(400, ex.getCode());
+        verify(mapper, never()).insert(any(TechWorkOrder.class));
+    }
+
+    @Test
+    @DisplayName("派单：CAS 成功写入服务商、陪跑人、派单人和时间，并通知三方")
+    void dispatchSucceedsAndNotifiesCustomerProviderEscort() {
+        TechWorkOrder initial = publishedOrder();
+        TechWorkOrder dispatched = publishedOrder();
+        dispatched.setStatus(TechWorkOrderService.STATUS_DISPATCHED);
+        when(mapper.selectById(1L)).thenReturn(initial, dispatched);
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "服务商甲", 4L));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "陪跑乙", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "服务商甲")));
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+
+        TechWorkOrder result = service.dispatch(1L, dispatchRequest(200L, 300L), 9L);
+
+        assertEquals(TechWorkOrderService.STATUS_DISPATCHED, result.getStatus());
+        ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+        verify(mapper).update(captor.capture(), any());
+        assertEquals(TechWorkOrderService.STATUS_DISPATCHED, captor.getValue().getStatus());
+        assertEquals(200L, captor.getValue().getProviderUserId());
+        assertEquals("服务商甲", captor.getValue().getProviderName());
+        assertEquals(300L, captor.getValue().getEscortUserId());
+        assertEquals("陪跑乙", captor.getValue().getEscortName());
+        assertEquals(9L, captor.getValue().getDispatchedBy());
+        assertTrue(captor.getValue().getDispatchedAt() != null);
+        verify(publisher, org.mockito.Mockito.times(3)).publishEvent(any(TechSideEffectEvent.class));
+    }
+
+    @Test
+    @DisplayName("派单：不能把工单派给提交客户")
+    void dispatchRejectsSelfProvider() {
+        when(mapper.selectById(1L)).thenReturn(publishedOrder());
+        when(userMapper.selectById(100L)).thenReturn(user(100L, "客户本人", 1L));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.dispatch(1L, dispatchRequest(100L, 300L), 9L));
+        assertEquals(400, ex.getCode());
+        verify(mapper, never()).update(any(TechWorkOrder.class), any());
+    }
+
+    @Test
+    @DisplayName("派单：陪跑人必须是平台运营角色")
+    void dispatchRejectsNonOperatorEscort() {
+        when(mapper.selectById(1L)).thenReturn(publishedOrder());
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "服务商甲", 4L));
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "服务商甲")));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "财务", 8L));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.dispatch(1L, dispatchRequest(200L, 300L), 9L));
+        assertEquals(400, ex.getCode());
+        verify(mapper, never()).update(any(TechWorkOrder.class), any());
+    }
+
+    @Test
+    @DisplayName("派单：用户存在但既非启用专家也非已审核商户必须拒绝")
+    void dispatchRejectsNonExpertProvider() {
+        when(mapper.selectById(1L)).thenReturn(publishedOrder());
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "普通用户", 1L));
+        when(expertMapper.selectList(any())).thenReturn(List.of());
+        when(merchantMapper.selectList(any())).thenReturn(List.of());
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.dispatch(1L, dispatchRequest(200L, 300L), 9L));
+        assertEquals(400, ex.getCode());
+        assertTrue(ex.getMessage().contains("启用中的技术专家或已审核商户"));
+        verify(mapper, never()).update(any(TechWorkOrder.class), any());
+    }
+
+    @Test
+    @DisplayName("派单：已审核商户可作为服务商，名称取企业名")
+    void dispatchAllowsApprovedMerchantProvider() {
+        TechWorkOrder initial = publishedOrder();
+        TechWorkOrder dispatched = publishedOrder();
+        dispatched.setStatus(TechWorkOrderService.STATUS_DISPATCHED);
+        when(mapper.selectById(1L)).thenReturn(initial, dispatched);
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "商户负责人", 2L));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "陪跑乙", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of());
+        when(merchantMapper.selectList(any())).thenReturn(List.of(merchant(500L, 200L, 600L)));
+        Enterprise enterprise = enterprise(600L, "审核通过的企业");
+        when(enterpriseMapper.selectById(600L)).thenReturn(enterprise);
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+
+        service.dispatch(1L, dispatchRequest(200L, 300L), 9L);
+
+        ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+        verify(mapper).update(captor.capture(), any());
+        assertEquals(200L, captor.getValue().getProviderUserId());
+        assertEquals("审核通过的企业", captor.getValue().getProviderName());
+    }
+
+    @Test
+    @DisplayName("派单：服务商与陪跑人不能是同一人")
+    void dispatchRejectsSameProviderAndEscort() {
+        when(mapper.selectById(1L)).thenReturn(publishedOrder());
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "服务商甲", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "服务商甲")));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.dispatch(1L, dispatchRequest(200L, 200L), 9L));
+        assertEquals(400, ex.getCode());
+        verify(mapper, never()).update(any(TechWorkOrder.class), any());
+    }
+
+    @Test
+    @DisplayName("派单：忽略请求体自报名称，服务端只取专家名与用户昵称")
+    void dispatchIgnoresForgedNames() {
+        TechWorkOrder initial = publishedOrder();
+        TechWorkOrder dispatched = publishedOrder();
+        dispatched.setStatus(TechWorkOrderService.STATUS_DISPATCHED);
+        when(mapper.selectById(1L)).thenReturn(initial, dispatched);
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "真实用户昵称", 4L));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "真实陪跑昵称", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "真实专家名")));
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+        TechWorkOrderRequests.Dispatch body = dispatchRequest(200L, 300L);
+        body.setProviderName("伪造服务商");
+        body.setEscortName("伪造陪跑人");
+
+        service.dispatch(1L, body, 9L);
+
+        ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+        verify(mapper).update(captor.capture(), any());
+        assertEquals("真实专家名", captor.getValue().getProviderName());
+        assertEquals("真实陪跑昵称", captor.getValue().getEscortName());
+    }
+
+    @Test
+    @DisplayName("派单：CAS 影响 0 行说明状态已变化，必须 409")
+    void dispatchFailsWhenCasMisses() {
+        when(mapper.selectById(1L)).thenReturn(publishedOrder());
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "服务商甲", 4L));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "陪跑乙", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "服务商甲")));
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(0);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.dispatch(1L, dispatchRequest(200L, 300L), 9L));
+        assertEquals(409, ex.getCode());
+    }
+
+    @Test
+    @DisplayName("推进：DISPATCHED 可以进入 IN_PROGRESS，不能跳过状态")
+    void advanceAllowsDispatchedToInProgress() {
+        TechWorkOrder dispatched = publishedOrder();
+        dispatched.setStatus(TechWorkOrderService.STATUS_DISPATCHED);
+        when(mapper.selectById(1L)).thenReturn(dispatched);
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+
+        service.advance(1L, TechWorkOrderService.STATUS_IN_PROGRESS);
+
+        ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+        verify(mapper).update(captor.capture(), any());
+        assertEquals(TechWorkOrderService.STATUS_IN_PROGRESS, captor.getValue().getStatus());
+    }
+
+    @Test
+    @DisplayName("派单选项：服务商来自启用专家，陪跑人只返回运营字段，不含手机号")
+    void dispatchOptionsReturnsActiveProvidersAndEscortRoles() {
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "服务商甲")));
+        when(merchantMapper.selectList(any())).thenReturn(List.of(merchant(500L, 400L, 600L)));
+        Enterprise enterprise = enterprise(600L, "审核商户");
+        when(enterpriseMapper.selectBatchIds(any())).thenReturn(List.of(enterprise));
+        User escort = user(300L, "陪跑乙", 7L);
+        when(userMapper.selectList(any())).thenReturn(List.of(escort));
+        Role role = new Role();
+        role.setRoleId(7L);
+        role.setRoleCode("support");
+        role.setRoleName("客服运营");
+        when(roleMapper.selectList(any())).thenReturn(List.of(role));
+
+        Map<String, Object> options = service.dispatchOptions();
+
+        assertEquals(2, ((List<?>) options.get("providers")).size());
+        assertEquals(1, ((List<?>) options.get("escorts")).size());
+        Map<?, ?> expertProvider = (Map<?, ?>) ((List<?>) options.get("providers")).get(0);
+        Map<?, ?> merchantProvider = (Map<?, ?>) ((List<?>) options.get("providers")).get(1);
+        Map<?, ?> escortView = (Map<?, ?>) ((List<?>) options.get("escorts")).get(0);
+        assertEquals(200L, expertProvider.get("userId"));
+        assertEquals("服务商甲", expertProvider.get("name"));
+        assertEquals("EXPERT", expertProvider.get("source"));
+        assertEquals(400L, merchantProvider.get("userId"));
+        assertEquals("审核商户", merchantProvider.get("name"));
+        assertEquals("MERCHANT", merchantProvider.get("source"));
+        assertEquals("support", escortView.get("roleCode"));
+        assertFalse(merchantProvider.containsKey("phone"));
+        assertFalse(merchantProvider.containsKey("address"));
+    }
+
+    private static TechWorkOrderRequests.Create createRequest() {
+        TechWorkOrderRequests.Create req = new TechWorkOrderRequests.Create();
+        req.setCompanyName("测试公司");
+        req.setContactName("张三");
+        req.setContactPhone("13900000001");
+        req.setAddress("重庆市渝北区测试路 1 号");
+        req.setDemand("产线节拍偏低");
+        req.setBusinessType("LINE_RETROFIT");
+        return req;
+    }
+
+    private static TechWorkOrderRequests.Dispatch dispatchRequest(Long providerUserId, Long escortUserId) {
+        TechWorkOrderRequests.Dispatch req = new TechWorkOrderRequests.Dispatch();
+        req.setProviderUserId(providerUserId);
+        req.setEscortUserId(escortUserId);
+        req.setDispatchNote("按业务类型综合匹配");
+        return req;
+    }
+
+    private static User user(Long userId, String nickname, Long roleId) {
+        User user = new User();
+        user.setUserId(userId);
+        user.setNickname(nickname);
+        user.setRoleId(roleId);
+        return user;
+    }
+
+    private static TechExpert expert(Long userId, String name) {
+        TechExpert expert = new TechExpert();
+        expert.setUserId(userId);
+        expert.setName(name);
+        expert.setOrganization("测试服务商");
+        expert.setDomains("自动化");
+        expert.setStatus(1);
+        return expert;
+    }
+
+    private static Merchant merchant(Long merId, Long userId, Long entId) {
+        Merchant merchant = new Merchant();
+        merchant.setMerId(merId);
+        merchant.setUserId(userId);
+        merchant.setEntId(entId);
+        merchant.setReviewStatus(1);
+        return merchant;
+    }
+
+    private static Enterprise enterprise(Long entId, String name) {
+        Enterprise enterprise = new Enterprise();
+        enterprise.setEntId(entId);
+        enterprise.setName(name);
+        return enterprise;
     }
 }

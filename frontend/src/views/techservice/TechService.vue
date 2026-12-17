@@ -5,9 +5,9 @@
       <div class="tech-hero-copy">
         <span class="tech-eyebrow">
           <Sparkles :size="13" :stroke-width="2.2" />
-          {{ isEn ? 'TECH SERVICE HUB · TECH TRANSFER & IP OPERATIONS' : 'TECH SERVICE HUB · 技术交易与专利运营' }}
+          {{ isEn ? 'TECH PATENT SERVICE · TECH TRANSFER & IP OPERATIONS' : 'TECH PATENT SERVICE · 技术专利服务' }}
         </span>
-        <h1>{{ isEn ? 'Turn technical needs into deliverable collaboration.' : '把技术需求，变成可落地的合作' }}</h1>
+        <h1>{{ isEn ? 'Technical patent service, from need to delivered collaboration.' : '技术专利服务，把技术需求变成可落地的合作' }}</h1>
         <p>
           {{ isEn
             ? 'Connect enterprise technical needs, university achievements, experts, technology brokers and qualified service institutions. One team accompanies you from diagnosis and matching to appraisal, hosting and deal execution.'

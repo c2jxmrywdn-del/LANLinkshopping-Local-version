@@ -4,17 +4,27 @@
       <header class="wo-head">
         <div>
           <span class="wo-eyebrow">SERVICE WORK ORDER</span>
-          <h1 id="wo-title">{{ viewing ? '工单详情' : '我的工单' }}</h1>
-          <p>{{ viewing ? '核对提交内容，并在下方直接和专人沟通' : '这里是你提交的技术解决方案工单，点开可以看详情和沟通记录' }}</p>
+          <h1 id="wo-title">{{ viewing ? '工单详情' : pageTitle }}</h1>
+          <p>{{ viewing ? '核对提交内容，并在下方直接和平台服务方沟通' : pageDesc }}</p>
         </div>
         <button v-if="viewing" type="button" class="wo-back" @click="goList">全部工单</button>
       </header>
 
       <a-spin :spinning="loading">
         <template v-if="!viewing">
-          <p v-if="!loading && !orders.length" class="wo-empty">还没有服务工单回到首页的「技术解决方案」即可创建</p>
-          <ul v-else class="wo-list">
-            <li v-for="item in orders" :key="item.orderId">
+          <div class="wo-view-switch">
+            <a-radio-group v-model:value="viewMode" button-style="solid" @change="changeView">
+              <a-radio-button value="mine">我的工单</a-radio-button>
+              <a-radio-button value="assigned">我参与的</a-radio-button>
+            </a-radio-group>
+            <span class="wo-view-tip">{{ viewMode === 'assigned' ? '平台派单 / 陪跑任务' : '我提交的产线升级需求' }}</span>
+          </div>
+          <a-alert v-if="listError" type="error" show-icon class="wo-alert"
+                   :message="viewMode === 'assigned' ? '参与工单加载失败' : '我的工单加载失败'"
+                   :description="listError" />
+          <p v-if="!loading && !currentOrders.length && !listError" class="wo-empty">{{ emptyText }}</p>
+          <ul v-if="currentOrders.length" class="wo-list">
+            <li v-for="item in currentOrders" :key="item.orderId">
               <button type="button" class="wo-row" @click="openOrder(item.orderNo)">
                 <span class="wo-row-top">
                   <b>{{ item.orderNo }}</b>
@@ -22,6 +32,9 @@
                 </span>
                 <span class="wo-row-company">{{ item.companyName }}</span>
                 <span class="wo-row-demand">{{ item.demand }}</span>
+                <span v-if="viewMode === 'assigned'" class="wo-row-meta">
+                  {{ item.providerName || item.assigneeName || '待匹配服务商' }} · {{ item.escortName || '待安排陪跑' }}
+                </span>
                 <span class="wo-row-meta">{{ fmt(item.createTime) }}</span>
               </button>
             </li>
@@ -31,7 +44,10 @@
         <article v-else-if="order" class="wo-detail">
           <div class="wo-status">
             <b>{{ order.orderNo }}</b>
-            <em>{{ order.statusLabel || order.status }}</em>
+            <span class="wo-status-right">
+              <span v-if="!order.mine" class="wo-role-chip">我参与的任务</span>
+              <em>{{ order.statusLabel || order.status }}</em>
+            </span>
           </div>
           <dl class="wo-facts">
             <div><dt>公司</dt><dd>{{ order.companyName }}</dd></div>
@@ -39,9 +55,12 @@
             <div><dt>电话</dt><dd>{{ order.contactPhone }}</dd></div>
             <div><dt>邮箱</dt><dd>{{ order.contactEmail || '未填写' }}</dd></div>
             <div class="span"><dt>地址</dt><dd>{{ order.address }}</dd></div>
+            <div><dt>业务类型</dt><dd>{{ order.businessTypeLabel || businessTypeLabel(order.businessType) }}</dd></div>
             <div><dt>预算</dt><dd>{{ budgetText }}</dd></div>
             <div><dt>对接方式</dt><dd>{{ channelText }}</dd></div>
-            <div><dt>接单专人</dt><dd>{{ order.assigneeName || '等待专人接单' }}</dd></div>
+            <div><dt>匹配服务商</dt><dd>{{ order.providerName || order.assigneeName || '等待平台匹配' }}</dd></div>
+            <div><dt>陪跑专人</dt><dd>{{ order.escortName || '待安排' }}</dd></div>
+            <div><dt>派单时间</dt><dd>{{ fmt(order.dispatchedAt) || '—' }}</dd></div>
             <div><dt>提交时间</dt><dd>{{ fmt(order.createTime) }}</dd></div>
           </dl>
           <div class="wo-block">
@@ -66,7 +85,7 @@
             </div>
             <div v-show="talkOpen">
               <p v-if="notesError" class="wo-hint">沟通记录暂时没有加载出来，工单内容不受影响刷新页面后再试</p>
-              <p v-else-if="!thread.length" class="wo-hint">还没有沟通补充现场情况后，接单专人会在这里回复</p>
+              <p v-else-if="!thread.length" class="wo-hint">还没有沟通补充现场情况后，平台服务方会在这里回复</p>
               <ol v-else class="wo-thread">
                 <li v-for="note in thread" :key="note.noteId" :class="{ mine: note.mine }">
                   <b>{{ note.mine ? '我' : (note.senderName || '专人') }}</b>
@@ -101,9 +120,11 @@
           </div>
         </article>
         <template v-else-if="!loading">
-          <p class="wo-empty">没有找到工单 {{ route.params.orderNo }}普通用户和商户只能查看自己提交的工单，下面是当前账号的记录</p>
-          <ul v-if="orders.length" class="wo-list">
-            <li v-for="item in orders" :key="item.orderId">
+          <a-alert v-if="detailError" type="error" show-icon class="wo-alert"
+                   :message="detailError" />
+          <p class="wo-empty">没有找到工单 {{ route.params.orderNo }}，或当前账号无权查看该工单</p>
+          <ul v-if="currentOrders.length" class="wo-list">
+            <li v-for="item in currentOrders" :key="item.orderId">
               <button type="button" class="wo-row" @click="openOrder(item.orderNo)">
                 <span class="wo-row-top">
                   <b>{{ item.orderNo }}</b>
@@ -126,13 +147,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import TechPageShell from '../../components/techservice/TechPageShell.vue'
 import { techWorkOrderApi } from '../../api'
+import { businessTypeLabel } from '../../utils/techWorkOrder'
 
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const submittingNote = ref(false)
 const cancelling = ref(false)
-const orders = ref([])
+const viewMode = ref('mine')
+const mineOrders = ref([])
+const assignedOrders = ref([])
+const mineError = ref('')
+const assignedError = ref('')
+const detailError = ref('')
 const order = ref(null)
 const thread = ref([])
 const notesError = ref(false)
@@ -141,6 +168,15 @@ const talkOpen = ref(true)
 const composer = ref(null)
 
 const viewing = computed(() => !!route.params.orderNo)
+const currentOrders = computed(() => viewMode.value === 'assigned' ? assignedOrders.value : mineOrders.value)
+const listError = computed(() => viewMode.value === 'assigned' ? assignedError.value : mineError.value)
+const pageTitle = computed(() => viewMode.value === 'assigned' ? '我参与的' : '我的工单')
+const pageDesc = computed(() => viewMode.value === 'assigned'
+  ? '这里是你作为服务商或陪跑人参与的平台派单/陪跑任务'
+  : '这里是你提交的产线升级服务工单，点开可以看详情和沟通记录')
+const emptyText = computed(() => viewMode.value === 'assigned'
+  ? '暂无平台派单或陪跑任务，平台派单后会出现在这里'
+  : '还没有服务工单，前往「产线升级服务」提交需求')
 const sending = computed(() => submittingNote.value)
 const files = computed(() => Array.isArray(order.value?.attachments) ? order.value.attachments : [])
 const canCancel = computed(() => order.value && ['SUBMITTED', 'PUBLISHED'].includes(order.value.status) && order.value.mine !== false)
@@ -168,7 +204,13 @@ function fmt(value) {
 }
 
 function goList() {
+  if (order.value && order.value.mine === false) viewMode.value = 'assigned'
   router.push({ name: 'tech-work-orders' })
+}
+
+function changeView() {
+  detailError.value = ''
+  load()
 }
 
 function openOrder(orderNo) {
@@ -188,23 +230,44 @@ async function loadNotes(orderId) {
 
 async function load() {
   loading.value = true
+  detailError.value = ''
   try {
-    const mine = await techWorkOrderApi.mine()
-    orders.value = Array.isArray(mine) ? mine : []
+    const [mineResult, assignedResult] = await Promise.allSettled([
+      techWorkOrderApi.mine(),
+      techWorkOrderApi.assigned()
+    ])
+    if (mineResult.status === 'fulfilled') {
+      mineOrders.value = Array.isArray(mineResult.value) ? mineResult.value : []
+      mineError.value = ''
+    } else {
+      mineError.value = mineResult.reason?.bizBody?.message || mineResult.reason?.message || '我的工单加载失败'
+    }
+    if (assignedResult.status === 'fulfilled') {
+      assignedOrders.value = Array.isArray(assignedResult.value) ? assignedResult.value : []
+      assignedError.value = ''
+    } else {
+      assignedError.value = assignedResult.reason?.bizBody?.message || assignedResult.reason?.message || '参与工单加载失败'
+    }
+
     const orderNo = route.params.orderNo ? String(route.params.orderNo) : ''
     if (!orderNo) {
       order.value = null
       thread.value = []
       return
     }
-    let hit = orders.value.find(item => item.orderNo === orderNo)
+    const mineHit = mineOrders.value.find(item => item.orderNo === orderNo)
+    const assignedHit = assignedOrders.value.find(item => item.orderNo === orderNo)
+    const hit = mineHit || assignedHit
+    if (assignedHit && !mineHit) viewMode.value = 'assigned'
     if (hit) {
       order.value = await techWorkOrderApi.detail(hit.orderId)
     } else {
       try {
         order.value = await techWorkOrderApi.byNo(orderNo)
-      } catch {
+        if (order.value && order.value.mine === false) viewMode.value = 'assigned'
+      } catch (e) {
         order.value = null
+        detailError.value = e?.bizBody?.message || e?.message || '无法查看该工单，可能无权访问或工单不存在'
       }
     }
     if (order.value?.orderId) await loadNotes(order.value.orderId)
@@ -214,8 +277,10 @@ async function load() {
       document.getElementById('work-order-talk')?.scrollIntoView({ block: 'start' })
       composer.value?.focus()
     }
-  } catch {
-    orders.value = orders.value || []
+  } catch (e) {
+    order.value = null
+    thread.value = []
+    detailError.value = e?.bizBody?.message || e?.message || '无法查看该工单，可能无权访问或工单不存在'
   } finally {
     loading.value = false
   }
@@ -268,6 +333,11 @@ watch(() => route.fullPath, () => { load() }, { immediate: true })
 .wo-send { background: var(--ll-brand-blue, #1E6EB8); border-color: transparent; color: #fff; }
 .wo-send:disabled, .wo-back:disabled { opacity: .55; cursor: default; }
 .wo-empty, .wo-hint { margin: 12px 0; font-size: 13.5px; line-height: 1.7; color: var(--ll-muted, #64748B); }
+.wo-view-switch { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.wo-view-tip { font-size: 12px; color: var(--ll-muted, #64748B); }
+.wo-alert { margin-bottom: 14px; }
+.wo-status-right { display: inline-flex; align-items: center; gap: 8px; }
+.wo-role-chip { padding: 2px 8px; border-radius: 999px; background: rgba(200,164,92,.14); color: #80601F; font-size: 11px; }
 .wo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .wo-row {
   width: 100%; text-align: left; font: inherit; cursor: pointer;

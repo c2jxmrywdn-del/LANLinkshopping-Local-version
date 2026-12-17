@@ -4275,6 +4275,55 @@ CREATE TABLE IF NOT EXISTS t_tech_expert (
   KEY idx_tech_expert_verified (verified, sort)
 ) ENGINE=InnoDB COMMENT='技术服务专家与技术经纪人资源池';
 
+CREATE TABLE IF NOT EXISTS t_tech_work_order (
+  order_id BIGINT NOT NULL AUTO_INCREMENT,
+  order_no VARCHAR(40) NOT NULL,
+  user_id BIGINT NOT NULL,
+  company_name VARCHAR(120) NOT NULL,
+  contact_name VARCHAR(40) NOT NULL,
+  contact_phone VARCHAR(30) NOT NULL,
+  contact_email VARCHAR(120) NULL,
+  address VARCHAR(255) NOT NULL,
+  demand VARCHAR(4000) NOT NULL,
+  budget DECIMAL(14,2) NULL,
+  business_type VARCHAR(32) NOT NULL DEFAULT 'OTHER' COMMENT '产线升级业务类型',
+  status VARCHAR(20) NOT NULL DEFAULT 'SUBMITTED',
+  assignee_user_id BIGINT NULL,
+  assignee_name VARCHAR(60) NULL,
+  claimed_at DATETIME NULL,
+  provider_user_id BIGINT NULL,
+  provider_name VARCHAR(60) NULL,
+  escort_user_id BIGINT NULL,
+  escort_name VARCHAR(60) NULL,
+  dispatched_by BIGINT NULL,
+  dispatched_at DATETIME NULL,
+  dispatch_note VARCHAR(1000) NULL,
+  publish_note VARCHAR(1000) NULL,
+  published_by BIGINT NULL,
+  published_at DATETIME NULL,
+  contact_channels VARCHAR(60) NULL,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (order_id),
+  UNIQUE KEY ux_tech_work_order_no (order_no),
+  KEY idx_tech_work_order_user (user_id, status),
+  KEY idx_tech_work_order_status (status, create_time),
+  KEY idx_tech_work_order_business (business_type, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='产线升级服务工单';
+
+CREATE TABLE IF NOT EXISTS t_tech_work_order_note (
+  note_id BIGINT NOT NULL AUTO_INCREMENT,
+  order_id BIGINT NOT NULL,
+  sender_user_id BIGINT NOT NULL,
+  sender_name VARCHAR(60) NOT NULL,
+  content VARCHAR(1000) NOT NULL,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (note_id),
+  KEY idx_tech_work_order_note_order (order_id, note_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='产线升级服务工单沟通记录';
+
 CREATE TABLE IF NOT EXISTS t_tech_organization (
   org_id             BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '机构ID',
   name               VARCHAR(128) NOT NULL COMMENT '机构名称',

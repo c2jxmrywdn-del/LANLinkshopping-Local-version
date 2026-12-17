@@ -1246,6 +1246,9 @@ export const techWorkOrderApi = {
   // 运营后台
   adminList: (params) => request.get('/admin/tech-service/work-orders', { params }),
   adminDetail: (orderId) => request.get(`/admin/tech-service/work-orders/${orderId}`),
+  adminDispatchOptions: () => request.get('/admin/tech-service/work-orders/dispatch-options'),
+  adminDispatch: (orderId, payload) => request.post(`/admin/tech-service/work-orders/${orderId}/dispatch`, payload),
+  adminAdvance: (orderId, status) => request.post(`/admin/tech-service/work-orders/${orderId}/advance`, { status }),
   publish: (orderId, payload) => request.post(`/admin/tech-service/work-orders/${orderId}/publish`, payload),
   advance: (orderId, status) => request.post(`/admin/tech-service/work-orders/${orderId}/advance`, { status })
 }

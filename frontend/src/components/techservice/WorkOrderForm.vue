@@ -1,12 +1,16 @@
 <template>
   <div class="wof">
     <div class="wof-head">
-      <span class="wof-eyebrow">SERVICE WORK ORDER</span>
-      <h3>创建服务工单</h3>
-      <p>把现场情况写清楚，平台发布后由专人接单，并通过您选择的方式与您联系</p>
+      <span class="wof-eyebrow">LINE UPGRADE · SERVICE WORK ORDER</span>
+      <h3>提交产线升级需求</h3>
+      <p>把现场情况写清楚，平台按业务类型匹配服务商，并由专人全程陪跑对接</p>
     </div>
 
     <a-form layout="vertical" :model="form" :rules="rules" ref="formRef" @finish="submit">
+      <a-form-item label="业务类型" name="businessType">
+        <a-select v-model:value="form.businessType" :options="businessTypeOptions"
+                  placeholder="请选择最接近的业务类型" />
+      </a-form-item>
       <div class="wof-grid">
         <a-form-item label="公司名称" name="companyName">
           <a-input v-model:value="form.companyName" :maxlength="120" placeholder="请填写公司全称" />
@@ -90,6 +94,7 @@ import { reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { Paperclip, X } from 'lucide-vue-next'
 import { attachmentApi, techWorkOrderApi } from '../../api'
+import { LINE_UPGRADE_BUSINESS_TYPES } from '../../utils/techWorkOrder'
 
 const emit = defineEmits(['submitted'])
 
@@ -104,8 +109,10 @@ const channelOptions = [
   { label: '电话', value: 'PHONE' },
   { label: '电子邮箱', value: 'EMAIL' },
 ]
+const businessTypeOptions = LINE_UPGRADE_BUSINESS_TYPES
 
 const form = reactive({
+  businessType: undefined,
   companyName: '',
   contactName: '',
   contactPhone: '',
@@ -117,6 +124,7 @@ const form = reactive({
 })
 
 const rules = {
+  businessType: [{ required: true, message: '请选择业务类型', trigger: 'change' }],
   companyName: [{ required: true, message: '请填写公司名称', trigger: 'blur' }],
   contactName: [{ required: true, message: '请填写联系人', trigger: 'blur' }],
   contactPhone: [
@@ -188,6 +196,7 @@ async function submit() {
 
 function reset() {
   Object.assign(form, {
+    businessType: undefined,
     companyName: '', contactName: '', contactPhone: '', contactEmail: '', address: '',
     demand: '', budget: null, contactChannels: ['MESSAGE', 'PHONE'],
   })

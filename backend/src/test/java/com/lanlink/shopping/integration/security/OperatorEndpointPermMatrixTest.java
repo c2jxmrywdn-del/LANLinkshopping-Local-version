@@ -11,6 +11,7 @@ import com.lanlink.shopping.module.pricemonitor.controller.AdminPriceMonitorCont
 import com.lanlink.shopping.module.risk.controller.AdminRiskController;
 import com.lanlink.shopping.module.settlement.controller.AdminSettlementController;
 import com.lanlink.shopping.module.techservice.controller.TechAdminController;
+import com.lanlink.shopping.module.techservice.controller.TechWorkOrderAdminController;
 import com.lanlink.shopping.support.AdminSupportTicketController;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -61,6 +62,8 @@ class OperatorEndpointPermMatrixTest {
         assertEquals("techservice:manage", methodPerm(TechAdminController.class, "review").value());
         assertEquals("techservice:manage", methodPerm(JoinApplicationController.class, "adminList").value());
         assertEquals("techservice:manage", methodPerm(JoinApplicationController.class, "review").value());
+        assertEquals("techservice:manage", methodPerm(TechWorkOrderAdminController.class, "dispatch").value());
+        assertEquals("techservice:manage", methodPerm(TechWorkOrderAdminController.class, "dispatchOptions").value());
     }
 
     @Test

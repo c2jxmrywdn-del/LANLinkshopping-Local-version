@@ -214,6 +214,10 @@ lanlink:
   # Prometheus 指标端点可选 Bearer Token（/api/actuator/prometheus）；为空保持现状并启动 WARN。
   metrics:
     token: ${PROMETHEUS_TOKEN:}
+  # 产线升级工单旧抢单路径默认关闭；保留配置开关供历史环境兼容，新流程统一走平台派单。
+  tech:
+    work-order:
+      legacy-claim-enabled: ${LANLINK_TECH_LEGACY_CLAIM_ENABLED:false}
   # 能力目录 / 模块开关（扩展地基）：GET /api/platform/capabilities 输出 apiVersion + 启用模块 + 行业目录。
   # 新增业务域在此登记 code（Map 键）/version/description；下线模块只置 enabled=false，前端按 apiVersion 兼容探测。
   platform:

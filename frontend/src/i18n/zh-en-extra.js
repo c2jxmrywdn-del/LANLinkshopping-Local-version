@@ -3949,7 +3949,33 @@ export const UI_ZH_EN_EXTRA = {
   '行业资讯': 'Industry News',
 
   // ===== Phase 2：HomeTechSolution / ProductionLinePreview 静态文案 =====
-  'TECH SOLUTION · 专人对接 + AI 赋能': 'TECH SOLUTION · Dedicated Specialist + AI Enablement',
+  '产线升级服务 · 专人陪跑 + AI 赋能': 'Line Upgrade Service · Dedicated Escort + AI Enablement',
+  '平台资源匹配': 'Platform Resource Matching',
+  '按业务类型综合匹配最合适的服务商，平台负责筛选、协调与过程留痕，不让客户自己找资源':
+    'Match the most suitable service provider by business type; the platform screens, coordinates and records the process so clients do not have to source providers alone',
+  '专人全程陪跑': 'Dedicated End-to-End Escort',
+  '从需求梳理、服务商对接到投产后的售后跟进，固定陪跑人持续跟进，问题有人接、进度可追踪':
+    'From requirement discovery and provider matching to post-ramp-up support, one dedicated escort follows through with owned issues and traceable progress',
+  '技术专利服务': 'Technical Patent Service',
+  '产线升级服务': 'Line Upgrade Service',
+  '我的工单': 'My Work Orders',
+  '我参与的': 'Assigned to Me',
+  '我参与的任务': 'Assigned Task',
+  '我提交的产线升级需求': 'Line upgrade requests I submitted',
+  '平台派单 / 陪跑任务': 'Platform dispatch / escort tasks',
+  '这里是你作为服务商或陪跑人参与的平台派单/陪跑任务':
+    'Platform dispatch and escort tasks you participate in as a provider or escort',
+  '暂无平台派单或陪跑任务，平台派单后会出现在这里':
+    'No dispatch or escort tasks yet; tasks will appear here after platform dispatch',
+  '参与工单加载失败': 'Failed to load assigned work orders',
+  '我的工单加载失败': 'Failed to load my work orders',
+  '待匹配服务商': 'Provider pending',
+  '待安排陪跑': 'Escort pending',
+  '还没有服务工单，前往「产线升级服务」提交需求':
+    'No work orders yet; submit a request on Line Upgrade Service',
+  '无法查看该工单，可能无权访问或工单不存在':
+    'Unable to view this work order; access denied or it does not exist',
+  '全部工单': 'All Work Orders',
   '产线上的难题，': 'Production line challenges,',
   '由人来解': 'solved by people',
   '工业生产中的技术难点、产线升级规划与定制化方案，从需求对接到顺利投产，':
@@ -3958,14 +3984,16 @@ export const UI_ZH_EN_EXTRA = {
     'a dedicated specialist follows through the entire process; after ramp-up we continue with after-sales response, maintenance and remote assistance — every issue is owned and every record is traceable',
   'AI 负责把产线结构、运行状态和调试进度讲清楚':
     'AI explains the line structure, operating status and commissioning progress clearly',
-  '了解技术服务': 'Explore Tech Services',
   '运营账号请从后台发布工单': 'Operator accounts: publish work orders from the admin console',
-  '专人对接': 'Dedicated Specialist',
-  '您提交工单，平台审核发布后由专人抢单接单人通过平台消息、电话或邮箱与您联系，一人跟到底':
-    'Submit a work order; after platform review and publishing, a specialist claims it and contacts you via platform messages, phone or email — one owner sees it through',
-  'AI 赋能': 'AI Enablement',
-  '把产线形态、模块分工和实时运行状态可视化，问题定位更快，决策有依据':
-    'Visualize line layout, module responsibilities and real-time status for faster diagnosis and evidence-based decisions',
+  '提交产线升级需求': 'Submit a Line Upgrade Request',
+  '把现场情况写清楚，平台按业务类型匹配服务商，并由专人全程陪跑对接':
+    'Describe the site situation; the platform matches a provider by business type and assigns a dedicated escort for the whole process',
+  '业务类型': 'Business Type',
+  '请选择最接近的业务类型': 'Choose the closest business type',
+  '匹配服务商': 'Matched Provider',
+  '陪跑专人': 'Dedicated Escort',
+  '派单时间': 'Dispatch Time',
+  '等待平台匹配': 'Waiting for platform matching',
   '产线预览': 'Production Line Preview',
   '示意模型': 'Demo Model',
   '点击模块查看结构与指标示意数据用于说明能力，实际项目以现场勘测为准':
@@ -3974,9 +4002,9 @@ export const UI_ZH_EN_EXTRA = {
   '提交服务工单': 'Submit a Service Work Order',
   '填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档':
     'Provide company, address, contact, requirements and budget; site photos or documents can be uploaded',
-  '平台发布 · 专人抢单': 'Platform Publishing · Specialist Claim',
-  '平台审核后发布工单，专人抢单接手，并通过平台消息、电话或邮箱联系您':
-    'After review the work order is published; a specialist claims it and contacts you via platform messages, phone or email',
+  '平台匹配 · 专人陪跑': 'Platform Matching · Dedicated Escort',
+  '平台按业务类型综合匹配最优服务商，专人对接商家与客户，并通过平台消息、电话或邮箱联系您':
+    'The platform matches the best provider by business type; a dedicated escort connects the provider and client and follows up via platform messages, phone or email',
   '按需实地考察': 'On-Site Survey as Needed',
   '需要看现场就安排到场，记录设备、节拍、场地与人员配置':
     'If a site visit is needed we arrange it and record equipment, cycle time, site and staffing',
@@ -4012,15 +4040,11 @@ export const UI_ZH_EN_EXTRA = {
   '调试与变更记录留痕': 'Traceable commissioning and change records',
   '产线运行报表导出': 'Export production line reports',
   '按需选配，费用单独核算，签约前会说明清楚': 'Optional; priced separately and clarified before signing',
-  '创建服务工单，专人接单对接': 'Create a service work order; a specialist takes it',
-  '填写公司、地址、联系方式、实际需求与预算，可上传现场照片或文档平台发布后由专人抢单，通过平台消息、电话或邮箱与您联系':
-    'Provide company, address, contact, requirements and budget; upload site photos or documents. After publishing, a specialist claims it and contacts you via platform messages, phone or email',
-  '创建服务工单': 'Create a Service Work Order',
-  '登录后创建服务工单': 'Sign in to create a service work order',
-  '运营账号请从后台发布': 'Operator accounts: publish from the admin console',
+  '提交需求，平台匹配 + 专人陪跑': 'Submit a Request — Platform Matching + Dedicated Escort',
+  '填写业务类型、公司、地址、联系方式、实际需求与预算，可上传现场照片或文档；平台按类型匹配服务商，并由专人全程陪跑':
+    'Provide business type, company, address, contact, requirements and budget, with optional site photos or documents; the platform matches a provider by type and assigns a dedicated escort throughout',
   '平台运营账号不能提交服务工单，请使用普通用户或商户账号':
     'Operator accounts cannot submit service work orders; use a buyer or merchant account',
-  '请先登录后创建服务工单': 'Please sign in before creating a service work order',
   '智能中枢': 'Smart Hub',
   '智能中枢已接入': 'Smart Hub connected',
   '智能中枢未接入': 'Smart Hub disconnected',

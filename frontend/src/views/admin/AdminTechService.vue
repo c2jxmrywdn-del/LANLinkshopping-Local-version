@@ -3,8 +3,8 @@
     <a-card :bordered="false" class="card">
       <div class="page-head">
         <div>
-          <div class="eyebrow">TECH SERVICE · OPERATIONS</div>
-          <h2>技术服务运营台</h2>
+          <div class="eyebrow">TECH PATENT · OPERATIONS</div>
+          <h2>技术专利运营</h2>
           <p class="lead">专家定向邀请与资质审核、需求受理与匹配、陪跑项目里程碑推进、成果评价与托管受理</p>
         </div>
         <a-button :loading="loading" @click="loadAll">刷新数据</a-button>

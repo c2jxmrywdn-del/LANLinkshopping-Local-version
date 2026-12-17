@@ -17,6 +17,7 @@ import com.lanlink.shopping.module.techservice.service.TechWorkOrderService;
 import com.lanlink.shopping.service.AuditService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,15 +48,19 @@ public class TechWorkOrderController {
     private final TechWorkOrderNoteService notes;
     private final AttachmentService attachments;
     private final AuditService auditService;
+    private final boolean legacyClaimEnabled;
 
     public TechWorkOrderController(TechWorkOrderService workOrders,
                                    TechWorkOrderNoteService notes,
                                    AttachmentService attachments,
-                                   AuditService auditService) {
+                                   AuditService auditService,
+                                   @Value("${lanlink.tech.work-order.legacy-claim-enabled:false}")
+                                   boolean legacyClaimEnabled) {
         this.workOrders = workOrders;
         this.notes = notes;
         this.attachments = attachments;
         this.auditService = auditService;
+        this.legacyClaimEnabled = legacyClaimEnabled;
     }
 
     /** 提交工单。 */
@@ -140,10 +145,13 @@ public class TechWorkOrderController {
         return R.ok();
     }
 
-    /** 抢单池：运营人员可见的、已发布未接单的工单。 */
+    /** 抢单池：旧路径默认关闭，新流程统一由平台派单。 */
     @GetMapping("/claimable")
     public R<List<Map<String, Object>>> claimable(HttpServletRequest request) {
         Long userId = requireLogin(request);
+        if (!legacyClaimEnabled) {
+            throw new BusinessException(403, "旧抢单池已关闭，请使用平台派单");
+        }
         UserIdentity identity = UserContext.identity(request);
         boolean admin = identity == UserIdentity.ADMIN;
         if (!isServiceSide(identity)) {
@@ -153,12 +161,15 @@ public class TechWorkOrderController {
                 .map(o -> toView(o, userId, admin, false)).toList());
     }
 
-    /** 专人抢单。 */
+    /** 专人抢单（旧路径，默认关闭）。 */
     @PostMapping("/{orderId}/claim")
     public R<Map<String, Object>> claim(@PathVariable("orderId") Long orderId,
                                         @RequestBody(required = false) TechWorkOrderRequests.Claim body,
                                         HttpServletRequest request) {
         Long userId = requireLogin(request);
+        if (!legacyClaimEnabled) {
+            throw new BusinessException(410, "旧抢单路径已关闭，请使用平台派单");
+        }
         UserIdentity identity = UserContext.identity(request);
         boolean admin = identity == UserIdentity.ADMIN;
         if (!isServiceSide(identity)) {
@@ -243,7 +254,9 @@ public class TechWorkOrderController {
     private Map<String, Object> toView(TechWorkOrder order, Long viewerId, boolean admin, boolean fullContact) {
         boolean owner = java.util.Objects.equals(order.getUserId(), viewerId);
         boolean assignee = java.util.Objects.equals(order.getAssigneeUserId(), viewerId);
-        boolean canSeeFull = fullContact && (owner || assignee || admin);
+        boolean provider = java.util.Objects.equals(order.getProviderUserId(), viewerId);
+        boolean escort = java.util.Objects.equals(order.getEscortUserId(), viewerId);
+        boolean canSeeFull = fullContact && (owner || assignee || provider || escort || admin);
         Map<String, Object> view = new java.util.LinkedHashMap<>();
         view.put("orderId", order.getOrderId());
         view.put("orderNo", order.getOrderNo());
@@ -254,9 +267,19 @@ public class TechWorkOrderController {
         view.put("address", canSeeFull ? order.getAddress() : maskAddress(order.getAddress()));
         view.put("demand", order.getDemand());
         view.put("budget", order.getBudget());
+        String businessType = order.getBusinessType() == null ? "OTHER" : order.getBusinessType();
+        view.put("businessType", businessType);
+        view.put("businessTypeLabel", com.lanlink.shopping.module.techservice.domain.TechWorkOrderBusinessType.labelOf(businessType));
         view.put("status", order.getStatus());
         view.put("statusLabel", TechWorkOrderService.statusLabel(order.getStatus()));
         view.put("assigneeName", order.getAssigneeName());
+        boolean legacyClaimed = order.getProviderUserId() == null && order.getAssigneeUserId() != null;
+        view.put("providerUserId", legacyClaimed ? order.getAssigneeUserId() : order.getProviderUserId());
+        view.put("providerName", legacyClaimed ? order.getAssigneeName() : order.getProviderName());
+        view.put("escortUserId", order.getEscortUserId());
+        view.put("escortName", order.getEscortName());
+        view.put("dispatchedAt", order.getDispatchedAt());
+        view.put("dispatchNote", order.getDispatchNote());
         view.put("claimedAt", order.getClaimedAt());
         view.put("publishNote", order.getPublishNote());
         view.put("publishedAt", order.getPublishedAt());
