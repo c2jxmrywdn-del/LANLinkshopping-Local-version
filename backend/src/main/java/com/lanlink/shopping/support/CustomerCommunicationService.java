@@ -103,7 +103,7 @@ public class CustomerCommunicationService {
         if (conversationId == null) throw new IllegalStateException("Cannot create support conversation");
 
         insertMessage(conversationId, "customer", null, "网站访客", question, false);
-        insertMessage(conversationId, "bot", null, "LANLinkshopping 客服", answer, false);
+        insertMessage(conversationId, "bot", null, "厂小二客服", answer, false);
         jdbc.update("""
                 UPDATE t_support_conversation
                    SET status = 'open', unread_count = unread_count + 1,

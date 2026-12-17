@@ -62,7 +62,7 @@ public class SupportController {
     private static final double RAG_MIN_SCORE = 0.12d;
     /** 英文提问未命中平台资料时的英文兜底引导（避免中文残留）。 */
     private static final String EN_OUT_OF_SCOPE_FALLBACK =
-            "I'm the LANLinkshopping assistant. I can help with account, orders, payment, credit terms, "
+            "I'm the 厂小二 assistant. I can help with account, orders, payment, credit terms, "
                     + "membership, logistics, returns and more. If I can't confirm this from the platform's information, "
                     + "please open a ticket under Settings → Human Support and our team will follow up during service hours.";
 

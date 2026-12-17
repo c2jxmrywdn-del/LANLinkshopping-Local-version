@@ -3,7 +3,8 @@
     <a-layout-header class="header" :class="{ 'is-scrolled': scrolled }">
       <div class="header-inner">
         <div class="logo" @click="$router.push('/')">
-          <span class="logo-text ll-wordmark"><span class="ll-lan">LAN</span><span class="ll-link">Link</span><span class="ll-shopping">shopping</span></span>
+          <BrandWordmark class="logo-text" />
+          <span class="logo-sub">聚合型B2B综合服务平台</span>
         </div>
         <div class="nav-shell" ref="navShell" @mouseleave="scheduleCloseMallMenu">
           <a-menu
@@ -110,9 +111,9 @@
     <a-layout-footer class="footer" @click="secretTap">
       <div class="footer-inner">
         <div class="footer-brand">
-          <div class="footer-wordmark ll-wordmark"><span class="ll-lan">LAN</span><span class="ll-link">Link</span><span class="ll-shopping">shopping</span></div>
+          <BrandWordmark class="footer-wordmark" light />
           <p>让每一次连接，都产生价值</p>
-          <small>CONNECTED COMMERCE · B2B DEMO PLATFORM</small>
+          <small>聚合型B2B综合服务平台</small>
         </div>
         <div class="footer-links">
           <button type="button" @click.stop="$router.push('/mall')">商城</button>
@@ -166,6 +167,7 @@ import HomeNavPanel from '../components/home/HomeNavPanel.vue'
 import AppleIcon from '../components/ui/AppleIcon.vue'
 import AuthorCard from '../components/AuthorCard.vue'
 import UserAvatar from '../components/ui/UserAvatar.vue'
+import BrandWordmark from '../components/BrandWordmark.vue'
 import SupportLauncherFallback from '../components/SupportLauncherFallback.vue'
 import BackToTop from '../components/BackToTop.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
@@ -463,6 +465,7 @@ function secretTap() {
 .header.is-scrolled { box-shadow: 0 6px 24px rgba(8, 15, 30, 0.28); }
 .header-inner { max-width: 1400px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; height: 64px; }
 .logo { display: flex; align-items: center; color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; margin-right: 24px; white-space: nowrap; }
+.logo-sub { margin-left: 14px; padding-left: 14px; border-left: 1px solid rgba(255,255,255,.24); color: rgba(255,255,255,.64); font-size: 10.5px; font-weight: 500; letter-spacing: .02em; }
 .nav-shell { position: relative; flex: 1; min-width: 0; overflow: visible; }
 .nav { background: transparent; border-bottom: none; }
 /* 导航交互态：未选中柔白，选中文字用亮青 --ll-cyan（可读性更佳）+ 指示条 --ll-accent-gradient 天蓝→青，与后台激活色同源 */
@@ -546,7 +549,7 @@ function secretTap() {
   .nav-shell::-webkit-scrollbar { display: none; }
   .nav { white-space: nowrap; }
   .logo { margin-right: 10px; }
-  .logo-text { display: none; }
+  .logo-text, .logo-sub { display: none; }
   .header :deep(.ant-menu-horizontal .ant-menu-item) { font-size: 13px; padding-inline: 10px; }
   .right { gap: 6px; margin-left: auto; }
   /* 窄屏只保留图标，避免消息/购物车/用户名把顶栏挤爆 */

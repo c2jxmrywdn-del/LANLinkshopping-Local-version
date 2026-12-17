@@ -13,10 +13,11 @@
     <!-- 头部：品牌叙事 + 快速入口 -->
     <section class="about-hero">
       <div class="hero-copy">
-        <span class="eyebrow">ABOUT LANLINK SHOPPING</span>
+        <span class="eyebrow">ABOUT 厂小二</span>
+        <div class="hero-positioning">聚合型B2B综合服务平台</div>
         <h1>让采购、商品与增长<br /><em>在同一个网络里连接</em></h1>
         <p>
-          LANLinkshopping 面向 B2B 场景，将商品展示、在线交易、会员营销、商户经营与平台运营
+          厂小二 是聚合型B2B综合服务平台，面向 B2B 场景，将商品展示、在线交易、会员营销、商户经营与平台运营
           汇聚到同一套数字化交易链路中
         </p>
         <div class="hero-actions">
@@ -29,10 +30,10 @@
           <div class="hero-stat"><b>01</b><span>CONNECTED NETWORK</span></div>
         </div>
       </div>
-      <div class="hero-orbit" aria-hidden="true">
+      <div class="hero-orbit" role="img" aria-label="厂小二" title="厂小二">
         <div class="orbit-ring ring-one"></div>
         <div class="orbit-ring ring-two"></div>
-        <div class="orbit-core"><span>LL</span></div>
+        <div class="orbit-core" role="img" aria-label="厂小二" title="厂小二"><span>厂</span></div>
         <span class="orbit-node node-a"></span>
         <span class="orbit-node node-b"></span>
         <span class="orbit-node node-c"></span>
@@ -395,7 +396,7 @@ theme="auto"
 
     <!-- 底部署名：开发者、项目启动时间与版权信息 -->
     <footer class="about-footer" aria-label="开发者署名与版权">
-      <span class="about-footer-brand">LANLinkShopping · 关于我们</span>
+      <span class="about-footer-brand">厂小二 · 关于我们</span>
       <span class="about-footer-sign">
         <span>Dev of Jason ouyang · Since 2026.09.12</span>
         <i aria-hidden="true">·</i>
@@ -615,6 +616,7 @@ async function copyText(text, label) {
 .eyebrow, .section-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .16em; }
 /* .eyebrow / .section-kicker 均落在浅色 Hero / 纸底上 → 用加深金（浅底 ≥5.1:1） */
 .eyebrow { color: var(--ll-brand-gold-strong, #80601F); }
+.hero-positioning { margin-top: 10px; color: #4A6B8A; font-size: 13px; font-weight: 650; letter-spacing: .04em; }
 .section-kicker { color: var(--ab-gold-strong); }
 .eyebrow::before, .section-kicker::before { content: ''; width: 24px; height: 1px; background: currentColor; }
 .hero-copy h1 { margin: 16px 0 16px; color: #13233A; font-size: clamp(34px, 4vw, 54px); line-height: 1.12; letter-spacing: -.045em; font-weight: 750; }

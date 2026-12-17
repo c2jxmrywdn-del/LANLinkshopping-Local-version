@@ -14,8 +14,13 @@
  * 路由级 TDK 生效期间保持路由标题，路由离开后回落到语言级标题
  */
 
-const SITE_NAME = 'LANLinkshopping'
+import { maskBrandText } from './brandMask'
+import { BRAND_MASK_ENABLED, DISPLAY_BRAND, ORIGINAL_BRAND } from '../config/brand'
+
+const SITE_NAME = BRAND_MASK_ENABLED ? DISPLAY_BRAND : ORIGINAL_BRAND
 const DEFAULT_OG_IMAGE = 'https://lanlink.cc.cd/logo-256.png'
+/** 平台定位语：所有可索引路由的 description/og:description/keywords 统一追写，避免逐路由重复维护 */
+const SITE_POSITIONING = '聚合型B2B综合服务平台'
 
 // 站点级 og 属性（og:site_name / og:locale）不参与路由差异化，由 index.html 常驻
 const MANAGED_OG = ['og:title', 'og:description', 'og:url', 'og:image', 'og:type']
@@ -56,7 +61,7 @@ function setMetaContent(key, content) {
 
 function setTitle(title) {
   const d = doc()
-  if (d && title) d.title = String(title).replaceAll('\u3002', '')
+  if (d && title) d.title = maskBrandText(String(title).replaceAll('\u3002', ''))
 }
 
 /** 首次写入前抓取 DOM 现状，作为还原目标 */
@@ -124,6 +129,20 @@ function resolveUrl(route) {
   return origin ? origin + path : path
 }
 
+/** 描述类文案统一带上平台定位；已包含时不重复追加 */
+function appendPositioning(text) {
+  const value = typeof text === 'string' ? text.trim() : ''
+  if (!value || value.includes(SITE_POSITIONING)) return value
+  return value + (/[。！？!?；;]$/.test(value) ? '' : '。') + SITE_POSITIONING
+}
+
+/** keywords 以逗号分隔，定位语按关键词追写；已包含时不重复追加 */
+function appendPositioningKeyword(text) {
+  const value = typeof text === 'string' ? text.trim() : ''
+  if (!value || value.includes(SITE_POSITIONING)) return value
+  return value + ',' + SITE_POSITIONING
+}
+
 /**
  * 注入路由级 TDK 与 og
  * @param {{title?:string|Function,description?:string|Function,keywords?:string|Function,og?:object}} seo
@@ -136,14 +155,18 @@ export function setRouteSeo(seo, route) {
   restoreAll()
   const src = seo.og && typeof seo.og === 'object' ? seo.og : {}
   const resolved = {
-    title: resolveField(seo.title, route),
-    description: resolveField(seo.description, route),
-    keywords: resolveField(seo.keywords, route),
+    title: maskBrandText(resolveField(seo.title, route)),
+    description: appendPositioning(maskBrandText(resolveField(seo.description, route))),
+    keywords: appendPositioningKeyword(maskBrandText(resolveField(seo.keywords, route))),
     og: {}
   }
   for (const key of MANAGED_OG) {
     const v = resolveField(src[key], route)
-    if (v) resolved.og[key] = v
+    if (v) resolved.og[key] = maskBrandText(v)
+  }
+  // og:description 未显式给出时沿用已追写定位的 description；显式给出时同样补齐且不重复
+  if (resolved.og['og:description']) {
+    resolved.og['og:description'] = appendPositioning(resolved.og['og:description'])
   }
   current = resolved
   if (resolved.title) setTitle(resolved.title)
@@ -171,7 +194,7 @@ export function resetRouteSeo() {
  * 路由级 TDK 生效期间保持路由标题，否则回落到语言级标题
  */
 export function applyLocaleTitle(title) {
-  if (typeof title === 'string' && title) localeTitle = title
+  if (typeof title === 'string' && title) localeTitle = maskBrandText(title)
   if (current) {
     if (current.title) setTitle(current.title)
     return
@@ -207,4 +230,4 @@ export function toAbsoluteUrl(url) {
   return url.startsWith('/') ? origin + url : origin + '/' + url
 }
 
-export { SITE_NAME, DEFAULT_OG_IMAGE }
+export { SITE_NAME, DEFAULT_OG_IMAGE, SITE_POSITIONING }

@@ -472,7 +472,7 @@ export const UI_ZH_EN_EXTRA = {
   '允许保存脱敏对话，供客服跟进与改进知识库（可选）': 'Allow saving anonymized conversations for follow-up and knowledge-base improvement (optional)',
   '不勾选时仍可使用知识库客服，但本次对话不会保存到客服工作台请勿发送密码、验证码或银行卡信息': 'You can still use the knowledge-base assistant without this option, but the conversation will not be saved to the support workspace. Never send passwords, verification codes or bank card details.',
   '您好！感谢您的咨询当前客服仅能解答 LANLinkshopping 专属知识库已收录的电商相关问题，可咨询账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置；其他问题暂不在可答范围内，敬请谅解': 'Hello! Thanks for reaching out. This assistant can only answer e-commerce questions covered by the LANLinkshopping knowledge base, including account registration and sign-in, product browsing, cart and orders, merchant onboarding, wallet and credit terms, membership and campaigns, in-site messages and cookie settings. Other questions are currently out of scope.',
-  '您好，我是 LANLinkshopping 专属客服请咨询平台账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息或 Cookie 设置等已收录问题': 'Hello, I am the LANLinkshopping support assistant. Please ask about covered topics such as account registration and sign-in, product browsing, cart and orders, merchant onboarding, wallet and credit terms, membership and campaigns, in-site messages or cookie settings.',
+  '您好，我是 LANLinkshopping 专属客服，平台定位为聚合型B2B综合服务平台。请咨询平台账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息或 Cookie 设置等已收录问题': 'Hello, I am the LANLinkshopping support assistant for the aggregated B2B integrated service platform. Please ask about covered topics such as account registration and sign-in, product browsing, cart and orders, merchant onboarding, wallet and credit terms, membership and campaigns, in-site messages or cookie settings.',
 
   // ===== 系统繁忙 =====
   '系统正在繁忙处理': 'The system is busy',
@@ -482,7 +482,7 @@ export const UI_ZH_EN_EXTRA = {
 
   // ===== 作者/页脚 =====
   '项目作者信息': 'Project Author',
-  'B2B 聚合型电商平台毕业设计': 'B2B Aggregated E-Commerce Platform Graduation Project',
+  'B2B 聚合型综合服务平台毕业设计': 'B2B Aggregated Integrated Service Platform Graduation Project',
   'LANLinkshopping · 开发者社区': 'LANLinkshopping · Developer Community',
   'LANLinkshopping · 项目讨论区': 'LANLinkshopping · Project Discussions',
   '用于项目讨论、开发协作、问题反馈与社区交流': 'For project discussions, development collaboration, feedback and community exchange.',
@@ -503,7 +503,7 @@ export const UI_ZH_EN_EXTRA = {
   '沙箱体验': 'Sandbox Demo',
   '支持 Google、Apple、微信与支付宝快捷登录；已开启沙箱一键测试模式': 'Google, Apple, WeChat and Alipay sign-in supported; sandbox one-tap test mode is on.',
   'LANLinkshopping 将获得查看您的个人资料信息（姓名、电子邮件地址和头像）的权限': 'LANLinkshopping will gain access to your profile information (name, email address and avatar).',
-  '前往「LANLinkshopping 电商平台」': 'Continue to LANLinkshopping',
+  '前往「LANLinkshopping 综合服务平台」': 'Continue to LANLinkshopping',
   '使用 Touch ID / 密码认证即可完成登录': 'Use Touch ID or your password to sign in',
   '继续 (Sign in with Apple)': 'Continue (Sign in with Apple)',
   '例如 yourname@gmail.com': 'e.g. yourname@gmail.com',
@@ -726,9 +726,13 @@ export const UI_ZH_EN_EXTRA = {
   '沙箱': 'Sandbox',
 
   // ===== 关于我们 =====
-  'LANLinkShopping · 关于我们': 'LANLinkShopping · About Us',
+  '厂小二 · 关于我们': 'Chang Xiao Er · About Us',
+  'ABOUT 厂小二': 'ABOUT CHANG XIAO ER',
+  '厂小二 是聚合型B2B综合服务平台，面向 B2B 场景，将商品展示、在线交易、会员营销、商户经营与平台运营 汇聚到同一套数字化交易链路中': 'Chang Xiao Er is an aggregated B2B integrated service platform serving B2B scenarios, bringing product display, online transactions, member marketing, merchant operations and platform administration into one digital commerce journey.',
+  '聚合型B2B综合服务平台': 'Aggregated B2B Integrated Service Platform',
+  '厂小二 · 聚合型B2B综合服务平台': 'Chang Xiao Er · Aggregated B2B Integrated Service Platform',
+  '面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路': 'An integrated B2B procurement and supply platform covering products, orders, wallet, credit terms, membership and logistics.',
   '聚合 · 连接 · 一体多元解决方案': 'Aggregate · Connect · Integrated Multi-Solution',
-  'LANLinkshopping 面向 B2B 场景，将商品展示、在线交易、会员营销、商户经营与平台运营 汇聚到同一套数字化交易链路中': 'LANLinkshopping serves B2B scenarios by bringing product display, online transactions, member marketing, merchant operations and platform administration into one digital commerce journey.',
   '从“找到商品”到“完成交易”，再到“持续经营”，每一个角色都有对应的工作台与能力': 'From discovering products to completing transactions and sustaining operations, every role has a dedicated workspace and capabilities.',
   '说明演示平台如何处理账号、订单与必要的安全审计数据': 'Explains how this demo platform handles account, order and necessary security-audit data.',
   '用于演示平台交易、账号与商户经营的基本规则': 'Basic rules for platform transactions, accounts and merchant operations in this demo.',
@@ -2390,7 +2394,7 @@ export const UI_ZH_EN_EXTRA = {
   "推理类模型（reasoning）建议 ≥500，过小会只返回推理内容": "For reasoning models, ≥500 is recommended; lower values may return only reasoning content",
   "调用失败": "Call failed",
   "未知错误": "Unknown error",
-  "请用一句话介绍 LANLinkshopping 聚合型 B2B 电商平台": "Describe the LANLinkshopping B2B e-commerce platform in one sentence.",
+  "请用一句话介绍 LANLinkshopping 聚合型 B2B 综合服务平台": "Describe the LANLinkshopping B2B integrated service platform in one sentence.",
   "加载外部模型配置失败": "Failed to load external model configuration",
   "外部模型意图增强已开启": "External model intent enhancement enabled",
   "开关更新失败": "Failed to update the switch",

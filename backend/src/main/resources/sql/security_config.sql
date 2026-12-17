@@ -14,7 +14,7 @@ INSERT INTO t_sys_config(cfg_key,cfg_value,remark) VALUES
  ('site.maintenance','false','维护模式 true=暂停对外服务(后台/登录不受影响)'),
  ('merchant.min.capital','100000','商户入驻最低注册资本(元)'),
  ('home.hot.limit','8','首页热销推荐数量'),
- ('site.name','LANLinkshopping','站点名称')
+ ('site.name','厂小二','站点名称')
 ON DUPLICATE KEY UPDATE remark=VALUES(remark);
 
 -- 用户敏感信息表（字段级 AES-GCM 加密存储）

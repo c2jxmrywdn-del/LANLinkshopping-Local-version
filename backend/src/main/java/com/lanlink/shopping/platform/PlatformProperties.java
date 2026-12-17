@@ -22,6 +22,12 @@ public class PlatformProperties {
     /** 对外 API 主版本（能力目录/集成方据此做兼容探测）。 */
     private String apiVersion = "v1";
 
+    /** 平台技术 slug；域名/包名/DB 切换前先保持单一标识入口。 */
+    private String slug = "b2b-platform";
+
+    /** 后续公开基址预留；为空时沿用现有部署域名，不改变任何回调/OG URL。 */
+    private String publicBaseUrl = "";
+
     /** 模块注册表：code → 模块描述（保持 YAML 声明顺序，输出侧再按 code 排序）。 */
     private Map<String, Module> modules = new LinkedHashMap<>();
 

@@ -254,7 +254,7 @@ const form = reactive({ channel: 'deepseek', baseUrl: '', modelName: '', apiKey:
 
 const invokeVisible = ref(false)
 const invokeTarget = ref(null)
-const invokePrompt = ref('请用一句话介绍 LANLinkshopping 聚合型 B2B 电商平台')
+const invokePrompt = ref('请用一句话介绍 LANLinkshopping 聚合型 B2B 综合服务平台')
 const invokeTemperature = ref(0.3)
 const invokeMaxTokens = ref(600)
 const invoking = ref(false)

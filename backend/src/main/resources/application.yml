@@ -222,6 +222,9 @@ lanlink:
   # 新增业务域在此登记 code（Map 键）/version/description；下线模块只置 enabled=false，前端按 apiVersion 兼容探测。
   platform:
     api-version: v1
+    slug: b2b-platform
+    # 后续平台域名/回调切换的唯一预留入口；当前为空，不改变任何现有地址。
+    public-base-url: ${LANLINK_PUBLIC_BASE_URL:}
     modules:
       rfq:
         enabled: true

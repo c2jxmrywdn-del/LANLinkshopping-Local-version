@@ -2,7 +2,7 @@
 
 # LANLinkshopping
 
-### 聚合型一体多元化解决方案 · 现代化工业级 B2B 服务全栈中台平台
+### 聚合型B2B综合服务平台 · 现代化工业级全栈中台
 
 **Spring Boot 3.5.3 + Vue 3 (Vite 6) + Redis Stack HNSW + MinIO S3 + RabbitMQ 4.1 + 本地双大模型编排 + Dify 工作流 + Apple UI 交互规范**
 
@@ -30,7 +30,7 @@
 
 ## 📖 项目简介与系统定位
 
-**LANLinkshopping** 是一个专为现代化工业供应链、大宗生产资料集采、企业协作与科技成果转化设计的**聚合型、多行业、B2B 一体化全栈服务中台平台**：深度覆盖「统一身份鉴权 · 商户自主入驻与资质审核 · 16 个行业商品商城 · 智能协同推荐 · 购物车 · 下单支付与对账履约」基础交易闭环，并演进出工业品技术服务交易中心、物流 GIS 干线调度、企业订阅采购、企业信用白条、售后多媒体证据链、大促主会场与领券中心、AI 商品标题润色、直播带货、Apple 拟态交互体系、本地双大模型编排（Qwen2.5-7B + Qwen2.5-VL）与 MinIO / RabbitMQ 事务性中间件等工业生产级中台能力。
+**LANLinkshopping** 是一个专为现代化工业供应链、大宗生产资料集采、企业协作与科技成果转化设计的**聚合型B2B综合服务平台**：深度覆盖「统一身份鉴权 · 商户自主入驻与资质审核 · 16 个行业商品商城 · 智能协同推荐 · 购物车 · 下单支付与对账履约」基础交易闭环，并演进出工业品技术服务交易中心、物流 GIS 干线调度、企业订阅采购、企业信用白条、售后多媒体证据链、大促主会场与领券中心、AI 商品标题润色、直播带货、Apple 拟态交互体系、本地双大模型编排（Qwen2.5-7B + Qwen2.5-VL）与 MinIO / RabbitMQ 事务性中间件等工业生产级中台能力。
 
 > [!NOTE]
 > 本项目为**教学 / 毕业设计演示项目**，默认运行在本地开发模式，请勿直接用于真实生产资金流交易或未经安全加固对外提供公共服务。
@@ -456,6 +456,6 @@ docker compose --project-name ai-gateway --project-directory ai-gateway --env-fi
 
 
 
-Made with ❤️ for Modern B2B E-Commerce & Open Innovation · 2026
+Made with ❤️ for Modern B2B Integrated Services & Open Innovation · 2026
 
 </div>

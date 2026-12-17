@@ -18,10 +18,10 @@
         <span class="qrsl__corner is-bl" aria-hidden="true"></span>
         <span class="qrsl__corner is-br" aria-hidden="true"></span>
         <span v-if="status === 'waiting' && !reduced" class="qrsl__scanline" aria-hidden="true"></span>
-        <span class="qrsl__logo" aria-hidden="true">
+        <span class="qrsl__logo" role="img" aria-label="厂小二" title="厂小二">
           <slot name="logo">
             <img src="/logo.svg" alt="" class="qrsl__logo-img" @error="logoBroken = true" v-if="!logoBroken" />
-            <span v-else class="qrsl__logo-fallback">LL</span>
+            <span v-else class="qrsl__logo-fallback" aria-label="厂小二" title="厂小二">厂</span>
           </slot>
         </span>
       </div>

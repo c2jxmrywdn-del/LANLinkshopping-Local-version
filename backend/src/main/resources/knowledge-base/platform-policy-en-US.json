@@ -1,13 +1,13 @@
 {
   "version": "1.0",
   "locale": "en-US",
-  "note": "English corpus of LANLinkshopping platform business policies, indexed into the vector knowledge base so the assistant can answer English questions from real site facts. Specific amounts / turnaround / discounts follow the product page and contract terms.",
+  "note": "English corpus of 厂小二 platform business policies (聚合型B2B综合服务平台 / aggregated B2B integrated service platform), indexed into the vector knowledge base so the assistant can answer English questions from real site facts. Specific amounts / turnaround / discounts follow the product page and contract terms.",
   "entries": [
     {
       "id": "policy-payment-methods-en",
       "title": "Payment Methods",
       "keywords": ["payment", "pay", "how to pay", "payment methods", "checkout payment"],
-      "text": "LANLinkshopping supports multiple payment options for B2B purchasing: corporate wallet balance, Alipay, WeChat Pay, and business credit terms (buy first, settle later) for approved enterprises. Choose the payment method for the order on the checkout page; if the wallet balance is insufficient, top up first or switch to another channel."
+      "text": "厂小二 supports multiple payment options for B2B purchasing: corporate wallet balance, Alipay, WeChat Pay, and business credit terms (buy first, settle later) for approved enterprises. Choose the payment method for the order on the checkout page; if the wallet balance is insufficient, top up first or switch to another channel."
     },
     {
       "id": "policy-wallet-en",

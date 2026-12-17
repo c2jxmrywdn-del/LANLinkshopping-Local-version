@@ -354,7 +354,7 @@ public class DataInitializer implements CommandLineRunner {
         if (buyer == null) return;
         seedMessage(buyer.getUserId(), "promotion", "新客户专享 9 折优惠", "首次下单享 9 折，全场通用，有效期至月底");
         seedMessage(buyer.getUserId(), "promotion", "行业采购节来袭", "建筑/纺织/石化/电子四大会场满减专场已开启");
-        seedMessage(buyer.getUserId(), "system", "欢迎使用 LANLinkshopping", "平台已为你开通采购账号，可前往个人中心完善资料");
+        seedMessage(buyer.getUserId(), "system", "欢迎使用厂小二", "平台已为你开通采购账号，可前往个人中心完善资料");
     }
 
     private void seedMessage(Long userId, String type, String title, String content) {

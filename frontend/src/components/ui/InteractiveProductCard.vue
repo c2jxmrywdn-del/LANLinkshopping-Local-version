@@ -36,7 +36,7 @@
           <p class="interactive-product-card__description">{{ description || 'LANLINK SELECTION' }}</p>
         </div>
         <img v-if="logoUrl" class="interactive-product-card__logo" :src="logoUrl" alt="" loading="lazy" />
-        <span v-else class="interactive-product-card__logo-mark" aria-label="LANLinkshopping">LL</span>
+        <span v-else class="interactive-product-card__logo-mark" aria-label="厂小二" title="厂小二">厂</span>
       </header>
 
       <div class="interactive-product-card__price">{{ price }}</div>

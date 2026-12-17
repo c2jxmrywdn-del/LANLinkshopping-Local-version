@@ -13,7 +13,7 @@
       <span class="ss-content-scrim" aria-hidden="true"></span>
 
       <div class="ss-content">
-        <BrandDecodeReveal class="ss-wordmark" size="clamp(38px, 5vw, 58px)" mode="soft" delay="1.55s" />
+        <BrandDecodeReveal class="ss-wordmark" size="clamp(38px, 5vw, 58px)" mode="soft" delay="1.05s" />
         <div class="ss-tagline">聚合 · 连接 · 一体多元解决方案</div>
         <div class="ss-progress ll-glass" aria-hidden="true">
           <span class="ll-glass__sheen"></span>
@@ -44,7 +44,8 @@ function finish() {
 }
 
 onMounted(() => {
-  timer = setTimeout(finish, 2800)
+  // 完全隐藏 = 2000ms 计时 + 650ms 退场过渡 ≈ 2.65s（含页面启动开销仍 <3s）
+  timer = setTimeout(finish, 2000)
 })
 
 onBeforeUnmount(() => clearTimeout(timer))
@@ -207,9 +208,29 @@ onBeforeUnmount(() => clearTimeout(timer))
     animation: ssLogoSheen 6s linear infinite;
   }
 }
+/* Phase 1 厂小二规范：Splash 不做金属渐变，强制 厂/二=白、小=琥珀 */
+.ss-wordmark :deep(.ll-lan),
+.ss-wordmark :deep(.ll-shopping) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  animation: none !important;
+}
+.ss-wordmark :deep(.ll-link) {
+  color: #F59E0B !important;
+  -webkit-text-fill-color: #F59E0B !important;
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  animation: none !important;
+}
 .ss-tagline {
   margin-top: 8px; font-size: 14px; letter-spacing: 4px; color: #AEB7C4;
-  opacity: 0; animation: ssFadeUp .7s 1.72s ease forwards;
+  opacity: 0; animation: ssFadeUp .7s 1.15s ease forwards;
 }
 /* 进度胶囊：改用液态光感玻璃材质（背板模糊 + 厚度内阴影 + 边环折射 + 流动高光） */
 .ss-progress {
@@ -221,7 +242,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .ss-progress-bar {
   display: block; height: 100%; min-width: 2px; width: 0; border-radius: inherit;
   background: rgba(255,255,255,.92); box-shadow: 0 0 10px rgba(255,255,255,.24), inset 0 1px 0 rgba(255,255,255,.9);
-  animation: ssSweep 4.55s .55s cubic-bezier(.22,.8,.32,1) forwards;
+  animation: ssSweep 1.5s .3s cubic-bezier(.22,.8,.32,1) forwards;
 }
 .ss-skip {
   --ll-glass-blur: 12px;

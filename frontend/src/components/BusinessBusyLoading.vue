@@ -19,9 +19,7 @@
           <i class="pulse"></i>
         </div>
 
-        <div class="busy-brand ll-wordmark">
-          <span class="ll-lan">LAN</span><span class="ll-link">Link</span><span class="ll-shopping">shopping</span>
-        </div>
+        <BrandWordmark class="busy-brand" size="20px" />
 
         <h2>系统正在繁忙处理</h2>
         <p>当前请求较多，正在为你保持连接请稍候，无需重复操作</p>
@@ -46,6 +44,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import BrandWordmark from './BrandWordmark.vue'
 import { busy, startedAt, hideBusyLoading } from '../utils/busy'
 
 const visible = computed(() => busy.value)

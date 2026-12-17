@@ -7,11 +7,11 @@
   >
     <div class="symbol-orbit symbol-orbit-a"></div>
     <div class="symbol-orbit symbol-orbit-b"></div>
-    <div class="symbol-core">
+    <div class="symbol-core" :class="{ 'symbol-core--masked': maskEnabled }">
       <i class="core-tint"></i>
-      <span class="core-lan">LAN</span>
-      <span class="core-link">Link</span>
-      <small>SHOPPING NETWORK</small>
+      <span class="core-lan">{{ maskEnabled ? '厂' : 'LAN' }}</span>
+      <span class="core-link">{{ maskEnabled ? '小' : 'Link' }}</span>
+      <small>{{ maskEnabled ? '厂小二 · 服务网络' : 'SHOPPING NETWORK' }}</small>
     </div>
     <i class="symbol-dot symbol-dot-1"></i>
     <i class="symbol-dot symbol-dot-2"></i>
@@ -20,10 +20,13 @@
 </template>
 
 <script setup>
+import { BRAND_MASK_ENABLED } from '../config/brand'
+
 defineProps({
   size: { type: String, default: '410px' },
   motion: { type: Boolean, default: true }
 })
+const maskEnabled = BRAND_MASK_ENABLED
 </script>
 
 <style scoped>
@@ -120,6 +123,16 @@ defineProps({
   font-size: 9px;
   letter-spacing: .17em;
 }
+/* 浅色玻璃核心在厂小二口径下改为深色底板，保证白/琥珀/白对比 */
+.symbol-core--masked {
+  background: linear-gradient(150deg, #13233a 0%, #1b2d45 58%, #243a55 100%);
+  border-color: rgba(255,255,255,.22);
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 20px 44px rgba(19,35,58,.28);
+}
+.symbol-core--masked .core-tint { opacity: .18; }
+.symbol-core--masked .core-lan { color: #fff; }
+.symbol-core--masked .core-link { color: var(--ll-amber, #F59E0B); }
+.symbol-core--masked small { color: rgba(255,255,255,.66); }
 .symbol-dot {
   position: absolute;
   width: 10px;

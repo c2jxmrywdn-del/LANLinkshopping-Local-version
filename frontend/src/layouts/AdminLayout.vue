@@ -9,9 +9,7 @@
     >
       <div class="brand-panel">
         <div class="brand-logo-row">
-          <div class="brand-txt ll-wordmark" :class="{ 'll-wordmark-light-mode': siderTheme === 'light' }">
-            <span class="ll-lan">LAN</span><span class="ll-link">Link</span><span class="ll-shopping">shopping</span>
-          </div>
+          <BrandWordmark class="brand-txt" :light="siderTheme === 'light'" />
         </div>
         <div class="brand-badge-row">
           <span class="admin-chip">
@@ -150,7 +148,7 @@
             <MenuOutlined />
           </button>
           <div class="header-breadcrumb">
-            <span class="hb-platform">LANLink Console</span>
+            <span class="hb-platform">{{ consoleBrand }} Console</span>
             <span class="hb-sep">/</span>
             <span class="hb-curr">{{ currentRouteLabel }}</span>
           </div>
@@ -248,6 +246,8 @@ import {
 } from '@ant-design/icons-vue'
 import { useUserStore } from '../store/user'
 import { useCapabilityStore } from '../store/capability'
+import { BRAND_MASK_ENABLED, DISPLAY_BRAND, ORIGINAL_BRAND } from '../config/brand'
+import BrandWordmark from '../components/BrandWordmark.vue'
 import UserAvatar from '../components/ui/UserAvatar.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 
@@ -268,6 +268,7 @@ const canFinance = computed(() => user.hasPerm('finance:approve'))
 const canSettlement = computed(() => user.hasPerm('settlement:manage'))
 const canExitRead = computed(() => user.hasPerm('merchant:exit:read'))
 const canTech = computed(() => user.hasPerm('techservice:manage'))
+const consoleBrand = BRAND_MASK_ENABLED ? DISPLAY_BRAND : ORIGINAL_BRAND
 
 // 导航栏主题色：light (极简浅白 #FFFFFF) / navy (经典海军蓝 #1F3864，默认)
 // muted (#1B2434 低饱和深灰蓝) 已移除；历史保存值自动回退到 navy

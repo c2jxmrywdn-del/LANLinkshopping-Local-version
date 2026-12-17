@@ -89,9 +89,9 @@ public class SupportAnswerService {
                     + "who are you|what(?:'s| is) your name|what can you do)"
                     + "[\\s!！?？.，,、～~·啊呀嘛呗哦呢]*$", Pattern.CASE_INSENSITIVE);
     private static final String DEFAULT_GREETING =
-            "您好！我是 LANLinkshopping 专属智能客服，很高兴为您服务请问有什么可以帮您？";
+            "您好！我是厂小二专属智能客服，很高兴为您服务请问有什么可以帮您？";
     private static final String DEFAULT_SELF_INTRO =
-            "您好！我是 LANLinkshopping 专属智能客服，可解答平台账号注册与登录、商品浏览、购物车与订单、"
+            "您好！我是厂小二专属智能客服，可解答平台账号注册与登录、商品浏览、购物车与订单、"
                     + "商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置等电商问题请问您想了解哪一方面？";
 
     private final ObjectMapper objectMapper;
@@ -169,18 +169,18 @@ public class SupportAnswerService {
         this.greeting = StringUtils.hasText(loadedGreeting) ? loadedGreeting : DEFAULT_GREETING;
         this.selfIntro = StringUtils.hasText(loadedSelfIntro) ? loadedSelfIntro : DEFAULT_SELF_INTRO;
         this.greetingEn = pick(root.path("greetingEn").asText(""),
-                "Hi! I'm the LANLinkshopping AI assistant, glad to help. You can ask about account registration and login, "
+                "Hi! I'm the 厂小二 AI assistant, glad to help. You can ask about account registration and login, "
                         + "product browsing, cart and orders, merchant onboarding, wallet and credit terms, membership and "
                         + "campaigns, in-app messages, and cookie settings. How can I help you?");
         this.selfIntroEn = pick(root.path("selfIntroEn").asText(""),
-                "Hi! I'm the LANLinkshopping AI assistant for platform-use questions, covering account registration and login, "
+                "Hi! I'm the 厂小二 AI assistant for platform-use questions, covering account registration and login, "
                         + "product browsing, cart and orders, merchant onboarding, wallet and credit terms, membership and "
                         + "campaigns, in-app messages, and cookie settings. What would you like to know?");
         this.welcomeEn = pick(root.path("welcomeEn").asText(""),
-                "Hi, I'm the LANLinkshopping assistant. Ask me about account registration and login, product browsing, cart and "
+                "Hi, I'm the 厂小二 assistant. Ask me about account registration and login, product browsing, cart and "
                         + "orders, merchant onboarding, wallet and credit terms, membership and campaigns, in-app messages, or cookie settings.");
         this.fallbackEn = pick(root.path("fallbackEn").asText(""),
-                "Thanks for your question. I can answer e-commerce topics already in LANLinkshopping's knowledge base — account "
+                "Thanks for your question. I can answer e-commerce topics already in 厂小二's knowledge base — account "
                         + "registration and login, product browsing, cart and orders, merchant onboarding, wallet and credit terms, "
                         + "membership and campaigns, in-app messages, and cookie settings. For anything else, please open a ticket "
                         + "under Settings → Human Support and our team will follow up.");

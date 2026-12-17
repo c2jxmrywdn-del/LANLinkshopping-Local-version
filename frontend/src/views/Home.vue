@@ -5,7 +5,7 @@
       <div class="brand-sweep" aria-hidden="true"></div><div class="brand-horizon" aria-hidden="true"></div>
       <div class="brand-pane pane-a" aria-hidden="true"></div><div class="brand-pane pane-b" aria-hidden="true"></div>
       <div class="brand-hero-copy">
-        <span class="brand-eyebrow" data-reveal="blur-up">LANLINK SHOPPING · CONNECTED COMMERCE</span>
+        <span class="brand-eyebrow" data-reveal="blur-up">{{ brandEyebrow }}</span>
         <BrandWordmark class="home-wordmark" size="clamp(38px, 5vw, 58px)" data-reveal="blur-up" data-delay="40" />
         <h1 data-reveal="blur-up" data-delay="80">让每一次连接，都产生价值</h1>
         <p data-reveal="blur-up" data-delay="120">连接商品、采购、商户与增长，让交易从发现开始，在同一个网络里持续发生</p>
@@ -133,7 +133,7 @@
         <InteractiveProductCard
           :image-url="p.coverUrl || ''"
           :title="p.title"
-          :description="p.brand || 'LANLINK SELECTION'"
+          :description="p.brand || brandSelectionLabel"
           :price="'¥' + p.price"
           @click="$router.push('/product/' + p.prodId)"
         >
@@ -150,6 +150,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { useCapabilityStore } from '../store/capability'
+import { BRAND_MASK_ENABLED, DISPLAY_BRAND } from '../config/brand'
 import { homeApi, trafficApi, campaignApi } from '../api'
 import { Zap, Sparkles, ArrowRight, Ticket, ListChecks, Flame, Crown } from 'lucide-vue-next'
 import BannerCarousel from '../components/BannerCarousel.vue'
@@ -167,6 +168,9 @@ import PlatformInvitedBadge from '../components/merchant/PlatformInvitedBadge.vu
  *   3) IntersectionObserver 不可用时立即加载，保持老浏览器可用。
  * 两区实测 top≈1044 / 3130（1440×900）；未加载时给容器最小占位高度（避免零面积相交误触发并减轻滚动跳变），25% 可见才加载。
  */
+const brandEyebrow = BRAND_MASK_ENABLED ? `${DISPLAY_BRAND} · 聚合型B2B综合服务平台` : 'LANLINK SHOPPING · CONNECTED COMMERCE'
+const brandSelectionLabel = BRAND_MASK_ENABLED ? `${DISPLAY_BRAND} 精选` : 'LANLINK SELECTION'
+
 function lazyHeavy(importer, onReady, onFail) {
   return defineAsyncComponent({
     loader: async () => {

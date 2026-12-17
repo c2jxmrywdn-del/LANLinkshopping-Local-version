@@ -3,7 +3,7 @@
     <div class="author-card__identity">
       <a class="author-card__avatar" href="https://x.com/Orion_Yves_Jude" target="_blank" rel="noopener noreferrer" aria-label="在 X 查看 Jason Ouyang"><img src="https://unavatar.io/x/Orion_Yves_Jude" alt="Jason Ouyang X 头像" loading="lazy" decoding="async" /></a>
       <div class="author-card__copy">
-        <span class="author-card__eyebrow">PROJECT AUTHOR · LANLINKSHOPPING</span>
+        <span class="author-card__eyebrow">{{ authorEyebrow }}</span>
         <strong>{{ AUTHOR.name }}</strong>
         <small>{{ AUTHOR.project }} · {{ AUTHOR.role }}</small>
       </div>
@@ -71,16 +71,18 @@
 <script setup>
 import { computed } from 'vue'
 import AppleIcon from './ui/AppleIcon.vue'
+import { BRAND_MASK_ENABLED, brandName } from '../config/brand'
 
 const props = defineProps({
   variant: { type: String, default: 'compact' },
   showSocials: { type: Boolean, default: false }
 })
 
+const authorEyebrow = `PROJECT AUTHOR · ${brandName}`
 const AUTHOR = {
   name: 'Jason Ouyang',
-  project: 'LANLinkshopping',
-  role: 'B2B 聚合型电商平台毕业设计',
+  project: brandName,
+  role: 'B2B 聚合型综合服务平台毕业设计',
   emails: ['3514485358@qq.com', 'ouyangjason001@gmail.com'],
   socials: [
     { name: 'X / Twitter', handle: '@Orion_Yves_Jude', url: 'https://x.com/Orion_Yves_Jude', icon: 'https://cdn.simpleicons.org/x/13233A' },
@@ -91,8 +93,8 @@ const AUTHOR = {
     { name: 'WeChat', handle: 'O19111295446', url: 'https://weixin.qq.com/', icon: 'https://cdn.simpleicons.org/wechat/13233A', copy: 'O19111295446' },
   ],
   developerChannels: [
-    { name: 'GitHub Discussions', handle: 'LANLinkshopping · 项目讨论区', url: 'https://github.com/c2jxmrywdn-del/LANLinkshopping/discussions/1', icon: 'https://cdn.simpleicons.org/github/13233A' },
-    { name: 'Discord', handle: 'LANLinkshopping · 开发者社区', url: 'https://discord.gg/M3JpQGtbz', icon: 'https://cdn.simpleicons.org/discord/13233A' }
+    { name: 'GitHub Discussions', handle: BRAND_MASK_ENABLED ? '厂小二 · 项目讨论区' : 'LANLinkshopping · 项目讨论区', url: 'https://github.com/c2jxmrywdn-del/LANLinkshopping/discussions/1', icon: 'https://cdn.simpleicons.org/github/13233A' },
+    { name: 'Discord', handle: BRAND_MASK_ENABLED ? '厂小二 · 开发者社区' : 'LANLinkshopping · 开发者社区', url: 'https://discord.gg/M3JpQGtbz', icon: 'https://cdn.simpleicons.org/discord/13233A' }
   ]
 }
 const year = computed(() => new Date().getFullYear())

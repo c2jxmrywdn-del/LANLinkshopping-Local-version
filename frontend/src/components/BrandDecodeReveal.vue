@@ -11,23 +11,26 @@
     <div class="brand-decode__noise" aria-hidden="true">{{ noise }}</div>
     <BrandWordmark class="brand-decode__logo" :size="size" />
     <div class="brand-decode__cursor" aria-hidden="true"></div>
-    <span class="brand-decode__status" aria-hidden="true">{{ ready ? 'LINK ESTABLISHED' : 'DECODING BRAND MARK' }}</span>
+    <span class="brand-decode__status" aria-hidden="true">{{ ready ? readyLabel : decodingLabel }}</span>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import BrandWordmark from './BrandWordmark.vue'
+import { BRAND_MASK_ENABLED, DISPLAY_BRAND, ORIGINAL_BRAND } from '../config/brand'
 
 const props = defineProps({
   size: { type: String, default: 'inherit' },
   mode: { type: String, default: 'soft' },
   delay: { type: String, default: '0s' },
-  ariaLabel: { type: String, default: 'LANLinkshopping' }
+  ariaLabel: { type: String, default: BRAND_MASK_ENABLED ? DISPLAY_BRAND : ORIGINAL_BRAND }
 })
 
 const ready = ref(false)
-const noise = ref('LΛN // L1NK // SH0PP1NG')
+const noise = ref(BRAND_MASK_ENABLED ? '厂 / 小 / 二' : 'LΛN // L1NK // SH0PP1NG')
+const readyLabel = BRAND_MASK_ENABLED ? '厂小二 · READY' : 'LINK ESTABLISHED'
+const decodingLabel = BRAND_MASK_ENABLED ? '厂小二 · DECODING' : 'DECODING BRAND MARK'
 let timer = null
 
 const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789·/<>[]{}+-='
@@ -37,7 +40,7 @@ function scramble() {
   let frame = 0
   const run = () => {
     if (frame >= frames) {
-      noise.value = 'LAN // LINK // SHOPPING'
+      noise.value = BRAND_MASK_ENABLED ? '厂小二 · 服务网络' : 'LAN // LINK // SHOPPING'
       ready.value = true
       return
     }

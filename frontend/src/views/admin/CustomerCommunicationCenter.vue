@@ -18,12 +18,12 @@
           <span><i class="hero-mini-dot gold-dot"></i> 全流程可追溯</span>
         </div>
       </div>
-      <div class="hero-mark" aria-hidden="true">
+      <div class="hero-mark" role="img" aria-label="厂小二" title="厂小二">
         <div class="hero-ring ring-one"></div>
         <div class="hero-ring ring-two"></div>
-        <div class="hero-core"><span>LL</span><small>SUPPORT</small></div>
-        <div class="hero-chip chip-top">Conversation</div>
-        <div class="hero-chip chip-bottom">Reviewed learning</div>
+        <div class="hero-core" role="img" aria-label="厂小二" title="厂小二"><span>厂</span><small>SUPPORT</small></div>
+        <div class="hero-chip chip-top" aria-hidden="true">Conversation</div>
+        <div class="hero-chip chip-bottom" aria-hidden="true">Reviewed learning</div>
       </div>
     </section>
 

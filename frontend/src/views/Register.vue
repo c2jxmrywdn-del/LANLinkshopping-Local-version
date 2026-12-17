@@ -1,6 +1,7 @@
 <template>
   <div class="wrap">
     <a-card class="box" title="注册账号">
+      <p class="register-positioning">厂小二 · 聚合型B2B综合服务平台</p>
       <a-alert
         v-if="inviteCode"
         class="invite-alert"
@@ -79,6 +80,7 @@ defineExpose({ submit })
 <style scoped>
 .wrap { display: flex; justify-content: center; align-items: center; min-height: 70vh; }
 .box { width: 400px; }
+.register-positioning { margin: -2px 0 16px; color: #667085; font-size: 12px; font-weight: 600; letter-spacing: .03em; }
 .invite-alert { margin-bottom: 16px; }
 .role-note { color: #555; line-height: 1.8; }
 .role-note a { color: #1E6EB8; }

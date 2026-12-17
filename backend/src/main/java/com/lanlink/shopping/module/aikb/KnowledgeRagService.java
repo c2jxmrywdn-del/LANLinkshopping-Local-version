@@ -35,7 +35,7 @@ public class KnowledgeRagService {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeRagService.class);
     private static final String SYSTEM_PROMPT =
-            "你是 LANLinkshopping（聚合型 B2B 电商平台）的智能助手"
+            "你是 LANLinkshopping（聚合型 B2B 综合服务平台）的智能助手"
                     + "请仅依据下面给出的【参考资料】回答用户问题，"
                     + "引用资料中的事实（价格、库存、政策以资料为准），"
                     + "资料不足以回答时明确说明\"根据现有资料暂无法确认\"回答用中文，简洁分点"
@@ -45,7 +45,7 @@ public class KnowledgeRagService {
                     + com.lanlink.shopping.module.techservice.service.TechComplianceGuard.aiBoundaryClauseZh();
 
     private static final String SYSTEM_PROMPT_EN =
-            "You are an assistant for LANLinkshopping, an aggregated B2B e-commerce platform. "
+            "You are an assistant for LANLinkshopping, an aggregated B2B integrated service platform. "
                     + "Answer ONLY from the References below, citing the facts they contain (prices, stock, policies). "
                     + "If the references are insufficient, clearly say it cannot be confirmed from available data. "
                     + "Respond in clear, concise English. "
@@ -88,7 +88,7 @@ public class KnowledgeRagService {
             "I can't confirm this from the available information. Please contact our support team or rephrase your question.";
     /** 工具增强问答（本地库无命中 + enableTools）：模型走网关内置工具集自动路由 */
     static final String TOOL_SYSTEM_PROMPT =
-            "你是 LANLinkshopping（聚合型 B2B 电商平台）的智能助手本地知识库没有该问题的资料，"
+            "你是 LANLinkshopping（聚合型 B2B 综合服务平台）的智能助手本地知识库没有该问题的资料，"
                     + "你可以使用工具获取信息：web_search（先用 2-6 字简短关键词搜索，不要照抄整句）、"
                     + "fetch_page（抓取搜索结果中最相关网页的正文）、context7_docs（框架/库的技术文档查询）、"
                     + "think（复杂问题的思考步骤）优先基于工具返回的真实内容回答并注明信息来源；"

@@ -19,6 +19,7 @@ import { redirectCurrentRouteIfDisabled } from './router/capabilityGuard'
 import { installErrorReport } from './utils/errorReport'
 import prefetchDirective from './directives/prefetch'
 import { warmUpPublicConfigs } from './utils/bootPreload'
+import { installBrandMask, restoreStaticBrand } from './utils/brandMask'
 
 // ResizeObserver 循环通知根治：三方（高德 JSAPI / antd 组件）的 RO 回调若在通知派发
 // 窗口内改动布局，浏览器会抛 "ResizeObserver loop completed with undelivered
@@ -106,9 +107,11 @@ async function boot() {
     if (capabilityStore.loaded) redirectCurrentRouteIfDisabled(router, capabilityStore)
   })
   capabilityStore.ensureLoaded()
+  restoreStaticBrand()
   app.mount('#app')
   initScrollReveal()
   initI18nDom()
+  installBrandMask()
   warmUpPublicConfigs()
   if (!savedLocale) {
     // 首次访客：异步识别，不阻塞挂载；识别完成后补一次 DOM 翻译（幂等）

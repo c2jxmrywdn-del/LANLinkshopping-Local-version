@@ -22,8 +22,8 @@ export const LEGAL_DOCS = [
     S('一、协议的接受与效力', '1. Acceptance and Effect',
       P('欢迎使用 LANLinkshopping（以下简称"本平台"）本协议是您与本平台运营方之间关于使用本平台全部服务（包括商城交易、企业账期、营销活动、直播、智能客服等）的法律约定您注册账户、点击同意或实际使用本平台服务，即视为已阅读并同意本协议全部内容',
         'Welcome to LANLinkshopping (the "Platform"). These Terms constitute the legal agreement between you and the Platform operator regarding all services (marketplace transactions, enterprise credit terms, campaigns, live commerce, AI assistant, etc.). Registering an account, clicking "agree", or actually using the Platform means you have read and accepted these Terms in full.'),
-      P('本平台为专为工业大宗集采、供应链协同与数字化交易打造的 B2B 全栈电商中台平台：平台内的演示或测试数据不影响生产级合规条款的法律效力，支付与账期结算根据平台公布规则严格执行',
-        'The Platform is an industrial B2B digital e-commerce mid-platform. Demo and testing environments do not compromise the legal validity of compliance provisions, and settlement strictly adheres to published rules.')),
+      P('本平台为专为工业大宗集采、供应链协同与数字化交易打造的 B2B 全栈综合服务中台平台：平台内的演示或测试数据不影响生产级合规条款的法律效力，支付与账期结算根据平台公布规则严格执行',
+        'The Platform is an industrial B2B integrated service mid-platform. Demo and testing environments do not compromise the legal validity of compliance provisions, and settlement strictly adheres to published rules.')),
     S('二、账户注册与企业实名', '2. Registration and Enterprise Verification',
       P('您应以真实、准确、完整的信息注册，并确保在信息变更时及时更新采购商与商户均需完成企业实名认证后，方可使用询价、下单、账期、直播带货等企业级功能',
         'You shall register with truthful, accurate and complete information and keep it updated. Both buyers and merchants must complete enterprise verification before using enterprise features such as quotation, ordering, credit terms and live commerce.'),
@@ -127,8 +127,8 @@ export const LEGAL_DOCS = [
 
   doc('platform', '平台说明', 'Platform Overview', '2026-10-29', [
     S('一、平台定位', '1. Positioning',
-      P('LANLinkshopping 是聚合型 B2B 电商平台，将采购商、商户、物流合作方与资金服务连接在同一网络中，覆盖商城交易、营销活动、直播带货、企业账期与价格情报等完整业务链路',
-        'LANLinkshopping is an aggregated B2B e-commerce platform connecting buyers, merchants, logistics partners and funding services, covering marketplace transactions, campaigns, live commerce, enterprise credit terms and price intelligence.')),
+      P('LANLinkshopping 是聚合型 B2B 综合服务平台，将采购商、商户、物流合作方与资金服务连接在同一网络中，覆盖商城交易、营销活动、直播带货、企业账期与价格情报等完整业务链路',
+        'LANLinkshopping is an aggregated B2B integrated service platform connecting buyers, merchants, logistics partners and funding services, covering marketplace transactions, campaigns, live commerce, enterprise credit terms and price intelligence.')),
     S('二、五种身份，一套协同', '2. Five Roles, One Network',
       B('采购商：询价、下单、账期申请与售后跟踪；', 'Buyers: quotation, ordering, credit applications and after-sales;'),
       B('商户：商品经营、订单履约、直播带货与流量运营；', 'Merchants: product management, fulfillment, live commerce and traffic operations;'),

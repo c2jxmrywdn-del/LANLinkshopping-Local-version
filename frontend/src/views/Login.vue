@@ -11,6 +11,7 @@
       <div class="auth__brand-inner">
         <!-- 品牌字标与首页同一套：LAN / shopping 白，Link 琥珀不要改成单色 -->
         <BrandWordmark class="auth__logo" size="clamp(28px, 3.2vw, 40px)" />
+        <div class="auth__positioning">厂小二 · 聚合型B2B综合服务平台</div>
         <h1 class="auth__claim">聚合 · 连接 · 一体多元解决方案</h1>
         <p class="auth__desc">面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路</p>
         <ul class="auth__points">
@@ -85,7 +86,7 @@
           <!-- ===== 扫码登录 ===== -->
           <a-tab-pane key="scan" tab="扫码登录">
             <QrCodeScanLogin
-              app-name="LANLinkshopping"
+              :app-name="brandName"
               device-name="本机浏览器"
               welcome-message="欢迎回来"
               @confirmed="onQrConfirmed"
@@ -187,6 +188,7 @@ import QrCodeScanLogin from '../components/ui/QrCodeScanLogin.vue'
 import SocialLoginButtons from '../components/ui/SocialLoginButtons.vue'
 import GlassFold from '../components/ui/GlassFold.vue'
 import BrandWordmark from '../components/BrandWordmark.vue'
+import { brandName } from '../config/brand'
 import { socialApi } from '../api'
 import { trackEvent } from '../utils/analytics'
 
@@ -517,7 +519,8 @@ onMounted(() => {
 }
 .auth__brand-inner { max-width: 560px; padding: 56px 52px; }
 .auth__logo { display: inline-flex; }
-.auth__claim { margin: 22px 0 12px; font-size: 30px; line-height: 1.28; color: #fff; }
+.auth__positioning { margin-top: 14px; color: rgba(255,255,255,.72); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.auth__claim { margin: 18px 0 12px; font-size: 30px; line-height: 1.28; color: #fff; }
 .auth__desc { max-width: 46ch; margin: 0; font-size: 14px; line-height: 1.8; color: rgba(255, 255, 255, .72); }
 .auth__points { display: grid; gap: 12px; margin: 26px 0 0; padding: 0; list-style: none; }
 .auth__points li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgba(255, 255, 255, .78); }

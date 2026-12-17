@@ -2,7 +2,7 @@
 
 # LANLinkshopping
 
-### Aggregated Diversified Solutions · Modern Industrial-Grade B2B E-Commerce Full-Stack Platform
+### Aggregated B2B Integrated Service Platform · Modern Industrial-Grade Full-Stack
 
 **Spring Boot 3.5.3 + Vue 3 (Vite 6) + Redis Stack HNSW + MinIO S3 + RabbitMQ 4.0 + Local Dual-LLM Orchestration + Dify Workflows + Apple UI Interaction Standards**
 
@@ -438,7 +438,7 @@ Independently conceived, architected and developed by **Jason Ouyang (欧阳)**:
 This project is released under the **GNU General Public License v3.0 (GNU GPL-3.0)**.
 
 ```text
-LANLinkshopping — Aggregated Diversified B2B E-Commerce Platform
+LANLinkshopping — Aggregated Diversified B2B Integrated Service Platform
 Copyright (C) 2026 LANLinkshopping the sole editor
 
 This program is free software: you can redistribute it and/or modify
@@ -460,6 +460,6 @@ the Free Software Foundation, either version 3 of the License, or
 - [21st.dev](https://21st.dev) for modern interaction design inspiration & open components
 - [SQLBot (dataease)](https://github.com/dataease/SQLBot) team for their contribution to the open-source Text-to-SQL community — this platform's conversational data-analysis capability is built on SQLBot
 
-Made with ❤️ for Modern B2B E-Commerce & Open Innovation · 2026
+Made with ❤️ for Modern B2B Integrated Services & Open Innovation · 2026
 
 </div>
