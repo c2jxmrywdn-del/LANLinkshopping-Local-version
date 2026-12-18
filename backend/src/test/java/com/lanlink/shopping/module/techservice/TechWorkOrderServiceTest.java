@@ -294,6 +294,26 @@ class TechWorkOrderServiceTest {
     }
 
     @Test
+    @DisplayName("创建：生产管理类新业务类型（MES 诊断等）可通过校验并落库")
+    void createAcceptsManufacturingBusinessTypes() {
+        for (String code : List.of("MES_DIAGNOSIS", "PRODUCTION_PLANNING", "QUALITY_TRACEABILITY",
+                "EQUIPMENT_OEE", "SUPPLY_CHAIN_COLLAB", "CARBON_CBAM")) {
+            mapper = mock(TechWorkOrderMapper.class);
+            service = new TechWorkOrderService(mapper, attachments, publisher, userMapper, expertMapper,
+                    merchantMapper, enterpriseMapper, roleMapper);
+            when(mapper.insert(any(TechWorkOrder.class))).thenReturn(1);
+            TechWorkOrderRequests.Create req = createRequest();
+            req.setBusinessType(" " + code.toLowerCase() + " ");
+
+            service.create(req, 100L);
+
+            ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+            verify(mapper).insert(captor.capture());
+            assertEquals(code, captor.getValue().getBusinessType());
+        }
+    }
+
+    @Test
     @DisplayName("派单：CAS 成功写入服务商、陪跑人、派单人和时间，并通知三方")
     void dispatchSucceedsAndNotifiesCustomerProviderEscort() {
         TechWorkOrder initial = publishedOrder();

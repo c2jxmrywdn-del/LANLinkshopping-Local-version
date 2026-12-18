@@ -11,6 +11,12 @@ public enum TechWorkOrderBusinessType {
     EQUIPMENT_SELECTION("设备选型与产线规划"),
     COMMISSIONING("调试/验收/中试"),
     MAINTENANCE("维保与售后陪跑"),
+    MES_DIAGNOSIS("生产管理/MES 诊断"),
+    PRODUCTION_PLANNING("计划排产优化"),
+    QUALITY_TRACEABILITY("质量追溯体系建设"),
+    EQUIPMENT_OEE("设备联网与 OEE 提升"),
+    SUPPLY_CHAIN_COLLAB("供应链协同"),
+    CARBON_CBAM("碳数据/CBAM 合规辅导"),
     OTHER("其他");
 
     private final String label;
