@@ -68,7 +68,10 @@ describe('产线升级服务拆分与派单', () => {
     expect(adminLineUpgradeSource).toContain('商户')
     expect(adminLineUpgradeSource).toContain('专家')
 
-    expect(apiSource).toContain("adminDispatchOptions: () => request.get('/admin/tech-service/work-orders/dispatch-options')")
+    expect(apiSource).toContain("adminDispatchOptions: (params) => request.get('/admin/tech-service/work-orders/dispatch-options', { params })")
+    expect(adminLineUpgradeSource).toContain('serviceBusinessTypes')
+    expect(adminLineUpgradeSource).toContain('serviceProfileWarning')
+    expect(adminLineUpgradeSource).toContain('providerTypeMismatch')
     expect(apiSource).toContain("adminDispatch: (orderId, payload) => request.post(`/admin/tech-service/work-orders/${orderId}/dispatch`")
     expect(apiSource).toContain("adminAdvance: (orderId, status) => request.post(`/admin/tech-service/work-orders/${orderId}/advance`")
   })

@@ -42,6 +42,17 @@ public class Merchant {
     private String exitReason;
     private String exitRejectReason;
 
+    // ===== 服务商画像（服务商目录 2.0）：非敏感，可空/默认；只通过安全投影输出 =====
+    /** 可承接的产线升级业务类型，逗号分隔（TechWorkOrderBusinessType 编码） */
+    private String serviceBusinessTypes;
+    /** 服务标签，逗号分隔 */
+    private String serviceTags;
+    private Integer slaResponseHours;
+    private Integer slaOnsiteHours;
+    private Integer slaAcceptanceDays;
+    private BigDecimal serviceRating;
+    private Integer caseCount;
+
     // ===== 商户重要敏感信息（AES-256-GCM 加密存储，展示层脱敏） =====
     @TableField(typeHandler = EncryptTypeHandler.class)
     private String legalPerson;     // 法人真实姓名

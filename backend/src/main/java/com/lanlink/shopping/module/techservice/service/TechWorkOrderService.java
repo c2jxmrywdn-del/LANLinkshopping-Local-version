@@ -13,6 +13,7 @@ import com.lanlink.shopping.mapper.RoleMapper;
 import com.lanlink.shopping.mapper.UserMapper;
 import com.lanlink.shopping.module.attachment.service.AttachmentBizType;
 import com.lanlink.shopping.module.attachment.service.AttachmentService;
+import com.lanlink.shopping.module.techservice.domain.SupplierServiceProfile;
 import com.lanlink.shopping.module.techservice.domain.TechNoGenerator;
 import com.lanlink.shopping.module.techservice.domain.TechWorkOrderBusinessType;
 import com.lanlink.shopping.module.techservice.dto.TechWorkOrderRequests;
@@ -28,8 +29,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -235,11 +238,36 @@ public class TechWorkOrderService {
                 order.getOrderNo());
         notify(req.getEscortUserId(), "收到陪跑任务", "您已成为服务工单 " + order.getOrderNo()
                 + " 的陪跑人，请跟进服务商与客户对接", order.getOrderNo());
-        return require(orderId);
+        TechWorkOrder result = require(orderId);
+        result.setServiceProfileWarning(providerProfileWarning(providerMerchant, order.getBusinessType()));
+        return result;
+    }
+
+    /** 服务画像未配置时允许派单并提示；配置了但不覆盖工单业务类型时提示确认。 */
+    private String providerProfileWarning(Merchant merchant, String businessType) {
+        if (merchant == null) {
+            return "技术专家未配置服务画像，本次按允许处理";
+        }
+        List<String> types = SupplierServiceProfile.parseBusinessTypes(merchant.getServiceBusinessTypes());
+        if (!SupplierServiceProfile.configured(types)) {
+            return "服务商未配置服务画像，本次按允许处理";
+        }
+        String type = StringUtils.hasText(businessType)
+                ? businessType.trim().toUpperCase(Locale.ROOT) : TechWorkOrderBusinessType.OTHER.name();
+        return types.contains(type) ? null : "服务商服务类型未覆盖工单业务类型，请确认后跟进";
     }
 
     /** 派单选项：启用中的专家/服务商，以及平台运营陪跑人；不返回手机号。 */
     public Map<String, Object> dispatchOptions() {
+        return dispatchOptions(null);
+    }
+
+    /**
+     * 派单选项（服务商目录 2.0）：
+     * businessType 仅用于匹配排序（已配置且覆盖 > 未配置画像 > 已配置不覆盖），再做评分/响应 SLA 排序。
+     */
+    public Map<String, Object> dispatchOptions(String businessType) {
+        String filterType = normalizeOptionalBusinessType(businessType);
         List<TechExpert> experts = techExpertMapper.selectList(Wrappers.<TechExpert>lambdaQuery()
                 .eq(TechExpert::getStatus, 1)
                 .isNotNull(TechExpert::getUserId)
@@ -254,12 +282,21 @@ public class TechWorkOrderService {
             provider.put("organization", expert.getOrganization());
             provider.put("domains", expert.getDomains());
             provider.put("source", "EXPERT");
+            provider.put("serviceBusinessTypes", List.of());
+            provider.put("serviceTags", List.of());
+            provider.put("sla", sla(null, null, null));
+            provider.put("rating", null);
+            provider.put("caseCount", 0);
+            provider.put("profileConfigured", false);
+            provider.put("businessTypeMatched", null);
             providersById.put(expert.getUserId(), provider);
         }
 
-        // 已审核且未关闭的商户也作为服务商来源；只取 user/ent 标识，不读取手机号/地址等敏感列。
+        // 已审核且未关闭的商户也作为服务商来源；只取安全列，不读取手机号/地址等敏感列。
         List<Merchant> merchants = merchantMapper.selectList(new QueryWrapper<Merchant>()
-                .select("mer_id", "ent_id", "user_id")
+                .select("mer_id", "ent_id", "user_id", "service_business_types", "service_tags",
+                        "sla_response_hours", "sla_onsite_hours", "sla_acceptance_days",
+                        "service_rating", "case_count")
                 .eq("review_status", 1)
                 .isNotNull("user_id")
                 .and(w -> w.isNull("exit_status").or().ne("exit_status", "CLOSED"))
@@ -277,12 +314,23 @@ public class TechWorkOrderService {
                 Enterprise enterprise = enterprises.get(merchant.getEntId());
                 String name = enterprise != null && StringUtils.hasText(enterprise.getName())
                         ? enterprise.getName().trim() : "商户服务商";
+                List<String> types = SupplierServiceProfile.parseBusinessTypes(merchant.getServiceBusinessTypes());
+                boolean configured = SupplierServiceProfile.configured(types);
                 Map<String, Object> provider = new LinkedHashMap<>();
                 provider.put("userId", merchant.getUserId());
                 provider.put("name", name);
                 provider.put("organization", null);
                 provider.put("domains", null);
                 provider.put("source", "MERCHANT");
+                provider.put("serviceBusinessTypes", types);
+                provider.put("serviceTags", SupplierServiceProfile.parseTags(merchant.getServiceTags()));
+                provider.put("sla", sla(merchant.getSlaResponseHours(), merchant.getSlaOnsiteHours(),
+                        merchant.getSlaAcceptanceDays()));
+                provider.put("rating", merchant.getServiceRating());
+                provider.put("caseCount", merchant.getCaseCount() == null ? 0 : merchant.getCaseCount());
+                provider.put("profileConfigured", configured);
+                provider.put("businessTypeMatched", filterType == null || !configured
+                        ? null : types.contains(filterType));
                 providersById.put(merchant.getUserId(), provider);
             }
         }
@@ -305,10 +353,55 @@ public class TechWorkOrderService {
             escort.put("roleName", role == null ? null : role.getRoleName());
             escorts.add(escort);
         }
+        List<Map<String, Object>> providers = new ArrayList<>(providersById.values());
+        providers.sort(providerComparator(filterType));
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("providers", new ArrayList<>(providersById.values()));
+        out.put("businessType", filterType);
+        out.put("providers", providers);
         out.put("escorts", escorts);
         return out;
+    }
+
+    private static Comparator<Map<String, Object>> providerComparator(String businessType) {
+        return Comparator
+                .comparingInt((Map<String, Object> provider) -> providerRank(provider, businessType))
+                .thenComparing((Map<String, Object> provider) -> (BigDecimal) provider.get("rating"),
+                        Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing((Map<String, Object> provider) -> slaResponseHours(provider),
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing((Map<String, Object> provider) -> (Long) provider.get("userId"),
+                        Comparator.nullsLast(Comparator.naturalOrder()));
+    }
+
+    /** 0=已配置且覆盖，1=未配置画像（默认允许），2=已配置但不覆盖。 */
+    private static int providerRank(Map<String, Object> provider, String businessType) {
+        if (businessType == null) return 1;
+        if (Boolean.TRUE.equals(provider.get("businessTypeMatched"))) return 0;
+        return Boolean.TRUE.equals(provider.get("profileConfigured")) ? 2 : 1;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Integer slaResponseHours(Map<String, Object> provider) {
+        Object sla = provider.get("sla");
+        return sla instanceof Map<?, ?> map && map.get("responseHours") instanceof Number number
+                ? number.intValue() : null;
+    }
+
+    private static Map<String, Object> sla(Integer responseHours, Integer onsiteHours, Integer acceptanceDays) {
+        Map<String, Object> sla = new LinkedHashMap<>();
+        sla.put("responseHours", responseHours);
+        sla.put("onsiteHours", onsiteHours);
+        sla.put("acceptanceDays", acceptanceDays);
+        return sla;
+    }
+
+    private static String normalizeOptionalBusinessType(String raw) {
+        if (!StringUtils.hasText(raw)) return null;
+        String code = raw.trim().toUpperCase(Locale.ROOT);
+        if (!TechWorkOrderBusinessType.isValid(code)) {
+            throw new BusinessException(400, "请选择有效的业务类型");
+        }
+        return code;
     }
 
     /** 推进状态：DISPATCHED/CLAIMED → IN_PROGRESS → ACCEPTED。 */
@@ -324,6 +417,12 @@ public class TechWorkOrderService {
         }
         TechWorkOrder patch = new TechWorkOrder();
         patch.setStatus(targetStatus);
+        LocalDateTime now = LocalDateTime.now();
+        if (STATUS_IN_PROGRESS.equals(targetStatus)) {
+            patch.setStartedAt(now);
+        } else if (STATUS_ACCEPTED.equals(targetStatus)) {
+            patch.setAcceptedAt(now);
+        }
         int updated = workOrderMapper.update(patch, Wrappers.<TechWorkOrder>lambdaUpdate()
                 .eq(TechWorkOrder::getOrderId, orderId)
                 .eq(TechWorkOrder::getStatus, current));
@@ -446,7 +545,9 @@ public class TechWorkOrderService {
 
     private Merchant activeMerchant(Long userId) {
         List<Merchant> merchants = merchantMapper.selectList(new QueryWrapper<Merchant>()
-                .select("mer_id", "ent_id", "user_id")
+                .select("mer_id", "ent_id", "user_id", "service_business_types", "service_tags",
+                        "sla_response_hours", "sla_onsite_hours", "sla_acceptance_days",
+                        "service_rating", "case_count")
                 .eq("user_id", userId)
                 .eq("review_status", 1)
                 .and(w -> w.isNull("exit_status").or().ne("exit_status", "CLOSED"))

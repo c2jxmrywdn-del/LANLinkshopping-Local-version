@@ -100,6 +100,17 @@ class AuthInterceptorTest {
     }
 
     @Test
+    @DisplayName("公开服务商目录匿名可读")
+    void publicSupplierDirectoryIsAnonymous() throws Exception {
+        when(request.getMethod()).thenReturn("GET");
+        when(request.getRequestURI()).thenReturn("/api/public/suppliers");
+
+        assertTrue(interceptor.preHandle(request, response, new Object()),
+                "服务商目录公开只读，不得要求登录");
+        verify(identityService).identify(request);
+    }
+
+    @Test
     @DisplayName("未登录访问受保护端点：拒绝（preHandle=false）且响应为真实 HTTP 401，body 保持 R 结构")
     void unauthenticatedRequestIsRejectedWithRealHttpStatus401() throws Exception {
         when(request.getRequestURI()).thenReturn("/api/logistics/waybill/list");

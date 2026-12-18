@@ -10,6 +10,7 @@ import com.lanlink.shopping.module.merchantexit.controller.AdminMerchantExitCont
 import com.lanlink.shopping.module.pricemonitor.controller.AdminPriceMonitorController;
 import com.lanlink.shopping.module.risk.controller.AdminRiskController;
 import com.lanlink.shopping.module.settlement.controller.AdminSettlementController;
+import com.lanlink.shopping.module.techservice.controller.SupplierDirectoryAdminController;
 import com.lanlink.shopping.module.techservice.controller.TechAdminController;
 import com.lanlink.shopping.module.techservice.controller.TechWorkOrderAdminController;
 import com.lanlink.shopping.support.AdminSupportTicketController;
@@ -64,6 +65,9 @@ class OperatorEndpointPermMatrixTest {
         assertEquals("techservice:manage", methodPerm(JoinApplicationController.class, "review").value());
         assertEquals("techservice:manage", methodPerm(TechWorkOrderAdminController.class, "dispatch").value());
         assertEquals("techservice:manage", methodPerm(TechWorkOrderAdminController.class, "dispatchOptions").value());
+        assertEquals("techservice:manage", classPerm(SupplierDirectoryAdminController.class).value());
+        assertEquals("techservice:manage", methodPerm(SupplierDirectoryAdminController.class, "list").value());
+        assertEquals("techservice:manage", methodPerm(SupplierDirectoryAdminController.class, "updateProfile").value());
     }
 
     @Test

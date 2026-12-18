@@ -1246,11 +1246,18 @@ export const techWorkOrderApi = {
   // 运营后台
   adminList: (params) => request.get('/admin/tech-service/work-orders', { params }),
   adminDetail: (orderId) => request.get(`/admin/tech-service/work-orders/${orderId}`),
-  adminDispatchOptions: () => request.get('/admin/tech-service/work-orders/dispatch-options'),
+  adminDispatchOptions: (params) => request.get('/admin/tech-service/work-orders/dispatch-options', { params }),
   adminDispatch: (orderId, payload) => request.post(`/admin/tech-service/work-orders/${orderId}/dispatch`, payload),
   adminAdvance: (orderId, status) => request.post(`/admin/tech-service/work-orders/${orderId}/advance`, { status }),
   publish: (orderId, payload) => request.post(`/admin/tech-service/work-orders/${orderId}/publish`, payload),
   advance: (orderId, status) => request.post(`/admin/tech-service/work-orders/${orderId}/advance`, { status })
+}
+
+// 服务商目录 2.0：已审核商户的服务画像、SLA 与履约绩效
+export const supplierApi = {
+  publicList: () => request.get('/public/suppliers', { silent: true }),
+  adminList: (params) => request.get('/admin/suppliers', { params }),
+  updateProfile: (merId, payload) => request.put(`/admin/suppliers/${merId}/profile`, payload)
 }
 
 // RMA 逆向物流退货退款与质检验货 (P2)

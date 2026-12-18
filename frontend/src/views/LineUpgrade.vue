@@ -8,6 +8,7 @@
       </div>
       <div class="lu-actions">
         <a-button type="primary" @click="goWorkOrders">我的工单</a-button>
+        <a-button @click="goSuppliers">服务商目录</a-button>
         <a-button @click="goTech">技术专利服务</a-button>
       </div>
     </header>
@@ -43,6 +44,10 @@ function goWorkOrders() {
 
 function goTech() {
   router.push('/tech')
+}
+
+function goSuppliers() {
+  router.push('/suppliers')
 }
 </script>
 

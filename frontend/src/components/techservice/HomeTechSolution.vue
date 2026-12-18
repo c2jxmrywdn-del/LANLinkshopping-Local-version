@@ -23,6 +23,9 @@
         <button type="button" class="hts-btn ghost" @click="goWorkOrders">
           我的工单
         </button>
+        <button type="button" class="hts-btn ghost" @click="goSuppliers">
+          服务商目录
+        </button>
         <span v-if="user.isAdmin" class="hts-role-note">运营账号请从后台发布工单</span>
       </div>
     </header>
@@ -213,6 +216,10 @@ function goTech() {
 
 function goWorkOrders() {
   router.push({ name: 'tech-work-orders' })
+}
+
+function goSuppliers() {
+  router.push('/suppliers')
 }
 </script>
 

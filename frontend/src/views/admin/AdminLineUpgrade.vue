@@ -85,9 +85,23 @@
           <a-input :value="dispatchTarget ? `${dispatchTarget.orderNo} · ${dispatchTarget.companyName}` : ''" disabled />
         </a-form-item>
         <a-form-item label="服务商" required>
-          <a-select v-model:value="dispatchForm.providerUserId" :options="providerOptions"
-                    placeholder="选择已启用的服务商" show-search option-filter-prop="label" />
+          <a-select v-model:value="dispatchForm.providerUserId" placeholder="选择已启用的服务商"
+                    show-search option-filter-prop="label">
+            <a-select-option v-for="item in providers" :key="item.userId" :value="item.userId"
+                             :label="providerSearchLabel(item)">
+              <div class="provider-option">
+                <b>{{ item.name || item.userId }}（{{ item.source === 'MERCHANT' ? '商户' : '专家' }}）</b>
+                <small>业务类型：{{ providerTypesText(item) }}</small>
+                <small v-if="item.serviceTags?.length">标签：{{ item.serviceTags.join(' · ') }}</small>
+                <small>{{ providerSlaText(item) }}</small>
+              </div>
+            </a-select-option>
+          </a-select>
         </a-form-item>
+        <a-alert v-if="providerTypeMismatch" type="warning" show-icon class="dispatch-warning"
+                 message="服务商服务类型未覆盖该工单业务类型，仍可派单，请确认后跟进" />
+        <a-alert v-else-if="selectedProvider && !selectedProvider.profileConfigured" type="info" show-icon
+                 class="dispatch-warning" message="该服务商未配置服务画像，本次按允许处理" />
         <a-form-item label="陪跑专人" required>
           <a-select v-model:value="dispatchForm.escortUserId" :options="escortOptions"
                     placeholder="选择平台运营陪跑人" show-search option-filter-prop="label" />
@@ -130,13 +144,30 @@ const dispatchForm = reactive({ providerUserId: undefined, escortUserId: undefin
 
 const businessTypeOptions = LINE_UPGRADE_BUSINESS_TYPES
 const statusOptions = LINE_UPGRADE_STATUS_OPTIONS
-const providerOptions = computed(() => providers.value.map((item) => {
-  const source = item.source === 'MERCHANT' ? '商户' : '专家'
-  return {
-    value: item.userId,
-    label: `${item.name || item.userId}（${source}）${item.organization ? ' · ' + item.organization : ''}`
-  }
-}))
+const selectedProvider = computed(() => providers.value.find((item) => item.userId === dispatchForm.providerUserId))
+const providerTypeMismatch = computed(() => {
+  const provider = selectedProvider.value
+  const target = dispatchTarget.value
+  if (!provider || !target) return false
+  const types = provider.serviceBusinessTypes || []
+  if (!types.length || !target.businessType) return false
+  return !types.includes(target.businessType)
+})
+function providerTypesText(item) {
+  const types = item.serviceBusinessTypes || []
+  return types.length ? types.map((code) => businessTypeLabel(code)).join(' / ') : '未配置服务画像'
+}
+function providerSlaText(item) {
+  const sla = item.sla || {}
+  const response = sla.responseHours === null || sla.responseHours === undefined ? '—' : `${sla.responseHours}h`
+  const onsite = sla.onsiteHours === null || sla.onsiteHours === undefined ? '—' : `${sla.onsiteHours}h`
+  const acceptance = sla.acceptanceDays === null || sla.acceptanceDays === undefined ? '—' : `${sla.acceptanceDays}天`
+  const rating = item.rating === null || item.rating === undefined ? '—' : Number(item.rating).toFixed(2)
+  return `SLA 响应 ${response} · 到场 ${onsite} · 验收 ${acceptance} · 评分 ${rating} · 案例 ${item.caseCount || 0}`
+}
+function providerSearchLabel(item) {
+  return `${item.name || item.userId} ${item.source === 'MERCHANT' ? '商户' : '专家'} ${providerTypesText(item)} ${(item.serviceTags || []).join(' ')}`
+}
 const escortOptions = computed(() => escorts.value.map((item) => ({ value: item.userId, label: `${item.nickname || item.userId}${item.roleName ? ' · ' + item.roleName : ''}` })))
 
 const columns = [
@@ -236,10 +267,12 @@ async function openDetail(record) {
   }
 }
 
-async function loadOptions() {
-  if (optionsLoaded.value) return
+async function loadOptions(record) {
+  optionsLoaded.value = false
   try {
-    const data = await techWorkOrderApi.adminDispatchOptions()
+    const params = {}
+    if (record?.businessType) params.businessType = record.businessType
+    const data = await techWorkOrderApi.adminDispatchOptions(params)
     providers.value = data?.providers || []
     escorts.value = data?.escorts || []
     optionsLoaded.value = true
@@ -254,7 +287,7 @@ async function openDispatch(record) {
   dispatchForm.escortUserId = undefined
   dispatchForm.dispatchNote = ''
   dispatchOpen.value = true
-  await loadOptions()
+  await loadOptions(record)
 }
 
 async function submitDispatch() {
@@ -265,12 +298,16 @@ async function submitDispatch() {
   }
   dispatching.value = true
   try {
-    await techWorkOrderApi.adminDispatch(dispatchTarget.value.orderId, {
+    const result = await techWorkOrderApi.adminDispatch(dispatchTarget.value.orderId, {
       providerUserId: dispatchForm.providerUserId,
       escortUserId: dispatchForm.escortUserId,
       dispatchNote: dispatchForm.dispatchNote?.trim() || undefined
     })
-    message.success('派单成功，已通知客户、服务商与陪跑人')
+    if (result?.serviceProfileWarning) {
+      message.warning(`派单成功；${result.serviceProfileWarning}`)
+    } else {
+      message.success('派单成功，已通知客户、服务商与陪跑人')
+    }
     dispatchOpen.value = false
     await loadList()
     if (detail.value?.orderId === dispatchTarget.value.orderId) {
@@ -299,6 +336,10 @@ onMounted(loadList)
 .detail-block h3 { margin: 0 0 8px; font-size: 15px; color: var(--ll-ink, #13233a); }
 .detail-block p { margin: 0; white-space: pre-wrap; line-height: 1.7; font-size: 14px; }
 .detail-actions { margin-top: 16px; }
+.provider-option { display: flex; flex-direction: column; gap: 2px; padding: 2px 0; line-height: 1.45; }
+.provider-option b { font-size: 13px; }
+.provider-option small { color: var(--ll-gray, #667085); font-size: 11px; }
+.dispatch-warning { margin-bottom: 14px; }
 @media (max-width: 640px) {
   .page-head { flex-direction: column; }
   .toolbar { flex-wrap: wrap; }

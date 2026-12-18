@@ -27,7 +27,7 @@ const SEO_REQUIRED = [
   'membership', 'membership-orders', 'membership-levels', 'membership-points', 'membership-point-detail', 'membership-benefits',
   'credit-term', 'credit-term-apply', 'credit-term-adjust', 'credit-term-bills', 'credit-term-bill-detail',
   'price-monitor',
-  'about',
+  'about', 'suppliers',
   'tech', 'tech-exchange', 'tech-experts', 'tech-demands', 'tech-achievements', 'tech-appraisal', 'tech-hosting', 'tech-pilot', 'tech-open-license', 'tech-policies'
 ]
 

@@ -447,6 +447,103 @@ class TechWorkOrderServiceTest {
         ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
         verify(mapper).update(captor.capture(), any());
         assertEquals(TechWorkOrderService.STATUS_IN_PROGRESS, captor.getValue().getStatus());
+        assertTrue(captor.getValue().getStartedAt() != null, "开始对接时间用于绩效口径");
+    }
+
+    @Test
+    @DisplayName("推进：IN_PROGRESS → ACCEPTED 记录验收时间")
+    void advanceRecordsAcceptedAt() {
+        TechWorkOrder inProgress = publishedOrder();
+        inProgress.setStatus(TechWorkOrderService.STATUS_IN_PROGRESS);
+        when(mapper.selectById(1L)).thenReturn(inProgress);
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+
+        service.advance(1L, TechWorkOrderService.STATUS_ACCEPTED);
+
+        ArgumentCaptor<TechWorkOrder> captor = ArgumentCaptor.forClass(TechWorkOrder.class);
+        verify(mapper).update(captor.capture(), any());
+        assertEquals(TechWorkOrderService.STATUS_ACCEPTED, captor.getValue().getStatus());
+        assertTrue(captor.getValue().getAcceptedAt() != null, "验收完成时间用于绩效口径");
+    }
+
+    @Test
+    @DisplayName("派单选项：businessType 匹配优先，其次未配置画像，再次不匹配；并返回画像字段")
+    void dispatchOptionsRanksMatchingProvidersFirst() {
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "专家甲")));
+        Merchant matching = merchant(500L, 400L, 600L);
+        matching.setServiceBusinessTypes("AUTOMATION");
+        matching.setServiceTags("自动化集成");
+        matching.setSlaResponseHours(2);
+        matching.setSlaOnsiteHours(24);
+        matching.setSlaAcceptanceDays(7);
+        matching.setServiceRating(new BigDecimal("4.80"));
+        matching.setCaseCount(6);
+        Merchant unconfigured = merchant(501L, 401L, 600L);
+        Merchant mismatch = merchant(502L, 402L, 600L);
+        mismatch.setServiceBusinessTypes("LINE_RETROFIT");
+        mismatch.setServiceRating(new BigDecimal("5.00"));
+        mismatch.setSlaResponseHours(1);
+        when(merchantMapper.selectList(any())).thenReturn(List.of(matching, unconfigured, mismatch));
+        when(enterpriseMapper.selectBatchIds(any())).thenReturn(List.of(enterprise(600L, "服务商")));
+
+        Map<String, Object> options = service.dispatchOptions("AUTOMATION");
+
+        List<?> providers = (List<?>) options.get("providers");
+        assertEquals(List.of(400L, 200L, 401L, 402L),
+                providers.stream().map(p -> ((Map<?, ?>) p).get("userId")).toList());
+        Map<?, ?> match = (Map<?, ?>) providers.get(0);
+        assertEquals("AUTOMATION", options.get("businessType"));
+        assertEquals(List.of("AUTOMATION"), match.get("serviceBusinessTypes"));
+        assertEquals(List.of("自动化集成"), match.get("serviceTags"));
+        assertEquals(6, match.get("caseCount"));
+        assertEquals(true, match.get("profileConfigured"));
+        assertEquals(true, match.get("businessTypeMatched"));
+        Map<?, ?> sla = (Map<?, ?>) match.get("sla");
+        assertEquals(2, sla.get("responseHours"));
+        assertEquals(24, sla.get("onsiteHours"));
+        assertEquals(7, sla.get("acceptanceDays"));
+        assertFalse(match.containsKey("phone"));
+        assertFalse(match.containsKey("address"));
+    }
+
+    @Test
+    @DisplayName("派单：商户画像未覆盖工单业务类型时返回提示但不阻断")
+    void dispatchReturnsProfileWarningOnTypeMismatch() {
+        TechWorkOrder initial = publishedOrder();
+        initial.setBusinessType("AUTOMATION");
+        TechWorkOrder dispatched = publishedOrder();
+        dispatched.setStatus(TechWorkOrderService.STATUS_DISPATCHED);
+        when(mapper.selectById(1L)).thenReturn(initial, dispatched);
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "商户负责人", 2L));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "陪跑乙", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of());
+        Merchant merchant = merchant(500L, 200L, 600L);
+        merchant.setServiceBusinessTypes("LINE_RETROFIT");
+        when(merchantMapper.selectList(any())).thenReturn(List.of(merchant));
+        when(enterpriseMapper.selectById(600L)).thenReturn(enterprise(600L, "审核通过的企业"));
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+
+        TechWorkOrder result = service.dispatch(1L, dispatchRequest(200L, 300L), 9L);
+
+        assertTrue(result.getServiceProfileWarning().contains("未覆盖工单业务类型"));
+        verify(publisher, org.mockito.Mockito.times(3)).publishEvent(any(TechSideEffectEvent.class));
+    }
+
+    @Test
+    @DisplayName("派单：服务商未配置画像时允许并返回标注")
+    void dispatchReturnsUnconfiguredProfileWarning() {
+        TechWorkOrder initial = publishedOrder();
+        TechWorkOrder dispatched = publishedOrder();
+        dispatched.setStatus(TechWorkOrderService.STATUS_DISPATCHED);
+        when(mapper.selectById(1L)).thenReturn(initial, dispatched);
+        when(userMapper.selectById(200L)).thenReturn(user(200L, "服务商甲", 4L));
+        when(userMapper.selectById(300L)).thenReturn(user(300L, "陪跑乙", 7L));
+        when(expertMapper.selectList(any())).thenReturn(List.of(expert(200L, "服务商甲")));
+        when(mapper.update(any(TechWorkOrder.class), any())).thenReturn(1);
+
+        TechWorkOrder result = service.dispatch(1L, dispatchRequest(200L, 300L), 9L);
+
+        assertTrue(result.getServiceProfileWarning().contains("未配置服务画像"));
     }
 
     @Test

@@ -48,8 +48,9 @@ public class TechWorkOrderAdminController {
 
     @GetMapping("/dispatch-options")
     @RequirePerm("techservice:manage")
-    public R<Map<String, Object>> dispatchOptions() {
-        return R.ok(workOrders.dispatchOptions());
+    public R<Map<String, Object>> dispatchOptions(
+            @RequestParam(value = "businessType", required = false) String businessType) {
+        return R.ok(workOrders.dispatchOptions(businessType));
     }
 
     @GetMapping("/{orderId}")
@@ -129,6 +130,9 @@ public class TechWorkOrderAdminController {
         view.put("dispatchedBy", order.getDispatchedBy());
         view.put("dispatchedAt", order.getDispatchedAt());
         view.put("dispatchNote", order.getDispatchNote());
+        view.put("startedAt", order.getStartedAt());
+        view.put("acceptedAt", order.getAcceptedAt());
+        view.put("serviceProfileWarning", order.getServiceProfileWarning());
         view.put("publishNote", order.getPublishNote());
         view.put("publishedAt", order.getPublishedAt());
         view.put("contactChannels", order.getContactChannels());

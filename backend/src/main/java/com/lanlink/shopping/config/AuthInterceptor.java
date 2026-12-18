@@ -148,6 +148,8 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || uri.startsWith("/auth/password-reset")
                 // 平台能力目录：公开只读（API 版本/模块开关/行业目录），给前端与集成方做能力发现
                 || uri.equals("/platform/capabilities")
+                // 服务商目录 2.0：公开只读（已审核服务商画像与评分），不返回联系方式
+                || uri.startsWith("/public/suppliers")
                 // 商品推荐位公开浏览（个性化仅在 analytics 授权下生效，服务端自动降级）
                 || uri.startsWith("/recommendations/")
                 // A/B 实验：分流/曝光/转化公开上报（匿名用 sessionId 分桶，管理端 CRUD 在 /admin/**）

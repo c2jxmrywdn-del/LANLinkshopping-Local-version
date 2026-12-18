@@ -112,6 +112,13 @@ CREATE TABLE IF NOT EXISTS t_merchant (
   close_time DATETIME NULL COMMENT '正式关闭时间',
   exit_reason VARCHAR(255) NULL COMMENT '退店原因',
   exit_reject_reason VARCHAR(255) NULL COMMENT '退店驳回原因',
+  service_business_types VARCHAR(255) NULL COMMENT '可承接的产线升级业务类型，逗号分隔',
+  service_tags VARCHAR(255) NULL COMMENT '服务标签，逗号分隔',
+  sla_response_hours INT NULL COMMENT '响应 SLA（小时）',
+  sla_onsite_hours INT NULL COMMENT '到场 SLA（小时）',
+  sla_acceptance_days INT NULL COMMENT '验收周期（天）',
+  service_rating DECIMAL(3,2) NOT NULL DEFAULT 5.00 COMMENT '服务评分（0-5）',
+  case_count INT NOT NULL DEFAULT 0 COMMENT '服务案例数',
   create_time   DATETIME DEFAULT CURRENT_TIMESTAMP,
   update_time   DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted       TINYINT DEFAULT 0,
@@ -188,6 +195,29 @@ PREPARE mc_stmt19 FROM @mc19; EXECUTE mc_stmt19; DEALLOCATE PREPARE mc_stmt19;
 SET @mc20 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN exit_reject_reason VARCHAR(255) NULL COMMENT ''退店驳回原因''', 'SELECT 1')
              FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='exit_reject_reason');
 PREPARE mc_stmt20 FROM @mc20; EXECUTE mc_stmt20; DEALLOCATE PREPARE mc_stmt20;
+
+-- 幂等升级：t_merchant 补齐服务商目录 2.0 服务画像列
+SET @mc21 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN service_business_types VARCHAR(255) NULL COMMENT ''可承接的产线升级业务类型，逗号分隔''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='service_business_types');
+PREPARE mc_stmt21 FROM @mc21; EXECUTE mc_stmt21; DEALLOCATE PREPARE mc_stmt21;
+SET @mc22 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN service_tags VARCHAR(255) NULL COMMENT ''服务标签，逗号分隔''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='service_tags');
+PREPARE mc_stmt22 FROM @mc22; EXECUTE mc_stmt22; DEALLOCATE PREPARE mc_stmt22;
+SET @mc23 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN sla_response_hours INT NULL COMMENT ''响应 SLA（小时）''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='sla_response_hours');
+PREPARE mc_stmt23 FROM @mc23; EXECUTE mc_stmt23; DEALLOCATE PREPARE mc_stmt23;
+SET @mc24 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN sla_onsite_hours INT NULL COMMENT ''到场 SLA（小时）''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='sla_onsite_hours');
+PREPARE mc_stmt24 FROM @mc24; EXECUTE mc_stmt24; DEALLOCATE PREPARE mc_stmt24;
+SET @mc25 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN sla_acceptance_days INT NULL COMMENT ''验收周期（天）''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='sla_acceptance_days');
+PREPARE mc_stmt25 FROM @mc25; EXECUTE mc_stmt25; DEALLOCATE PREPARE mc_stmt25;
+SET @mc26 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN service_rating DECIMAL(3,2) NOT NULL DEFAULT 5.00 COMMENT ''服务评分（0-5）''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='service_rating');
+PREPARE mc_stmt26 FROM @mc26; EXECUTE mc_stmt26; DEALLOCATE PREPARE mc_stmt26;
+SET @mc27 = (SELECT IF(COUNT(*) = 0, 'ALTER TABLE t_merchant ADD COLUMN case_count INT NOT NULL DEFAULT 0 COMMENT ''服务案例数''', 'SELECT 1')
+            FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='lanlink_shopping' AND TABLE_NAME='t_merchant' AND COLUMN_NAME='case_count');
+PREPARE mc_stmt27 FROM @mc27; EXECUTE mc_stmt27; DEALLOCATE PREPARE mc_stmt27;
 
 -- 资质表
 CREATE TABLE IF NOT EXISTS t_qualification (
@@ -4298,6 +4328,8 @@ CREATE TABLE IF NOT EXISTS t_tech_work_order (
   dispatched_by BIGINT NULL,
   dispatched_at DATETIME NULL,
   dispatch_note VARCHAR(1000) NULL,
+  started_at DATETIME NULL COMMENT '开始对接时间（绩效口径）',
+  accepted_at DATETIME NULL COMMENT '验收完成时间（绩效口径）',
   publish_note VARCHAR(1000) NULL,
   published_by BIGINT NULL,
   published_at DATETIME NULL,

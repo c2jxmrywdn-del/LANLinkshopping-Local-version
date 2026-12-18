@@ -1,6 +1,7 @@
 package com.lanlink.shopping.module.techservice.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -48,6 +49,13 @@ public class TechWorkOrder {
     private Long dispatchedBy;
     private LocalDateTime dispatchedAt;
     private String dispatchNote;
+    /** 开始对接（DISPATCHED/CLAIMED → IN_PROGRESS）时间，用于绩效口径 */
+    private LocalDateTime startedAt;
+    /** 验收完成（IN_PROGRESS → ACCEPTED）时间，用于绩效口径 */
+    private LocalDateTime acceptedAt;
+    /** 非持久化：服务商画像覆盖提示（派单时返回，不写库） */
+    @TableField(exist = false)
+    private String serviceProfileWarning;
     /** 后台发布时的补充说明（面向抢单方） */
     private String publishNote;
     private Long publishedBy;

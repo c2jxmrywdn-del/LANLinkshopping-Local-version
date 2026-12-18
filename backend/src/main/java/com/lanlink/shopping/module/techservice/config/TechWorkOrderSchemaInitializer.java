@@ -50,6 +50,8 @@ public class TechWorkOrderSchemaInitializer implements ApplicationRunner {
               dispatched_by BIGINT NULL,
               dispatched_at DATETIME NULL,
               dispatch_note VARCHAR(1000) NULL,
+              started_at DATETIME NULL,
+              accepted_at DATETIME NULL,
               publish_note VARCHAR(1000) NULL,
               published_by BIGINT NULL,
               published_at DATETIME NULL,
@@ -73,6 +75,13 @@ public class TechWorkOrderSchemaInitializer implements ApplicationRunner {
         addColumnIfMissing("dispatched_by", "BIGINT NULL");
         addColumnIfMissing("dispatched_at", "DATETIME NULL");
         addColumnIfMissing("dispatch_note", "VARCHAR(1000) NULL");
+        // 绩效口径所需的时间锚点；历史 IN_PROGRESS/ACCEPTED 数据用 update_time 回填
+        addColumnIfMissing("started_at", "DATETIME NULL");
+        addColumnIfMissing("accepted_at", "DATETIME NULL");
+        jdbcTemplate.update("UPDATE t_tech_work_order SET started_at = update_time "
+                + "WHERE status = 'IN_PROGRESS' AND started_at IS NULL");
+        jdbcTemplate.update("UPDATE t_tech_work_order SET accepted_at = update_time "
+                + "WHERE status = 'ACCEPTED' AND accepted_at IS NULL");
         // 工单沟通记录：客户与接单专人共用一条时间线，不按收件箱拆开
         jdbcTemplate.execute("""
             CREATE TABLE IF NOT EXISTS t_tech_work_order_note (

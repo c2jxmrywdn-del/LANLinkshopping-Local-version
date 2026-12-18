@@ -27,10 +27,12 @@ class TechWorkOrderSchemaInitializerTest {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
         new TechWorkOrderSchemaInitializer(jdbc).run(null);
 
-        verify(jdbc, times(8)).execute(contains("ALTER TABLE t_tech_work_order ADD COLUMN"));
+        verify(jdbc, times(10)).execute(contains("ALTER TABLE t_tech_work_order ADD COLUMN"));
         verify(jdbc).execute(contains("ADD COLUMN business_type VARCHAR(32) NOT NULL DEFAULT 'OTHER'"));
         verify(jdbc).execute(contains("ADD COLUMN provider_user_id BIGINT NULL"));
         verify(jdbc).execute(contains("ADD COLUMN dispatched_at DATETIME NULL"));
+        verify(jdbc).execute(contains("ADD COLUMN started_at DATETIME NULL"));
+        verify(jdbc).execute(contains("ADD COLUMN accepted_at DATETIME NULL"));
     }
 
     @Test

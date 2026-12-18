@@ -54,13 +54,14 @@ class TechWorkOrderAdminControllerTest {
         Map<String, Object> options = new LinkedHashMap<>();
         options.put("providers", java.util.List.of(Map.of("userId", 200L, "name", "服务商甲")));
         options.put("escorts", java.util.List.of(Map.of("userId", 300L, "nickname", "陪跑乙")));
-        when(service.dispatchOptions()).thenReturn(options);
+        when(service.dispatchOptions("AUTOMATION")).thenReturn(options);
 
-        R<Map<String, Object>> result = new TechWorkOrderAdminController(service, mock(AuditService.class)).dispatchOptions();
+        R<Map<String, Object>> result = new TechWorkOrderAdminController(service, mock(AuditService.class))
+                .dispatchOptions("AUTOMATION");
 
         assertEquals(200, result.getCode());
         assertSame(options, result.getData());
-        verify(service).dispatchOptions();
+        verify(service).dispatchOptions("AUTOMATION");
     }
 
     private static TechWorkOrderRequests.Dispatch dispatchRequest() {
