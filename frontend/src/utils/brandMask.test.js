@@ -10,6 +10,8 @@ import productCardSource from '../components/ui/InteractiveProductCard.vue?raw'
 import supportChatSource from '../components/SupportChat.vue?raw'
 import qrCodeSource from '../components/ui/QrCodeScanLogin.vue?raw'
 import aboutSource from '../views/AboutUs.vue?raw'
+import heroBentoSource from '../components/home/HeroBento.vue?raw'
+import homeSource from '../views/Home.vue?raw'
 import customerCommSource from '../views/admin/CustomerCommunicationCenter.vue?raw'
 
 describe('品牌永久口径（厂小二）', () => {
@@ -88,6 +90,34 @@ describe('品牌永久口径（厂小二）', () => {
     expect(customerCommSource).toContain('class="hero-mark" role="img" aria-label="厂小二" title="厂小二"')
     expect(customerCommSource).toContain('class="hero-core" role="img" aria-label="厂小二" title="厂小二"')
     expect(customerCommSource).toContain('<span>厂</span>')
+  })
+
+  it('关于页品牌漏网修复：身份核心/轨道核心/加入弹窗/联系段落均为厂小二口径', () => {
+    // 拆分元素（<strong>LAN</strong><span>Link</span>）与 CSS content('SHOPPING') 无法被 DOM mask 替换，必须源码直接修正
+    expect(aboutSource).not.toContain('<strong>LAN</strong>')
+    expect(aboutSource).not.toMatch(/>Link</)
+    expect(aboutSource).not.toContain("content: 'SHOPPING'")
+    expect(aboutSource).toContain('BRAND_MASK_ENABLED')
+    expect(aboutSource).toContain('brandMaskEnabled')
+    expect(aboutSource).toContain('class="identity-brand" role="img" aria-label="厂小二"')
+    expect(aboutSource).toContain('<b>厂</b><i>小</i><b>二</b>')
+    expect(aboutSource).toContain("brandMaskEnabled ? 'JOIN 厂小二' : 'JOIN LANLINK'")
+    expect(aboutSource).toContain("brandMaskEnabled ? '厂小二 为个人毕业设计项目")
+    expect(aboutSource).toContain("content: '服务网络'")
+  })
+
+  it('首页 Hero Bento 为纯装饰且无旧品牌与编造数字', () => {
+    expect(heroBentoSource).toContain('aria-hidden="true"')
+    expect(heroBentoSource).toContain('pointer-events: none')
+    expect(heroBentoSource).toContain('prefers-reduced-motion: reduce')
+    expect(heroBentoSource).toContain('[data-perf-tier="suspended"]')
+    expect(heroBentoSource).toContain('厂小二 · B2B 业务中枢')
+    expect(heroBentoSource).not.toMatch(/LANLink/i)
+    const bentoTemplate = heroBentoSource.split('<style')[0]
+    expect(bentoTemplate).not.toContain('万')
+    expect(bentoTemplate).not.toContain('%')
+    expect(homeSource).not.toContain('BrandSymbol')
+    expect(homeSource).toContain('<HeroBento')
   })
 
   it('静态 index.html 不再展示原品牌', () => {

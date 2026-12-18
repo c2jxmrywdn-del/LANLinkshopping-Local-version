@@ -100,7 +100,8 @@ theme="auto"
             <span class="orbit-ring ring-outer" aria-hidden="true"></span>
             <span class="orbit-ring ring-dashed" aria-hidden="true"></span>
             <div class="identity-center">
-              <strong>LAN</strong><span>Link</span>
+              <span v-if="brandMaskEnabled" class="identity-brand" role="img" aria-label="厂小二"><b>厂</b><i>小</i><b>二</b></span>
+              <span v-else class="identity-brand-legacy" role="img" :aria-label="brandFallback.join('')"><strong>{{ brandFallback[0] }}</strong><span>{{ brandFallback[1] }}</span></span>
               <small>交易网络</small>
             </div>
             <div
@@ -208,7 +209,7 @@ theme="auto"
                class="join-modal" :destroy-on-close="true" @cancel="closeJoin">
         <div class="join-sheet">
           <div class="join-sheet-head">
-            <span class="join-sheet-kicker">JOIN LANLINK</span>
+            <span class="join-sheet-kicker">{{ brandMaskEnabled ? 'JOIN 厂小二' : 'JOIN LANLINK' }}</span>
             <h3>{{ joinType === 'job' ? '加入团队' : '渠道合作' }}</h3>
             <p>{{ joinType === 'job'
               ? '告诉我们你想做的事，我们会认真读完每一份申请'
@@ -274,7 +275,7 @@ theme="auto"
         <div class="contact-intro">
           <span class="section-kicker">05 · CONTACT</span>
           <h2>项目作者：Jason Ouyang</h2>
-          <p>LANLinkshopping 为个人毕业设计项目这里集中提供作者邮箱、社交平台与交流社区入口，便于项目展示、沟通与学术交流</p>
+          <p>{{ brandMaskEnabled ? '厂小二 为个人毕业设计项目这里集中提供作者邮箱、社交平台与交流社区入口，便于项目展示、沟通与学术交流' : 'LANLinkshopping 为个人毕业设计项目这里集中提供作者邮箱、社交平台与交流社区入口，便于项目展示、沟通与学术交流' }}</p>
           <a-alert type="info" show-icon message="本页面公开的联系方式由项目作者本人提供，仅用于项目展示、交流与联系" />
         </div>
 
@@ -415,8 +416,12 @@ import BorderBeamPanel from '../components/ui/BorderBeamPanel.vue'
 import HyperiuxBeam from '../components/ui/HyperiuxBeam.vue'
 import { useRouter, useRoute } from 'vue-router'
 import { joinApi } from '../api'
+import { BRAND_MASK_ENABLED } from '../config/brand'
 import { useUserStore } from '../store/user'
 
+const brandMaskEnabled = BRAND_MASK_ENABLED
+// 应急开关关闭时的旧口径回退（启用时模板不会渲染该分支）
+const brandFallback = ['LAN', 'Link']
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
@@ -633,9 +638,8 @@ async function copyText(text, label) {
 /* LL 徽标块：纯白平面（原为 145deg 玻璃渐变 + backdrop-filter，
    在浅蓝 Hero 上会透出下层色差，形成第二处斜向明暗带） */
 .orbit-core { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 108px; height: 108px; border-radius: 32px; display: grid; place-items: center; background: #FFFFFF; border: 1px solid rgba(30, 110, 184, .16); box-shadow: 0 18px 40px rgba(30, 110, 184, .18); }
-.orbit-core strong { font-size: 26px; color: var(--ll-ink-on-glass, #13233A); letter-spacing: -.08em; }
 .orbit-core span { font-size: 28px; font-weight: 800; color: var(--ll-ink-on-glass, #13233A); letter-spacing: -.08em; }
-.orbit-core::after { content: 'SHOPPING'; position: absolute; bottom: 18px; font-size: 9px; letter-spacing: .18em; color: rgba(19, 35, 58, .6); }
+.orbit-core::after { content: '服务网络'; position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; white-space: nowrap; font-size: 9px; letter-spacing: .14em; color: rgba(19, 35, 58, .62); }
 .orbit-node { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--ll-brand-gold, #C8A45C); box-shadow: 0 0 14px rgba(245,158,11,.45); }
 .node-a { left: 64px; top: 104px; } .node-b { right: 34px; top: 205px; } .node-c { left: 104px; bottom: 64px; }
 
@@ -662,6 +666,10 @@ async function copyText(text, label) {
 .identity-center strong { color: #13233A; font-size: 24px; letter-spacing: -.06em; }
 .identity-center span { color: #B45309; font-size: 24px; font-weight: 800; letter-spacing: -.06em; }
 .identity-center small { margin-top: 7px; color: #5B7A99; letter-spacing: .12em; font-size: 8px; }
+/* 品牌口径核心：厂(深) / 小(琥珀) / 二(深)，三字一行居中，字号/字距适配 132px 卡片 */
+.identity-center .identity-brand { display: inline-flex; align-items: baseline; justify-content: center; gap: 1px; color: #13233A; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.04em; white-space: nowrap; }
+.identity-center .identity-brand b { color: #13233A; font-weight: 800; }
+.identity-center .identity-brand i { color: #B45309; font-style: normal; font-weight: 800; }
 .identity-node { position: absolute; min-width: 92px; padding: 9px 12px; text-align: center; border-radius: 12px; color: #13233A; background: #FFFDF9; border: 1px solid #EADFC4; box-shadow: 0 8px 20px -10px rgba(128, 96, 31, .3); backdrop-filter: blur(8px); }
 .identity-node b { display: block; font-size: 12px; } .identity-node span { font-size: 9px; color: #5B7A99; letter-spacing: .08em; }
 .identity-node b { color: #13233A; } .identity-node span { color: #1E6EB8; }
@@ -1252,6 +1260,9 @@ async function copyText(text, label) {
 [data-theme='dark'] .identity-node span { color: #7DD3FC; }
 [data-theme='dark'] .identity-center { background: rgba(36, 40, 48, .85); border-color: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .08), 0 16px 40px -18px rgba(0, 0, 0, .6); }
 [data-theme='dark'] .identity-center strong { color: #F1F5F9; }
+[data-theme='dark'] .identity-center .identity-brand,
+[data-theme='dark'] .identity-center .identity-brand b { color: #F1F5F9; }
+[data-theme='dark'] .identity-center .identity-brand i { color: #F59E0B; }
 @media (max-width: 1024px) {
   .identity-visual { --orbit: 148px; min-height: 400px; }
   .ring-outer { width: 296px; height: 296px; }
@@ -1264,7 +1275,8 @@ async function copyText(text, label) {
   .identity-node { min-width: 82px; padding: 7px 10px; }
   .identity-node b { font-size: 11px; }
   .identity-center { width: 108px; height: 108px; border-radius: 32px; }
-  .identity-center strong, .identity-center span { font-size: 20px; }
+  .identity-center strong, .identity-center > span:not(.identity-brand) { font-size: 20px; }
+  .identity-center .identity-brand { font-size: 22px; }
 }
 .identity-list {
   display: grid; gap: 14px;
