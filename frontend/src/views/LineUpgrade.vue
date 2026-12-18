@@ -4,11 +4,11 @@
       <div>
         <span class="lu-eyebrow">LINE UPGRADE SERVICE</span>
         <h1>产线升级服务</h1>
-        <p>围绕产线升级、自动化改造、工艺优化与投产陪跑，平台按业务类型匹配服务商，并由专人全程陪跑。</p>
+        <p>围绕产线升级、自动化改造、工艺优化与投产陪跑，平台按业务类型匹配服务商，并由专人全程陪跑；已审核服务商画像与履约信息可在本页查看。</p>
       </div>
       <div class="lu-actions">
         <a-button type="primary" @click="goWorkOrders">我的工单</a-button>
-        <a-button @click="goSuppliers">服务商目录</a-button>
+        <a-button @click="scrollToSuppliers">服务商目录</a-button>
         <a-button @click="goTech">技术专利服务</a-button>
       </div>
     </header>
@@ -26,17 +26,30 @@
       </div>
     </section>
 
-    <HomeTechSolution />
+    <HomeTechSolution ref="htsRef" />
+    <SupplierDirectorySection @consult="openConsult" />
   </div>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import HomeTechSolution from '../components/techservice/HomeTechSolution.vue'
+import SupplierDirectorySection from '../components/techservice/SupplierDirectorySection.vue'
 import { LINE_UPGRADE_BUSINESS_TYPES } from '../utils/techWorkOrder'
 
+const route = useRoute()
 const router = useRouter()
+const htsRef = ref(null)
 const businessTypes = LINE_UPGRADE_BUSINESS_TYPES
+
+function openConsult() {
+  if (typeof htsRef.value?.consult === 'function') {
+    htsRef.value.consult()
+    return
+  }
+  router.push({ path: '/line-upgrade', hash: '#tech-solution' })
+}
 
 function goWorkOrders() {
   router.push({ name: 'tech-work-orders' })
@@ -46,9 +59,23 @@ function goTech() {
   router.push('/tech')
 }
 
-function goSuppliers() {
-  router.push('/suppliers')
+function scrollToSuppliers() {
+  const el = document.getElementById('suppliers')
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
+
+function scrollToHashSuppliers() {
+  if (route.hash !== '#suppliers') return
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      const el = document.getElementById('suppliers')
+      if (el) el.scrollIntoView({ behavior: 'auto', block: 'start' })
+    })
+  })
+}
+
+onMounted(scrollToHashSuppliers)
+watch(() => route.hash, scrollToHashSuppliers)
 </script>
 
 <style scoped>

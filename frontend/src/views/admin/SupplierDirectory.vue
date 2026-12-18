@@ -234,6 +234,8 @@ async function save() {
   }
 }
 
+defineExpose({ load })
+
 onMounted(load)
 </script>
 

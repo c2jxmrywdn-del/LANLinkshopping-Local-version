@@ -101,7 +101,6 @@
           <template #icon><ToolOutlined /></template>
           <template #title>产线升级服务</template>
           <a-menu-item key="admin-line-upgrade">产线工单与派单</a-menu-item>
-          <a-menu-item key="admin-suppliers">服务商目录</a-menu-item>
         </a-sub-menu>
         <a-menu-item v-if="canOps" key="admin-audit">
           <template #icon><FileProtectOutlined /></template>
@@ -316,7 +315,6 @@ const routeNameMap = {
   'admin-tech-service': '技术专利运营',
   'admin-join-us': '加入我们审核',
   'admin-line-upgrade': '产线工单与派单',
-  'admin-suppliers': '服务商目录',
   'admin-audit': '审计日志',
   'admin-communications': '沟通概览',
   'admin-communications-inbox': '会话工作台',
@@ -345,7 +343,7 @@ watch(() => route.name, (name) => {
     openKeys.value = [techServiceMenuKey]
     return
   }
-  if (['admin-line-upgrade', 'admin-suppliers'].includes(name)) {
+  if (name === 'admin-line-upgrade') {
     selectedKeys.value = [name]
     openKeys.value = [lineUpgradeMenuKey]
     return

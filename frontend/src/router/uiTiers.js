@@ -11,7 +11,7 @@
 export const SHELL_ONLY_ROUTE_NAMES = Object.freeze([
   'home',  'merchant-center-not-found',  'activity-detail',  'activity-participation',
   'membership-benefits',  'legal-doc',  'tech-work-order-success',  'admin-home',
-  'suppliers',  'not-found',
+  'not-found',
 ])
 
 export const HEAVY_ROUTE_NAMES = Object.freeze([
@@ -37,7 +37,7 @@ export const HEAVY_ROUTE_NAMES = Object.freeze([
   'admin-metrics',  'admin-merchants',  'admin-merchant-detail',  'admin-products',
   'admin-campaigns',  'admin-price-monitor',  'admin-multimodal-rag',  'admin-live',
   'admin-payments',  'admin-credit-terms',  'admin-payment-detail',  'admin-ai-models',
-  'admin-tech-service',  'admin-join-us',  'admin-line-upgrade',  'admin-suppliers',  'admin-audit',  'admin-risk',
+  'admin-tech-service',  'admin-join-us',  'admin-line-upgrade',  'admin-audit',  'admin-risk',
   'admin-logistics',  'admin-tracking-exceptions',  'admin-communications',  'admin-communications-inbox',
   'admin-communication-conversation',  'admin-communication-message-detail',  'admin-communications-learning',  'admin-communications-learning-detail',
   'admin-communications-learning-review',  'admin-communications-ai-config',  'admin-support-learning',  'admin-support-tickets',

@@ -6,44 +6,51 @@
         <h2>产线工单与派单</h2>
         <p class="lead">按业务类型查看客户产线升级需求，为工单匹配服务商与陪跑专人，并持续跟进交付状态。</p>
       </div>
-      <a-button :loading="loading" @click="loadList">刷新数据</a-button>
+      <a-button :loading="loading || supplierLoading" @click="refreshCurrent">刷新数据</a-button>
     </div>
 
-    <a-card :bordered="false" class="card">
-      <div class="toolbar">
-        <a-select v-model:value="businessType" allow-clear placeholder="全部业务类型"
-                  :options="businessTypeOptions" style="width: 210px" @change="loadList" />
-        <a-select v-model:value="status" allow-clear placeholder="全部状态"
-                  :options="statusOptions" style="width: 160px" @change="loadList" />
-        <span class="toolbar-hint">共 {{ orders.length }} 条</span>
-      </div>
-      <a-table :columns="columns" :data-source="orders" :loading="loading" row-key="orderId"
-               :pagination="false" size="small">
-        <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'businessType'">
-            <a-tag color="blue">{{ record.businessTypeLabel || businessTypeLabel(record.businessType) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'status'">
-            <a-tag :color="statusColor(record.status)">{{ record.statusLabel || lineUpgradeStatusLabel(record.status) }}</a-tag>
-          </template>
-          <template v-else-if="column.key === 'provider'">
-            {{ record.providerName || record.assigneeName || '待匹配' }}
-          </template>
-          <template v-else-if="column.key === 'escort'">
-            {{ record.escortName || '待安排' }}
-          </template>
-          <template v-else-if="column.key === 'action'">
-            <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
-            <a-button v-if="canDispatch(record)" type="link" size="small" @click="openDispatch(record)">派单</a-button>
-            <a-button v-if="statusAction(record)" type="link" size="small"
-                      :loading="advancing === record.orderId"
-                      @click="advance(record, statusAction(record).status)">
-              {{ statusAction(record).label }}
-            </a-button>
-          </template>
-        </template>
-      </a-table>
-    </a-card>
+    <a-tabs v-model:activeKey="activeTab" class="lu-tabs" @change="onTabChange">
+      <a-tab-pane key="orders" tab="工单与派单">
+        <a-card :bordered="false" class="card">
+          <div class="toolbar">
+            <a-select v-model:value="businessType" allow-clear placeholder="全部业务类型"
+                      :options="businessTypeOptions" style="width: 210px" @change="loadList" />
+            <a-select v-model:value="status" allow-clear placeholder="全部状态"
+                      :options="statusOptions" style="width: 160px" @change="loadList" />
+            <span class="toolbar-hint">共 {{ orders.length }} 条</span>
+          </div>
+          <a-table :columns="columns" :data-source="orders" :loading="loading" row-key="orderId"
+                   :pagination="false" size="small">
+            <template #bodyCell="{ column, record }">
+              <template v-if="column.key === 'businessType'">
+                <a-tag color="blue">{{ record.businessTypeLabel || businessTypeLabel(record.businessType) }}</a-tag>
+              </template>
+              <template v-else-if="column.key === 'status'">
+                <a-tag :color="statusColor(record.status)">{{ record.statusLabel || lineUpgradeStatusLabel(record.status) }}</a-tag>
+              </template>
+              <template v-else-if="column.key === 'provider'">
+                {{ record.providerName || record.assigneeName || '待匹配' }}
+              </template>
+              <template v-else-if="column.key === 'escort'">
+                {{ record.escortName || '待安排' }}
+              </template>
+              <template v-else-if="column.key === 'action'">
+                <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
+                <a-button v-if="canDispatch(record)" type="link" size="small" @click="openDispatch(record)">派单</a-button>
+                <a-button v-if="statusAction(record)" type="link" size="small"
+                          :loading="advancing === record.orderId"
+                          @click="advance(record, statusAction(record).status)">
+                  {{ statusAction(record).label }}
+                </a-button>
+              </template>
+            </template>
+          </a-table>
+        </a-card>
+      </a-tab-pane>
+      <a-tab-pane key="suppliers" tab="服务商目录与绩效">
+        <SupplierDirectory v-if="activeTab === 'suppliers'" ref="supplierRef" />
+      </a-tab-pane>
+    </a-tabs>
 
     <a-drawer v-model:open="drawerOpen" title="产线工单详情" width="720" destroy-on-close>
       <a-spin :spinning="detailLoading">
@@ -116,15 +123,43 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Modal, message } from 'ant-design-vue'
 import { techWorkOrderApi } from '../../api'
+import SupplierDirectory from './SupplierDirectory.vue'
 import {
   LINE_UPGRADE_BUSINESS_TYPES,
   LINE_UPGRADE_STATUS_OPTIONS,
   businessTypeLabel,
   lineUpgradeStatusLabel
 } from '../../utils/techWorkOrder'
+
+const route = useRoute()
+const router = useRouter()
+const activeTab = ref(route.query.tab === 'suppliers' ? 'suppliers' : 'orders')
+function onTabChange(key) {
+  const query = { ...route.query }
+  if (key === 'suppliers') query.tab = 'suppliers'
+  else delete query.tab
+  router.replace({ query })
+}
+watch(() => route.query.tab, (tab) => {
+  activeTab.value = tab === 'suppliers' ? 'suppliers' : 'orders'
+})
+
+const supplierRef = ref(null)
+const supplierLoading = ref(false)
+function refreshCurrent() {
+  if (activeTab.value === 'suppliers') {
+    if (typeof supplierRef.value?.load === 'function') {
+      supplierLoading.value = true
+      Promise.resolve(supplierRef.value.load()).finally(() => { supplierLoading.value = false })
+    }
+    return
+  }
+  loadList()
+}
 
 const loading = ref(false)
 const detailLoading = ref(false)
@@ -326,6 +361,7 @@ onMounted(loadList)
 <style scoped>
 .admin-line-upgrade { padding: 4px 0; }
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.lu-tabs :deep(.ant-tabs-nav) { margin-bottom: 14px; }
 .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .16em; color: var(--ll-brand-gold-strong, #80601F); }
 .page-head h2 { margin: 5px 0 6px; color: var(--ll-ink, #13233a); }
 .lead { margin: 0; color: var(--ll-gray, #667085); font-size: 13px; }

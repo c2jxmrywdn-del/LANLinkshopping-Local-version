@@ -218,8 +218,15 @@ function goWorkOrders() {
   router.push({ name: 'tech-work-orders' })
 }
 
+defineExpose({ consult })
+
 function goSuppliers() {
-  router.push('/suppliers')
+  if (router.currentRoute.value.path === '/line-upgrade') {
+    const el = document.getElementById('suppliers')
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    return
+  }
+  router.push({ path: '/line-upgrade', hash: '#suppliers' })
 }
 </script>
 
