@@ -101,6 +101,53 @@
       </div>
     </section>
 
+    <!-- MANUFACTURING-SERVICES -->
+    <section class="tech-section" data-reveal="fade-up">
+      <TechSectionHead
+        eyebrow="MANUFACTURING & PRODUCTION MANAGEMENT"
+        :title="isEn ? 'Intelligent manufacturing and production management services' : '智能制造与生产管理服务'"
+        :desc="isEn
+          ? 'Production management/MES, scheduling, quality traceability, equipment connectivity & OEE, supply chain collaboration and carbon data/CBAM compliance coaching for small and medium manufacturers. Start with a diagnosis; the platform matches providers by business type and assigns a dedicated escort. Scope is subject to on-site diagnosis and contract.'
+          : '面向中小制造企业的生产管理/MES、计划排产、质量追溯、设备联网与 OEE、供应链协同、碳数据/CBAM 合规辅导；先做诊断，再按业务类型匹配服务商并由专人陪跑，具体范围以现场诊断与合同约定为准'"
+      />
+      <div class="tech-grid">
+        <button
+          v-for="card in manufacturingCards"
+          :key="card.value"
+          type="button"
+          class="tech-card tech-mfg-card"
+          :data-business-type="card.value"
+          @click="go('/line-upgrade', { type: card.value })"
+        >
+          <div class="tech-card-top">
+            <span class="tech-icon-chip"><component :is="card.icon" :size="20" :stroke-width="1.9" /></span>
+            <span class="tech-chip cyan">{{ isEn ? 'Diagnosis first' : '先做诊断' }}</span>
+          </div>
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.desc }}</p>
+          <span class="tech-link tech-mt">{{ isEn ? 'Book a diagnosis →' : '预约诊断 →' }}</span>
+        </button>
+      </div>
+      <div class="tech-chain">
+        <div class="tech-chain-head">
+          <span class="tech-eyebrow-dark">AI SERVICE CHAIN</span>
+          <h3>{{ isEn ? 'AI service chain: seven stages from diagnosis to settlement' : 'AI 服务链路：从需求诊断到计费结算的七段服务' }}</h3>
+          <p>
+            {{ isEn
+              ? 'Rules first, models second; AI advises and people confirm; data belongs to the enterprise; activated on demand and accepted by results.'
+              : '先规则后模型；AI 辅助决策、人工确认；数据归企业所有；按需开通、按效果验收' }}
+          </p>
+        </div>
+        <ol class="tech-chain-steps">
+          <li v-for="(step, i) in chainSteps" :key="step.value" class="tech-chain-step">
+            <em>{{ String(i + 1).padStart(2, '0') }}</em>
+            <b>{{ step.title }}</b>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <!-- /MANUFACTURING-SERVICES -->
+
     <section class="tech-section" data-reveal="fade-up">
       <TechSectionHead
         eyebrow="WHY DIFFERENT"
@@ -296,8 +343,14 @@ import {
   Search,
   CheckCircle,
   PackageCheck,
-  TrendingUp
+  TrendingUp,
+  Factory,
+  CalendarClock,
+  ScanSearch,
+  Link2,
+  Leaf
 } from 'lucide-vue-next'
+import { MANUFACTURING_SERVICE_TYPES } from '../../utils/techWorkOrder'
 import { techApi } from '../../api'
 import { useTechLang } from '../../utils/techLang'
 import TechPageShell from '../../components/techservice/TechPageShell.vue'
@@ -421,6 +474,35 @@ const serviceCards = computed(() => SERVICE_CARDS.map((c) => ({
   ...c,
   title: isEn.value ? c.en : c.zh,
   desc: isEn.value ? c.enDesc : c.zhDesc
+})))
+
+const MFG_ICONS = {
+  MES_DIAGNOSIS: markRaw(Factory),
+  PRODUCTION_PLANNING: markRaw(CalendarClock),
+  QUALITY_TRACEABILITY: markRaw(ScanSearch),
+  EQUIPMENT_OEE: markRaw(Gauge),
+  SUPPLY_CHAIN_COLLAB: markRaw(Link2),
+  CARBON_CBAM: markRaw(Leaf)
+}
+const manufacturingCards = computed(() => MANUFACTURING_SERVICE_TYPES.map((item) => ({
+  value: item.value,
+  icon: MFG_ICONS[item.value] || markRaw(Factory),
+  title: isEn.value ? item.labelEn : item.label,
+  desc: isEn.value ? item.descEn : item.desc
+})))
+
+const CHAIN_STEPS = [
+  { value: 'DIAGNOSIS', zh: '需求诊断', en: 'Diagnosis' },
+  { value: 'DATA', zh: '数据准备', en: 'Data preparation' },
+  { value: 'MODEL', zh: '模型/知识', en: 'Models & knowledge' },
+  { value: 'APPLICATION', zh: '智能应用', en: 'Intelligent apps' },
+  { value: 'DELIVERY', zh: '服务交付', en: 'Service delivery' },
+  { value: 'ITERATION', zh: '运营迭代', en: 'Operations & iteration' },
+  { value: 'BILLING', zh: '计费结算', en: 'Billing & settlement' }
+]
+const chainSteps = computed(() => CHAIN_STEPS.map((s) => ({
+  value: s.value,
+  title: isEn.value ? s.en : s.zh
 })))
 
 const DIFFERENTIATORS = [
@@ -558,8 +640,58 @@ onMounted(async () => {
 .tech-cta p { margin: 0; max-width: 620px; color: #475569; font-size: 14px; line-height: 1.8; }
 .tech-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; flex: 0 0 auto; }
 button.tech-bento-card { text-align: left; font: inherit; cursor: pointer; }
+button.tech-mfg-card { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.tech-mfg-card .tech-link { margin-top: auto; padding-top: 12px; }
+.tech-chain {
+  margin-top: 18px;
+  padding: 20px 22px;
+  border: 1px solid rgba(30, 110, 184, 0.14);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(242, 249, 255, 0.9), rgba(255, 255, 255, 0.86));
+}
+.tech-chain-head h3 { margin: 6px 0 6px; font-size: 17px; letter-spacing: -0.02em; }
+.tech-chain-head p { margin: 0; color: var(--ll-muted); font-size: 13px; line-height: 1.75; }
+.tech-chain-steps {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
+}
+.tech-chain-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 12px;
+  background: #fff;
+}
+.tech-chain-step em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ll-primary);
+  font-variant-numeric: tabular-nums;
+}
+.tech-chain-step b { font-size: 13px; line-height: 1.45; }
+/* 深色模式：AI 服务链路浅底块翻转深底，避免白底 + 浅色文字不可读（与 techservice.css 暗色覆盖一致） */
+[data-theme='dark'] .tech-chain { background: linear-gradient(180deg, rgba(17, 24, 39, .92), rgba(22, 32, 46, .86)); border-color: rgba(255, 255, 255, .08); }
+[data-theme='dark'] .tech-chain-step { background: #111827; border-color: rgba(255, 255, 255, .08); }
+[data-theme='dark'] .tech-chain-step b { color: #e8edf5; }
+[data-theme='dark'] .tech-chain-step em { color: #7DD3FC; }
+[data-theme='dark'] .tech-chain-head h3 { color: #e8edf5; }
 @media (max-width: 1000px) {
   .tech-split { grid-template-columns: 1fr; gap: 22px; }
   .tech-cta { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .tech-chain { padding: 16px 14px; border-radius: 16px; }
+  .tech-chain-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.tech-mfg-card { transition: none; }
 }
 </style>

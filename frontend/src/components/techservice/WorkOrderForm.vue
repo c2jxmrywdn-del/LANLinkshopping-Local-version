@@ -90,12 +90,16 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { Paperclip, X } from 'lucide-vue-next'
 import { attachmentApi, techWorkOrderApi } from '../../api'
-import { LINE_UPGRADE_BUSINESS_TYPES } from '../../utils/techWorkOrder'
+import { LINE_UPGRADE_BUSINESS_TYPES, normalizeBusinessTypeCode } from '../../utils/techWorkOrder'
 
+const props = defineProps({
+  // 可选：从诊断卡片或 ?type= 进入时预选业务类型；非法值忽略
+  initialBusinessType: { type: String, default: '' }
+})
 const emit = defineEmits(['submitted'])
 
 const formRef = ref(null)
@@ -112,7 +116,7 @@ const channelOptions = [
 const businessTypeOptions = LINE_UPGRADE_BUSINESS_TYPES
 
 const form = reactive({
-  businessType: undefined,
+  businessType: normalizeBusinessTypeCode(props.initialBusinessType) || undefined,
   companyName: '',
   contactName: '',
   contactPhone: '',
@@ -121,6 +125,12 @@ const form = reactive({
   demand: '',
   budget: null,
   contactChannels: ['MESSAGE', 'PHONE'],
+})
+
+// 抽屉内表单保持挂载时，外部预设变化也要同步到下拉（仅合法编码覆盖）
+watch(() => props.initialBusinessType, (code) => {
+  const valid = normalizeBusinessTypeCode(code)
+  if (valid) form.businessType = valid
 })
 
 const rules = {

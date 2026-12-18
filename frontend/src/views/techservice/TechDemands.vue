@@ -239,7 +239,10 @@ const router = useRouter()
 const user = useUserStore()
 const { isEn } = useTechLang()
 
-const INDUSTRIES = ['智能制造', '新材料', '电子信息', '新能源', '绿色低碳', '生物医药']
+const INDUSTRIES = [
+  '智能制造', '五金/机加', '注塑/塑料制品', '电子组装',
+  '新材料', '电子信息', '新能源', '绿色低碳', '生物医药'
+]
 const industryOptions = computed(() => INDUSTRIES.map((v) => ({ label: v, value: v })))
 const statusOptions = computed(() => [
   { label: isEn.value ? 'All' : '全部', value: 'ALL' },

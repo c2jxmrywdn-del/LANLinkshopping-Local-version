@@ -83,7 +83,7 @@
                     placeholder="选择可承接的产线升级业务类型" />
         </a-form-item>
         <a-form-item label="服务标签">
-          <a-input v-model:value="form.tagsText" placeholder="逗号分隔，最多 8 个，每个不超过 20 字" />
+          <a-input v-model:value="form.tagsText" placeholder="逗号分隔，最多 8 个，每个不超过 20 字，如：五金/注塑/电子组装、MES、排产、OEE" />
         </a-form-item>
         <div class="form-grid">
           <a-form-item label="响应 SLA（小时）">

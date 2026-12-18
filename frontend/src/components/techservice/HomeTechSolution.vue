@@ -139,7 +139,7 @@
       placement="right"
       destroy-on-close
     >
-      <WorkOrderForm @submitted="onSubmitted" />
+      <WorkOrderForm :initial-business-type="formPreset" @submitted="onSubmitted" />
     </a-drawer>
   </section>
 </template>
@@ -154,10 +154,12 @@ import {
 import ProductionLinePreview from './ProductionLinePreview.vue'
 import WorkOrderForm from './WorkOrderForm.vue'
 import { useUserStore } from '../../store/user'
+import { normalizeBusinessTypeCode } from '../../utils/techWorkOrder'
 
 const router = useRouter()
 const user = useUserStore()
 const formOpen = ref(false)
+const formPreset = ref('')
 const emit = defineEmits(['ready'])
 onMounted(() => nextTick(() => emit('ready')))
 // 提交主体只限普通用户与商户：运营账号的职责是审核与派单，不作为需求方发单
@@ -188,20 +190,34 @@ const scenes = [
   '人工依赖重，想提升自动化程度',
   '新产线从规划到投产的整体方案',
   '投产后的异常响应、维保与远程协助',
+  '生产管理/MES 落地诊断',
+  '计划排产与插单优化',
+  '质量追溯体系与批次追溯',
+  '设备联网与 OEE 提升',
 ]
 
-function consult() {
+// 可选预设业务类型：仅接受已登记编码；模板 @click 直接传入事件对象时按无参处理
+function consult(presetBusinessType) {
+  const code = typeof presetBusinessType === 'string' ? normalizeBusinessTypeCode(presetBusinessType) : ''
   if (user.isAdmin) {
     message.info('平台运营账号不能提交服务工单，请使用普通用户或商户账号')
-    return
+    return 'admin'
   }
   if (!user.logged) {
     message.info('请先登录后提交需求')
-    const redirect = router.currentRoute.value.path === '/line-upgrade' ? '/line-upgrade' : '/#tech-solution'
+    // 在产线升级页触发时保留当前路径与 query；带预设业务类型时写入 ?type=，
+    // 登录回来后由产线升级页自动打开抽屉并预选该类型
+    const current = router.currentRoute.value
+    let redirect = '/#tech-solution'
+    if (current.path === '/line-upgrade') {
+      redirect = code ? `/line-upgrade?type=${code}` : current.fullPath
+    }
     router.push({ path: '/login', query: { redirect } })
-    return
+    return 'login'
   }
+  formPreset.value = code
   formOpen.value = true
+  return 'open'
 }
 
 function onSubmitted(res) {
