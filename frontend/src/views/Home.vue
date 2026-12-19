@@ -504,7 +504,8 @@ onBeforeUnmount(() => {
 .brand-hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.16;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");background-size:180px 180px}
 .brand-grid{position:absolute;inset:0;z-index:1;opacity:.12;background-image:linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,black,transparent 75%)}
 .brand-ambient{position:absolute;z-index:0;border-radius:999px;filter:blur(42px);pointer-events:none}.ambient-a{width:340px;height:340px;right:24%;top:-140px;background:rgba(155,45,32,.46);animation:ambientFloat 7s ease-in-out infinite}.ambient-b{width:400px;height:400px;right:-110px;bottom:-190px;background:rgba(200,164,92,.32);animation:ambientFloat 9s 1s ease-in-out infinite reverse}
-.brand-sweep{position:absolute;top:-20%;bottom:-20%;left:-34%;width:44%;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.10) 42%,rgba(255,255,255,.17) 50%,rgba(255,255,255,.10) 58%,transparent 82%);transform:translateX(0) skewX(-14deg);animation:sheenSweep 7.5s ease-in-out 1.8s infinite}
+/* 液态玻璃反光：柔和静态高光（去掉硬边斜向光带划过动画，避免"贴片扫光"的假光感）；缓慢呼吸由下方 ambient 光斑承担 */
+.brand-sweep{position:absolute;left:4%;top:-38%;width:56%;height:130%;z-index:1;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.14),rgba(255,255,255,.055) 46%,transparent 78%);filter:blur(30px);opacity:.85}
 .brand-horizon{position:absolute;left:5%;right:5%;bottom:0;height:1px;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(246,211,138,.55) 30%,rgba(34,211,238,.50) 62%,transparent);filter:drop-shadow(0 -6px 16px rgba(246,211,138,.30));opacity:.75}
 .brand-hero-copy{position:relative;z-index:3;flex:1 1 auto;min-width:0;max-width:650px}.brand-eyebrow{color:var(--ll-brand-gold-soft);font-size:10px;font-weight:800;letter-spacing:.17em}
 /* 英雄区字标：保留 BrandWordmark 原色（厂白/小琥珀/二白），外包一层光晕 + 金蓝渐变细光带 */
@@ -512,17 +513,15 @@ onBeforeUnmount(() => {
 .home-wordmark{position:relative;z-index:1;margin-top:0;text-shadow:0 2px 20px rgba(4,10,22,.5),0 1px 0 rgba(255,255,255,.08)}
 .home-wordmark-glow{position:absolute;left:-26px;top:-20px;width:230px;height:96px;z-index:0;pointer-events:none;border-radius:999px;background:radial-gradient(58% 60% at 38% 46%,rgba(245,158,11,.30),transparent 72%),radial-gradient(52% 56% at 78% 60%,rgba(30,110,184,.34),transparent 72%);filter:blur(14px);opacity:.9;animation:homeWordGlow 5.6s ease-in-out infinite alternate}
 .home-wordmark-beam{position:relative;z-index:1;display:block;width:min(100%,300px);height:2px;margin-top:9px;border-radius:2px;background:linear-gradient(90deg,rgba(246,211,138,.95),rgba(245,158,11,.85) 34%,rgba(125,211,252,.8) 68%,transparent);box-shadow:0 0 12px rgba(245,158,11,.35);overflow:hidden}
-.home-wordmark-beam::after{content:"";position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:homeWordBeam 4.2s ease-in-out 1.2s infinite}
+.home-wordmark-beam::after{content:"";position:absolute;top:0;left:26%;width:34%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);filter:blur(.6px)}
 .home-wordmark-beam::before{content:"";position:absolute;left:0;top:50%;width:7px;height:7px;transform:translate(-1px,-50%) rotate(45deg);border-radius:1.5px;background:linear-gradient(135deg,#F6D38A,#F59E0B);box-shadow:0 0 10px rgba(245,158,11,.65)}
 .brand-hero h1{margin:22px 0 12px;color:#fff;font-size:clamp(30px,4vw,48px);line-height:1.12;letter-spacing:-.045em;font-weight:750}.brand-hero p{margin:0;max-width:610px;color:rgba(255,255,255,.7);font-size:15px;line-height:1.9}.brand-actions{display:flex;gap:12px;margin-top:26px}.brand-primary{border:0;background:linear-gradient(100deg,var(--ll-brand-gold),#F59E0B);color:var(--ll-brand-base);font-weight:750}.brand-primary:hover,.brand-primary:focus{color:var(--ll-brand-base);filter:brightness(1.06)}.brand-ghost{color:#fff;background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.25);backdrop-filter:blur(12px)}.brand-ghost:hover,.brand-ghost:focus{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.55)}
 /* 右侧 B2B 业务中枢 Bento 面板：作为 flex 子项参与布局，避免与左侧文案重叠 */
 .hero-bento-wrap{position:relative;z-index:2;flex:0 0 clamp(300px,30vw,372px);max-width:372px;min-width:0;pointer-events:none}
 .brand-promise{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 34px;padding:13px 16px;border:1px solid rgba(128,96,31,.24);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(249,247,242,.84));color:#667085;font-size:10px;letter-spacing:.13em;box-shadow:0 12px 30px rgba(19,35,58,.07),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(14px)}.brand-promise span{color:var(--ll-brand-red);font-weight:800}.brand-promise b{color:var(--ll-brand-base)}.brand-promise em{font-style:normal;color:var(--ll-brand-gold-strong);margin:0 8px}.sec span{font-size:10px;color:var(--ll-brand-gold-strong);letter-spacing:.12em;margin-right:8px;vertical-align:middle}.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px}.section-link{border:0;background:transparent;color:var(--ll-brand-blue);font:inherit;font-size:12px;cursor:pointer}.home-page :deep(.product-card-meta){color:rgba(255,255,255,.84);font-size:12px;line-height:1.5;text-shadow:0 1px 8px rgba(0,0,0,.2)}
-@keyframes sheenSweep{0%{transform:translateX(0) skewX(-14deg);opacity:0}10%{opacity:1}52%{opacity:1}62%{transform:translateX(430%) skewX(-14deg);opacity:0}100%{transform:translateX(430%) skewX(-14deg);opacity:0}}
 @keyframes ambientFloat{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-18px,18px,0) scale(1.06)}}
 @keyframes auroraDrift{0%{transform:translate3d(-2%,-1%,0) rotate(-3deg) scale(1)}100%{transform:translate3d(2%,1%,0) rotate(3deg) scale(1.06)}}
 @keyframes homeWordGlow{0%{opacity:.72;transform:translate3d(0,0,0)}100%{opacity:1;transform:translate3d(6px,-2px,0)}}
-@keyframes homeWordBeam{0%{left:-40%}55%,100%{left:110%}}
 /* 深色模式：承诺条表面翻转，保持可读性 */
 [data-theme='dark'] .brand-promise{background:rgba(22,32,46,.72);border-color:var(--ll-border);color:var(--ll-muted)}
 [data-theme='dark'] .brand-promise b{color:var(--ll-ink)}
@@ -567,10 +566,10 @@ onBeforeUnmount(() => {
   .ind-name{font-size:15px}
   .ind-desc{font-size:11px;margin-top:4px}
 }
-@media(prefers-reduced-motion:reduce){.ambient-a,.ambient-b,.brand-sweep,.brand-hero::before,.brand-hero::after,.home-wordmark-glow,.home-wordmark-beam::after{animation:none}.brand-hero{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.ambient-a,.ambient-b,.brand-hero::before,.brand-hero::after,.home-wordmark-glow{animation:none}.brand-hero{animation:none!important}}
 /* perf-tier 本地补口：motion.css 全局收口已含 [class*="pane-"] 与 .brand-hero::before，
    但 .brand-ambient 光斑（未带 .ll-blob 类）不在其清单内，此处补齐 suspended 停帧 */
 [data-perf-tier="suspended"] .ambient-a,[data-perf-tier="suspended"] .ambient-b{animation:none}
-[data-perf-tier="reduced"] .home-wordmark-glow,[data-perf-tier="reduced"] .home-wordmark-beam::after,
-[data-perf-tier="suspended"] .home-wordmark-glow,[data-perf-tier="suspended"] .home-wordmark-beam::after{animation:none}
+[data-perf-tier="reduced"] .home-wordmark-glow,
+[data-perf-tier="suspended"] .home-wordmark-glow{animation:none}
 </style>
