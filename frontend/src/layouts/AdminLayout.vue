@@ -91,15 +91,11 @@
           <template #icon><ApiOutlined /></template>
           <span>外部大模型</span>
         </a-menu-item>
-        <a-sub-menu v-if="canTech" key="admin-tech-service-group">
+        <a-sub-menu v-if="canTech" key="admin-scenario-group">
           <template #icon><ExperimentOutlined /></template>
-          <template #title>技术专利服务</template>
+          <template #title>场景服务</template>
           <a-menu-item key="admin-tech-service">技术专利运营</a-menu-item>
           <a-menu-item key="admin-join-us">加入我们审核</a-menu-item>
-        </a-sub-menu>
-        <a-sub-menu v-if="canTech" key="admin-line-upgrade-group">
-          <template #icon><ToolOutlined /></template>
-          <template #title>产线升级服务</template>
           <a-menu-item key="admin-line-upgrade">产线工单与派单</a-menu-item>
         </a-sub-menu>
         <a-menu-item v-if="canOps" key="admin-audit">
@@ -234,7 +230,6 @@ import {
   WarningOutlined,
   ApiOutlined,
   ExperimentOutlined,
-  ToolOutlined,
   FileProtectOutlined,
   CommentOutlined,
   TeamOutlined,
@@ -259,8 +254,7 @@ const selectedKeys = ref(['admin-dash'])
 const openKeys = ref([])
 const mobileNavOpen = ref(false)
 const communicationMenuKey = 'admin-customer-communication'
-const techServiceMenuKey = 'admin-tech-service-group'
-const lineUpgradeMenuKey = 'admin-line-upgrade-group'
+const scenarioMenuKey = 'admin-scenario-group'
 const canAll = computed(() => user.hasPerm('admin:all'))
 const canOps = computed(() => user.hasPerm('ops:read'))
 const canSupport = computed(() => user.hasPerm('support:manage'))
@@ -338,14 +332,9 @@ watch(() => route.name, (name) => {
     openKeys.value = [communicationMenuKey]
     return
   }
-  if (['admin-tech-service', 'admin-join-us'].includes(name)) {
+  if (['admin-tech-service', 'admin-join-us', 'admin-line-upgrade'].includes(name)) {
     selectedKeys.value = [name]
-    openKeys.value = [techServiceMenuKey]
-    return
-  }
-  if (name === 'admin-line-upgrade') {
-    selectedKeys.value = [name]
-    openKeys.value = [lineUpgradeMenuKey]
+    openKeys.value = [scenarioMenuKey]
     return
   }
   selectedKeys.value = [name]

@@ -221,7 +221,7 @@ import AiQuoteCard from './ai/AiQuoteCard.vue'
 import { translateDataText, t } from '../i18n'
 
 const FALLBACK = '您好！感谢您的咨询当前客服仅能解答 LANLinkshopping 专属知识库已收录的电商相关问题，可咨询账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息及 Cookie 设置；其他问题暂不在可答范围内，敬请谅解'
-const WELCOME = '您好，我是 LANLinkshopping 专属客服，平台定位为聚合型B2B综合服务平台。请咨询平台账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息或 Cookie 设置等已收录问题'
+const WELCOME = '您好，我是 LANLinkshopping 专属客服，平台定位为一体化综合服务平台。请咨询平台账号注册与登录、商品浏览、购物车与订单、商户入驻、钱包与账期、会员与活动、站内消息或 Cookie 设置等已收录问题'
 const TOKEN_KEY = 'll_support_visitor_token'
 const TTS_ENABLED_KEY = 'll_support_tts_enabled'
 // 人工会话态本地标记（P1-20）：后端 waiting_agent 由管理端消息中心维护，

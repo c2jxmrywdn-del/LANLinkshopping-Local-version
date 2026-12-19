@@ -82,7 +82,7 @@ const authorEyebrow = `PROJECT AUTHOR · ${brandName}`
 const AUTHOR = {
   name: 'Jason Ouyang',
   project: brandName,
-  role: 'B2B 聚合型综合服务平台毕业设计',
+  role: 'B2B 一体化综合服务平台毕业设计',
   emails: ['3514485358@qq.com', 'ouyangjason001@gmail.com'],
   socials: [
     { name: 'X / Twitter', handle: '@Orion_Yves_Jude', url: 'https://x.com/Orion_Yves_Jude', icon: 'https://cdn.simpleicons.org/x/13233A' },

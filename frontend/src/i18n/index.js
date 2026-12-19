@@ -822,7 +822,7 @@ const UI_ZH_EN = {
   '支付渠道未配置，以下为演示二维码（可真实扫描查看订单信息）':'Payment channel not configured — a demo QR is shown and is still scannable',
   '刷新二维码':'Refresh QR code','模拟支付成功':'Simulate payment success','返回其它支付方式':'Back to other payment methods',
   '或使用账号登录':'or sign in with your account',
-  '面向 B2B 采购与供给的一体化平台，覆盖商品、订单、钱包、账期、会员与物流全链路':'An integrated B2B procurement & supply platform covering products, orders, wallet, credit terms, membership and logistics.',
+  '面向 B2B 供应链与场景化服务的一体化综合平台，覆盖商品、订单、钱包、账期、会员、物流全链路、场景化服务':'An integrated platform for B2B supply chain and scenario-based services, covering products, orders, wallet, credit terms, membership, logistics and scenario-based services.',
   '演示平台 · 数据仅用于功能验证':'Demo platform · data is used for feature validation only',
   '全行业采购供给':'All-industry procurement','企业钱包与账期':'Corporate wallet & credit terms','会员权益与活动':'Member benefits & campaigns',
   '正在探测可用渠道…':'Detecting available providers…',
@@ -1115,7 +1115,7 @@ function applyDomLocale(){
   _stripIdeographicFullStops(document.body)
   // 标题所有权收口到 utils/seo.js：路由级 TDK 生效期间保持路由标题，
   // 否则回落到语言级兜底标题（原先直接改写 document.title 会覆盖路由级注入）
-  applyLocaleTitle(locale.value==='en-US' ? 'LANLinkshopping · Aggregated B2B Integrated Service Platform' : 'LANLinkshopping · 聚合型B2B综合服务平台')
+  applyLocaleTitle(locale.value==='en-US' ? 'LANLinkshopping · Integrated Service Platform' : 'LANLinkshopping · 一体化综合服务平台')
   _domApplying=false
   _observeDom()
 }

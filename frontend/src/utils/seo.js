@@ -20,7 +20,7 @@ import { BRAND_MASK_ENABLED, DISPLAY_BRAND, ORIGINAL_BRAND } from '../config/bra
 const SITE_NAME = BRAND_MASK_ENABLED ? DISPLAY_BRAND : ORIGINAL_BRAND
 const DEFAULT_OG_IMAGE = 'https://lanlink.cc.cd/logo-256.png'
 /** 平台定位语：所有可索引路由的 description/og:description/keywords 统一追写，避免逐路由重复维护 */
-const SITE_POSITIONING = '聚合型B2B综合服务平台'
+const SITE_POSITIONING = '一体化综合服务平台'
 
 // 站点级 og 属性（og:site_name / og:locale）不参与路由差异化，由 index.html 常驻
 const MANAGED_OG = ['og:title', 'og:description', 'og:url', 'og:image', 'og:type']

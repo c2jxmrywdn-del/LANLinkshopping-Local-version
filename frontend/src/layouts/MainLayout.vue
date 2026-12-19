@@ -17,8 +17,7 @@
             <a-menu-item key="home" class="nav-home" @mouseenter="openHomePanel" v-prefetch="'home'">首页<i class="mall-caret" :class="{ 'is-open': homePanelOpen }" aria-hidden="true"><AppleIcon name="chevrondown" :size="11" /></i></a-menu-item>
             <a-menu-item key="mall" class="nav-mall" @mouseenter="openMallMenu" v-prefetch="'mall'">商城<i class="mall-caret" :class="{ 'is-open': mallMenuOpen }" aria-hidden="true"><AppleIcon name="chevrondown" :size="11" /></i></a-menu-item>
             <a-menu-item key="activity" v-prefetch="'activity'">活动</a-menu-item>
-            <a-menu-item v-if="caps.moduleEnabled('techservice')" key="tech" v-prefetch="'tech'">技术专利服务</a-menu-item>
-            <a-menu-item v-if="caps.moduleEnabled('techservice')" key="line-upgrade" v-prefetch="'line-upgrade'">产线升级服务</a-menu-item>
+            <a-menu-item v-if="caps.moduleEnabled('techservice')" key="scenario" v-prefetch="'scenario'">场景服务</a-menu-item>
             <a-menu-item v-if="caps.moduleEnabled('live')" key="live">直播</a-menu-item>
             <a-menu-item v-if="user.logged && caps.moduleEnabled('rfq')" key="rfq" v-prefetch="'rfq'">询价</a-menu-item>
             <a-menu-item v-if="user.hasPerm('credit:view') && caps.moduleEnabled('credit-term')" key="credit-term">账期</a-menu-item>
@@ -112,12 +111,11 @@
         <div class="footer-brand">
           <BrandWordmark class="footer-wordmark" light />
           <p>让每一次连接，都产生价值</p>
-          <small>聚合型B2B综合服务平台</small>
+          <small>一体化综合服务平台</small>
         </div>
         <div class="footer-links">
           <button type="button" @click.stop="$router.push('/mall')">商城</button>
-          <button type="button" @click.stop="$router.push('/tech')">技术专利服务</button>
-          <button type="button" @click.stop="$router.push('/line-upgrade')">产线升级服务</button>
+          <button type="button" @click.stop="$router.push('/scenario')">场景服务</button>
           <button type="button" @click.stop="$router.push('/about')">关于我们</button>
           <button type="button" @click.stop="$router.push({ path: '/about', hash: '#contact' })">联系我们</button>
           <button type="button" @click.stop="$router.push({ name: 'legal-doc', params: { docKey: 'terms' } })">用户服务协议</button>
@@ -238,8 +236,8 @@ const NAV_PATHS = [
   { key: 'mall', match: (p) => p === '/mall' || p.startsWith('/product') },
   { key: 'activity', match: (p) => p.startsWith('/activity') || p.startsWith('/promotions') },
   { key: 'live', match: (p) => p.startsWith('/live') },
-  { key: 'tech', match: (p) => p === '/tech' || p.startsWith('/tech/') },
-  { key: 'line-upgrade', match: (p) => p === '/line-upgrade' || p.startsWith('/line-upgrade/') },
+  // 场景服务：合并产线升级服务与技术专利服务；/tech/* 子页与旧入口也高亮「场景服务」
+  { key: 'scenario', match: (p) => p === '/scenario' || p.startsWith('/scenario/') || p === '/tech' || p.startsWith('/tech/') || p === '/line-upgrade' || p.startsWith('/line-upgrade/') || p === '/suppliers' },
   { key: 'credit-term', match: (p) => p.startsWith('/credit-term') },
   { key: 'orders', match: (p) => p.startsWith('/orders') },
   { key: 'merchant/center', match: (p) => p.startsWith('/merchant/center') || p.startsWith('/merchant/products') || p.startsWith('/merchant/traffic') },

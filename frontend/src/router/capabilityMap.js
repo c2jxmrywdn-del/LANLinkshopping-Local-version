@@ -8,7 +8,7 @@
 export const CAPABILITY_ROUTE_MAP = Object.freeze({
   live: Object.freeze(['live-square', 'live-room', 'merchant-center-live']),
   techservice: Object.freeze([
-    'tech', 'tech-exchange', 'tech-experts', 'tech-demands', 'tech-work-order-success',
+    'scenario', 'tech-exchange', 'tech-experts', 'tech-demands', 'tech-work-order-success',
     'tech-work-orders', 'tech-work-order-detail', 'tech-achievements', 'tech-appraisal',
     'tech-hosting', 'tech-workspace', 'tech-contracts', 'tech-org-tasks', 'tech-pilot',
     'tech-open-license', 'tech-policies'

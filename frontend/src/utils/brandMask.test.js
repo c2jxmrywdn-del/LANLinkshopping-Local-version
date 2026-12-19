@@ -75,7 +75,7 @@ describe('品牌永久口径（厂小二）', () => {
     expect(productCardSource).toContain('width: 31px')
     expect(productCardSource).toContain('height: 31px')
     expect(supportChatSource).toContain('aria-label="厂小二 专属客服"')
-    expect(supportChatSource).toContain('聚合型B2B综合服务平台')
+    expect(supportChatSource).toContain('一体化综合服务平台')
     expect(supportChatSource).not.toContain('aria-label="LANLinkshopping')
   })
 
@@ -109,7 +109,7 @@ describe('品牌永久口径（厂小二）', () => {
 
   it('顶栏仅保留厂小二字标：副标题胶囊已移除，页脚定位说明保留', () => {
     expect(mainLayoutSource).not.toContain('logo-sub')
-    expect(mainLayoutSource).toContain('<small>聚合型B2B综合服务平台</small>')
+    expect(mainLayoutSource).toContain('<small>一体化综合服务平台</small>')
   })
 
   it('首页 Hero Bento 为纯装饰且无旧品牌与编造数字', () => {
@@ -129,7 +129,7 @@ describe('品牌永久口径（厂小二）', () => {
   it('静态 index.html 不再展示原品牌', () => {
     expect(indexHtml).not.toContain('<title>LANLinkshopping')
     expect(indexHtml).not.toContain('content="LANLinkshopping')
-    expect(indexHtml).toContain('<title>厂小二 · 聚合型B2B综合服务平台')
+    expect(indexHtml).toContain('<title>厂小二 · 一体化综合服务平台')
     expect(indexHtml).toContain('og:site_name" content="厂小二')
     expect(indexHtml).not.toContain('聚合型B2B电商平台')
     expect(indexHtml).not.toContain('B2B 电商平台')

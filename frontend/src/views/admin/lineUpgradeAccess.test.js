@@ -11,37 +11,45 @@ import workOrdersSource from '../techservice/WorkOrders.vue?raw'
 import adminLineUpgradeSource from './AdminLineUpgrade.vue?raw'
 import apiSource from '../../api/index.js?raw'
 
-describe('产线升级服务拆分与派单', () => {
+describe('产线升级服务拆分与派单（已并入场景服务 /scenario）', () => {
   it('公开路由/后台路由与 tier 已登记', () => {
-    expect(routerSource).toContain("name:'line-upgrade'")
+    expect(routerSource).toContain("name:'scenario'")
     expect(routerSource).toContain("name:'admin-line-upgrade'")
-    expect(routerSource).toMatch(/name:'line-upgrade'[\s\S]{0,260}meta:\{seo:/)
+    expect(routerSource).toMatch(/name:'scenario'[\s\S]{0,260}meta:\{seo:/)
     expect(routerSource).toMatch(/name:'admin-line-upgrade'[\s\S]{0,220}perms:\['techservice:manage'\]/)
-    expect(tiersSource).toContain("'line-upgrade'")
+    expect(routerSource).not.toContain("name:'line-upgrade'")
+    expect(routerSource).not.toContain("name:'tech'")
+    expect(tiersSource).toContain("'scenario'")
+    expect(tiersSource).not.toContain("'line-upgrade'")
     expect(tiersSource).toContain("'admin-line-upgrade'")
   })
 
-  it('主导航/首页导航/后台菜单拆分为两组', () => {
-    expect(mainLayoutSource).toContain('key="tech"')
-    expect(mainLayoutSource).toContain('key="line-upgrade"')
-    expect(mainLayoutSource).toContain('技术专利服务')
-    expect(mainLayoutSource).toContain('产线升级服务')
-    expect(homeNavSource).toContain("path: '/line-upgrade'")
-    expect(adminLayoutSource).toContain('key="admin-tech-service-group"')
-    expect(adminLayoutSource).toContain('key="admin-line-upgrade-group"')
+  it('主导航/首页导航/后台菜单合并为「场景服务」', () => {
+    expect(mainLayoutSource).not.toContain('key="tech"')
+    expect(mainLayoutSource).not.toContain('key="line-upgrade"')
+    expect(mainLayoutSource).toContain('key="scenario"')
+    expect(mainLayoutSource).toContain('场景服务')
+    expect(homeNavSource).toContain("path: '/scenario'")
+    expect(homeNavSource).toContain('场景服务')
+    expect(homeNavSource).not.toContain("path: '/line-upgrade'")
+    expect(adminLayoutSource).toContain('key="admin-scenario-group"')
+    expect(adminLayoutSource).not.toContain('admin-tech-service-group')
+    expect(adminLayoutSource).not.toContain('admin-line-upgrade-group')
     expect(adminLayoutSource).toContain('key="admin-line-upgrade"')
     expect(adminLayoutSource).toContain("'admin-line-upgrade': '产线工单与派单'")
   })
 
-  it('TechService 改技术专利服务，首页文案去除抢单并给出技术专利入口', () => {
+  it('TechService 承载场景服务与产线升级区块，首页文案去除抢单并指向场景服务', () => {
     expect(techServiceSource).toContain('技术专利服务')
-    expect(routerSource).toContain("title:'技术专利服务")
-    expect(homeTechSource).toContain('产线升级服务 · 专人陪跑 + AI 赋能')
+    expect(techServiceSource).toContain('产线升级服务')
+    expect(routerSource).toContain("title:'场景服务")
+    expect(homeTechSource).toContain('场景服务 · 产线升级与专人陪跑 + AI 赋能')
     expect(homeTechSource).toContain('平台资源匹配')
     expect(homeTechSource).toContain('专人全程陪跑')
     expect(homeTechSource).toContain('平台按业务类型综合匹配最优服务商')
     expect(homeTechSource).toContain('提交需求，平台匹配 + 专人陪跑')
-    expect(homeTechSource).toContain('技术专利服务')
+    expect(homeTechSource).toContain('场景服务 · 技术专利')
+    expect(homeTechSource).toContain("path: '/scenario'")
     expect(homeTechSource).not.toContain('抢单')
   })
 

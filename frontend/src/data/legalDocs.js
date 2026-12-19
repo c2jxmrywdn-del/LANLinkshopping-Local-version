@@ -127,8 +127,8 @@ export const LEGAL_DOCS = [
 
   doc('platform', '平台说明', 'Platform Overview', '2026-10-29', [
     S('一、平台定位', '1. Positioning',
-      P('LANLinkshopping 是聚合型 B2B 综合服务平台，将采购商、商户、物流合作方与资金服务连接在同一网络中，覆盖商城交易、营销活动、直播带货、企业账期与价格情报等完整业务链路',
-        'LANLinkshopping is an aggregated B2B integrated service platform connecting buyers, merchants, logistics partners and funding services, covering marketplace transactions, campaigns, live commerce, enterprise credit terms and price intelligence.')),
+      P('LANLinkshopping 是一体化综合服务平台，面向 B2B 供应链与场景化服务，将采购商、商户、物流合作方与资金服务连接在同一网络中，覆盖商品、订单、钱包、账期、会员、物流全链路与场景化服务',
+        'LANLinkshopping is an integrated platform for B2B supply chain and scenario-based services, connecting buyers, merchants, logistics partners and funding services across products, orders, wallet, credit terms, membership, logistics and scenario-based services.')),
     S('二、五种身份，一套协同', '2. Five Roles, One Network',
       B('采购商：询价、下单、账期申请与售后跟踪；', 'Buyers: quotation, ordering, credit applications and after-sales;'),
       B('商户：商品经营、订单履约、直播带货与流量运营；', 'Merchants: product management, fulfillment, live commerce and traffic operations;'),

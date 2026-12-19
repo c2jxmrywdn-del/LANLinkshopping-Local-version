@@ -5,7 +5,7 @@
 
     <header class="hts-head" data-reveal="fade-up">
       <div class="hts-head-copy">
-        <span class="hts-eyebrow">产线升级服务 · 专人陪跑 + AI 赋能</span>
+        <span class="hts-eyebrow">场景服务 · 产线升级与专人陪跑 + AI 赋能</span>
         <h2 id="hts-title">产线上的难题，<em>由人来解</em></h2>
         <p>
           工业生产中的技术难点、产线升级规划与定制化方案，从需求对接到顺利投产，
@@ -18,7 +18,7 @@
           {{ submitLabel }} <ArrowRight v-if="canSubmit" :size="15" :stroke-width="2.4" />
         </button>
         <button type="button" class="hts-btn ghost" @click="goTech">
-          技术专利服务 <ArrowUpRight :size="14" :stroke-width="2.2" />
+          场景服务 · 技术专利 <ArrowUpRight :size="14" :stroke-width="2.2" />
         </button>
         <button type="button" class="hts-btn ghost" @click="goWorkOrders">
           我的工单
@@ -194,6 +194,8 @@ const scenes = [
   '计划排产与插单优化',
   '质量追溯体系与批次追溯',
   '设备联网与 OEE 提升',
+  '技术成果转化与专利许可对接',
+  '技术需求发布与专家匹配',
 ]
 
 // 可选预设业务类型：仅接受已登记编码；模板 @click 直接传入事件对象时按无参处理
@@ -205,12 +207,12 @@ function consult(presetBusinessType) {
   }
   if (!user.logged) {
     message.info('请先登录后提交需求')
-    // 在产线升级页触发时保留当前路径与 query；带预设业务类型时写入 ?type=，
-    // 登录回来后由产线升级页自动打开抽屉并预选该类型
+    // 在场景服务页触发时保留当前路径与 query；带预设业务类型时写入 ?type=，
+    // 登录回来后由场景服务页自动打开抽屉并预选该类型
     const current = router.currentRoute.value
     let redirect = '/#tech-solution'
-    if (current.path === '/line-upgrade') {
-      redirect = code ? `/line-upgrade?type=${code}` : current.fullPath
+    if (current.path === '/scenario') {
+      redirect = code ? `/scenario?type=${code}` : current.fullPath
     }
     router.push({ path: '/login', query: { redirect } })
     return 'login'
@@ -227,7 +229,7 @@ function onSubmitted(res) {
 }
 
 function goTech() {
-  router.push('/tech')
+  router.push({ path: '/scenario', hash: '#tech-patent' })
 }
 
 function goWorkOrders() {
@@ -237,12 +239,12 @@ function goWorkOrders() {
 defineExpose({ consult })
 
 function goSuppliers() {
-  if (router.currentRoute.value.path === '/line-upgrade') {
+  if (router.currentRoute.value.path === '/scenario') {
     const el = document.getElementById('suppliers')
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     return
   }
-  router.push({ path: '/line-upgrade', hash: '#suppliers' })
+  router.push({ path: '/scenario', hash: '#suppliers' })
 }
 </script>
 

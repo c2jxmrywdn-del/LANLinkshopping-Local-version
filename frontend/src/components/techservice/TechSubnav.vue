@@ -1,5 +1,5 @@
 <template>
-  <nav class="tech-subnav" aria-label="技术专利服务导航">
+  <nav class="tech-subnav" aria-label="场景服务导航">
     <router-link
       v-for="item in items"
       :key="item.to"
@@ -34,7 +34,7 @@ const route = useRoute()
 const { isEn } = useTechLang()
 
 const items = [
-  { to: '/tech', zh: '总览', en: 'Overview', icon: Sparkles },
+  { to: '/scenario', zh: '总览', en: 'Overview', icon: Sparkles },
   { to: '/tech/exchange', zh: '技术交流', en: 'Exchange', icon: MessageSquare },
   { to: '/tech/experts', zh: '专家库', en: 'Experts', icon: Users },
   { to: '/tech/demands', zh: '需求大厅', en: 'Demands', icon: Search },
@@ -49,8 +49,10 @@ const items = [
   { to: '/tech/policies', zh: '政策与机构', en: 'Policy', icon: BookOpen }
 ]
 
+// 总览项（/scenario）同时兼容旧入口 /tech、/line-upgrade；子页仍按 /tech/* 精确匹配
+const OVERVIEW_PATHS = ['/scenario', '/scenario/', '/tech', '/tech/', '/line-upgrade', '/line-upgrade/']
 function isActive(item) {
-  if (item.to === '/tech') return route.path === '/tech' || route.path === '/tech/'
+  if (item.to === '/scenario') return OVERVIEW_PATHS.includes(route.path)
   return route.path === item.to || route.path.startsWith(item.to + '/')
 }
 </script>

@@ -1,7 +1,7 @@
 <template>
   <div class="wrap">
     <a-card class="box" title="注册账号">
-      <p class="register-positioning">厂小二 · 聚合型B2B综合服务平台</p>
+      <p class="register-positioning">厂小二 · 一体化综合服务平台</p>
       <a-alert
         v-if="inviteCode"
         class="invite-alert"

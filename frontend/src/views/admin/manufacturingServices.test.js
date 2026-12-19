@@ -7,7 +7,6 @@ import {
   MANUFACTURING_SERVICE_TYPES,
   normalizeBusinessTypeCode
 } from '../../utils/techWorkOrder'
-import lineUpgradeSource from '../LineUpgrade.vue?raw'
 import homeTechSource from '../../components/techservice/HomeTechSolution.vue?raw'
 import workOrderFormSource from '../../components/techservice/WorkOrderForm.vue?raw'
 import supplierSectionSource from '../../components/techservice/SupplierDirectorySection.vue?raw'
@@ -33,7 +32,7 @@ function block(source, name) {
   return source.slice(start, end)
 }
 
-describe('B 端制造能力融入技术服务：业务类型与诊断入口', () => {
+describe('B 端制造能力融入场景服务（产线升级 + 技术专利合并）：业务类型与诊断入口', () => {
   it('前后端业务类型枚举 6 个新编码/标签逐字一致，OTHER 保持最后', () => {
     // 以测试文件位置解析仓库根，避免依赖 vitest 的 cwd（从仓库根或 IDE 运行时也能找到后端枚举）
     const here = path.dirname(fileURLToPath(import.meta.url))
@@ -61,15 +60,18 @@ describe('B 端制造能力融入技术服务：业务类型与诊断入口', ()
     expect(normalizeBusinessTypeCode(undefined)).toBe('')
   })
 
-  it('产线升级页含生产管理诊断区块、预设业务类型咨询与 ?type= 自动打开', () => {
-    expect(lineUpgradeSource).toContain('生产管理与制造服务（先做诊断）')
-    expect(lineUpgradeSource).toContain('MANUFACTURING_SERVICE_TYPES')
-    expect(lineUpgradeSource).toContain('openConsult(item.value)')
-    expect(lineUpgradeSource).toContain('route.query.type')
-    expect(lineUpgradeSource).toContain('normalizeBusinessTypeCode(route.query.type)')
-    expect(lineUpgradeSource).toContain('router.replace')
-    expect(lineUpgradeSource).toContain('含生产管理/MES 与制造数字化诊断')
+  it('场景服务页含生产管理诊断区块、预设业务类型咨询与 ?type= 自动打开（原产线升级页已并入）', () => {
+    expect(techServiceSource).toContain('生产管理与制造服务（先做诊断）')
+    expect(techServiceSource).toContain('MANUFACTURING_SERVICE_TYPES')
+    expect(techServiceSource).toContain('openConsult(item.value)')
+    expect(techServiceSource).toContain('route.query.type')
+    expect(techServiceSource).toContain('normalizeBusinessTypeCode(route.query.type)')
+    expect(techServiceSource).toContain('router.replace')
+    expect(techServiceSource).toContain('含生产管理/MES 与制造数字化诊断')
     expect(supplierSectionSource).toContain("emit('consult')")
+    // 旧 LineUpgrade.vue 已删除，避免死代码
+    const here = path.dirname(fileURLToPath(import.meta.url))
+    expect(fs.existsSync(path.resolve(here, '../LineUpgrade.vue'))).toBe(false)
   })
 
   it('WorkOrderForm 支持 initialBusinessType 预选，HomeTechSolution 透传并保留登录 redirect', () => {
@@ -77,7 +79,7 @@ describe('B 端制造能力融入技术服务：业务类型与诊断入口', ()
     expect(workOrderFormSource).toContain('normalizeBusinessTypeCode(props.initialBusinessType)')
     expect(homeTechSource).toContain(':initial-business-type="formPreset"')
     expect(homeTechSource).toContain('function consult(presetBusinessType)')
-    expect(homeTechSource).toContain('/line-upgrade?type=${code}')
+    expect(homeTechSource).toContain('/scenario?type=${code}')
     expect(homeTechSource).toContain('defineExpose({ consult })')
     expect(homeTechSource).toContain('生产管理/MES 落地诊断')
     expect(homeTechSource).toContain('计划排产与插单优化')
@@ -85,11 +87,11 @@ describe('B 端制造能力融入技术服务：业务类型与诊断入口', ()
     expect(homeTechSource).toContain('设备联网与 OEE 提升')
   })
 
-  it('技术服务页新增智能制造与生产管理服务区块（6 卡跳 /line-upgrade?type= + 七段 AI 服务链路），八大服务保持 8 卡', () => {
-    const mfg = block(techServiceSource, 'MANUFACTURING-SERVICES')
+  it('场景服务页新增智能制造与生产管理服务区块（6 卡开咨询抽屉预选类型 + 七段 AI 服务链路），八大服务保持 8 卡', () => {
+    const mfg = block(techServiceSource, 'TECH-MANUFACTURING-SERVICES')
     expect(mfg).toContain('智能制造与生产管理服务')
     expect(techServiceSource).toContain('MANUFACTURING_SERVICE_TYPES')
-    expect(mfg).toContain("go('/line-upgrade', { type: card.value })")
+    expect(mfg).toContain('openConsult(card.value)')
     expect(mfg).toContain('AI SERVICE CHAIN')
     for (const step of ['需求诊断', '数据准备', '模型/知识', '智能应用', '服务交付', '运营迭代', '计费结算']) {
       expect(techServiceSource).toContain(`zh: '${step}'`)
@@ -105,8 +107,8 @@ describe('B 端制造能力融入技术服务：业务类型与诊断入口', ()
   })
 
   it('深色模式：新增浅底区块提供 data-theme=dark 覆盖，避免白底浅字不可读', () => {
-    expect(lineUpgradeSource).toContain("[data-theme='dark'] .lu-diag")
-    expect(lineUpgradeSource).toContain("[data-theme='dark'] .lu-diag-card")
+    expect(techServiceSource).toContain("[data-theme='dark'] .lu-diag")
+    expect(techServiceSource).toContain("[data-theme='dark'] .lu-diag-card")
     expect(techServiceSource).toContain("[data-theme='dark'] .tech-chain")
     expect(techServiceSource).toContain("[data-theme='dark'] .tech-chain-step")
   })
@@ -124,8 +126,8 @@ describe('B 端制造能力融入技术服务：业务类型与诊断入口', ()
   it('新增公开区块合规：不含价格/ROI/客户数/链主名称/国家级等承诺性表述', () => {
     const forbidden = ['万', '%', 'ROI', '赛力斯', '长安', '国家级', '回本']
     const surfaces = [
-      block(lineUpgradeSource, 'MANUFACTURING-SERVICES'),
       block(techServiceSource, 'MANUFACTURING-SERVICES'),
+      block(techServiceSource, 'TECH-MANUFACTURING-SERVICES'),
       JSON.stringify(MANUFACTURING_SERVICE_TYPES)
     ]
     for (const text of surfaces) {

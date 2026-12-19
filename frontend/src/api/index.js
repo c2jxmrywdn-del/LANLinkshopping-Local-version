@@ -735,7 +735,7 @@ export const adApi = {
  *  登录用户在任意页面（含 /orders 的 PAY 事件）都可上报。避免在后台/账户页产生无意义请求与 401 噪音。 */
 const ANON_TELEMETRY_PATHS = [
   /^\/$/, /^\/mall(?:\/|$)/, /^\/product\//, /^\/activity(?:\/|$)/, /^\/promotions(?:\/|$)/,
-  /^\/about(?:\/|$)/, /^\/tech(?:\/|$)/, /^\/login$/, /^\/register$/, /^\/help(?:\/|$)/, /^\/privacy(?:\/|$)/
+  /^\/about(?:\/|$)/, /^\/scenario(?:\/|$)/, /^\/tech(?:\/|$)/, /^\/login$/, /^\/register$/, /^\/help(?:\/|$)/, /^\/privacy(?:\/|$)/
 ]
 function telemetryPathAllowed() {
   const path = typeof location !== 'undefined' ? (location.pathname || '/') : '/'

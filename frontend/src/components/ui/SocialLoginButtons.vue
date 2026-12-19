@@ -77,7 +77,7 @@
           </svg>
           <div class="google-header-text">
             <h2>使用 Google 帐号登录</h2>
-            <p>前往「LANLinkshopping 综合服务平台」</p>
+            <p>前往「LANLinkshopping 一体化综合服务平台」</p>
           </div>
         </div>
 

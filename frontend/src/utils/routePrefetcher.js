@@ -13,7 +13,7 @@ export const ROUTE_COMPONENT_LOADERS = {
   activity: () => import('../views/ActivityCenter.vue'),
   'merchant-center': () => import('../views/merchant/CenterDashboard.vue'),
   cart: () => import('../views/Cart.vue'),
-  tech: () => import('../views/techservice/TechService.vue')
+  scenario: () => import('../views/techservice/TechService.vue')
 }
 
 /**
