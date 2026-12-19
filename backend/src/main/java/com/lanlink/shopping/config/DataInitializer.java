@@ -272,6 +272,37 @@ public class DataInitializer implements CommandLineRunner {
         seedCampaign(mkCampaign("双十一工业品大促 · 商户报名中", "full_reduce", "red",
                         now.minusDays(1), now.plusDays(15))
                 .setThreshold(new BigDecimal("1000")).setBenefitAmount(new BigDecimal("100")).setJoinable(1));
+
+        // 常青活动（滚动时间窗）：老演示活动过期后活动中心不再空白，按标题幂等
+        seedCampaign(mkCampaign("年终采购季 · 满 500 减 50 券", "coupon", "red",
+                        now.minusDays(1), now.plusDays(45))
+                .setThreshold(new BigDecimal("500")).setBenefitAmount(new BigDecimal("50"))
+                .setPerUserLimit(1).setTotalQuota(2000)
+                .setDescription("年终采购季专享满减券：满 500 元减 50 元，全场通用，每人限领 1 张，结算时选用即可抵扣。"));
+        seedCampaign(mkCampaign("企业大额采购 · 满 2000 减 200 券", "coupon", "purple",
+                        now.minusDays(1), now.plusDays(45))
+                .setThreshold(new BigDecimal("2000")).setBenefitAmount(new BigDecimal("200"))
+                .setPerUserLimit(2).setTotalQuota(1000)
+                .setDescription("面向企业批量采购的满减券：满 2000 元减 200 元，每人限领 2 张，适用于全场工业品与建材商品。"));
+        seedCampaign(mkCampaign("年终工业品采购节 · 满 1000 减 80", "full_reduce", "blue",
+                        now.minusDays(1), now.plusDays(45))
+                .setThreshold(new BigDecimal("1000")).setBenefitAmount(new BigDecimal("80"))
+                .setDescription("活动期间全场满 1000 元自动减 80 元，下单结算时自动生效，无需领券。"));
+        seedCampaign(mkCampaign("建材行业专场 · 满 500 享 98 折", "discount", "blue",
+                        now.minusDays(1), now.plusDays(45))
+                .setThreshold(new BigDecimal("500")).setDiscountRate(new BigDecimal("0.98"))
+                .setScope("ind").setIndId(1L)
+                .setDescription("建材行业商品满 500 元享 98 折，结算时自动应用，与会员折扣互斥取优。"));
+        seedCampaign(mkCampaign("年终限时秒杀 · 全场 9 折（最高减 ¥200）", "flash_sale", "purple",
+                        now.minusDays(1), now.plusDays(7))
+                .setDiscountRate(new BigDecimal("0.90")).setBenefitAmount(new BigDecimal("200"))
+                .setDescription("限时秒杀专场：全场 9 折，单笔最高减 200 元，活动期内下单结算自动生效。"));
+        seedCampaign(mkCampaign("新客注册有礼 · 注册送 100 积分", "register", "gold",
+                        now.minusDays(1), now.plusDays(45)).setRewardPoints(100)
+                .setDescription("新用户注册后可参与领取 100 积分，积分可在会员中心查看并用于消费抵现。"));
+        seedCampaign(mkCampaign("年终采购返积分 · 支付即送 100 积分", "purchase", "gold",
+                        now.minusDays(1), now.plusDays(45)).setRewardPoints(100)
+                .setDescription("活动期间下单并完成支付，即可获得 100 积分奖励，积分自动到账。"));
     }
 
     private Campaign mkCampaign(String title, String type, String accent,
