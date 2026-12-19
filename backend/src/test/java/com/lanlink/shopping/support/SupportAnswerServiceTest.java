@@ -146,17 +146,17 @@ class SupportAnswerServiceTest {
 
     @Test
     void positioningIncludedInWelcomeAndPolicyNotes() throws Exception {
-        assertTrue(answers.welcome().contains("一体化综合服务平台"),
+        assertTrue(answers.welcome().contains("聚合型B2B综合服务平台"),
                 "客服欢迎语应包含平台定位");
-        assertTrue(answers.greeting().contains("一体化综合服务平台"),
+        assertTrue(answers.greeting().contains("聚合型B2B综合服务平台"),
                 "客服问候语应包含平台定位");
         JsonNode policyZh = new ObjectMapper().readTree(
                 new ClassPathResource("knowledge-base/platform-policy-zh-CN.json").getInputStream());
-        assertTrue(policyZh.path("note").asText().contains("一体化综合服务平台"),
+        assertTrue(policyZh.path("note").asText().contains("聚合型B2B综合服务平台"),
                 "中文知识库 note 应包含平台定位");
         JsonNode policyEn = new ObjectMapper().readTree(
                 new ClassPathResource("knowledge-base/platform-policy-en-US.json").getInputStream());
-        assertTrue(policyEn.path("note").asText().contains("一体化综合服务平台"),
+        assertTrue(policyEn.path("note").asText().contains("聚合型B2B综合服务平台"),
                 "英文知识库 note 应包含平台定位");
     }
 

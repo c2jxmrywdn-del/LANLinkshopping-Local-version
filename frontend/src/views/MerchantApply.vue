@@ -6,7 +6,7 @@
         <span class="pulse-dot"></span>
         <span>LANLink B2B 商户入驻通道 · 安全合规体系</span>
       </div>
-      <h1 class="hero-title">携手共建一体化工业与建材数字供应链</h1>
+      <h1 class="hero-title">携手共建聚合型工业与建材数字供应链</h1>
       <p class="hero-desc">
         依托全链路资质审核与自动初筛风控引擎，全程遵循《数据安全法》与《个人信息保护法》商户核心财务与法人信息采用 <strong>AES-256-GCM 银行级加密</strong>，保障商户企业资产与数据隐私
       </p>

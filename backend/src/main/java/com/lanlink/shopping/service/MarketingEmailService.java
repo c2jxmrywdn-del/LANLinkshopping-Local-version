@@ -81,7 +81,7 @@ public class MarketingEmailService {
         Map<String, UserProfile> profilesByEmail = loadProfilesByEmail();
         String subject = normalizeSubject(campaign.getSubject());
         String body = campaign.getText().trim()
-                + "\n\n---\n这是一封厂小二商业推广邮件（厂小二 · 一体化综合服务平台）"
+                + "\n\n---\n这是一封厂小二商业推广邮件（厂小二 · 聚合型B2B综合服务平台）"
                 + "\n如不希望继续接收此类邮件，请通过以下链接退订：\n"
                 + campaign.getUnsubscribeUrl().trim();
 

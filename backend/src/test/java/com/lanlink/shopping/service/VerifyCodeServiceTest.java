@@ -164,7 +164,7 @@ class VerifyCodeServiceTest {
             assertEquals("LANLinkshopping <noreply@example.com>", payload.get("from").asText());
             assertEquals("buyer@example.com", payload.get("to").get(0).asText());
             assertEquals("【厂小二】邮箱验证码", payload.get("subject").asText());
-            assertTrue(payload.get("html").asText().contains("一体化综合服务平台"));
+            assertTrue(payload.get("html").asText().contains("聚合型B2B综合服务平台"));
             assertTrue(payload.get("html").asText().contains("验证码 5 分钟内有效，请勿泄露给他人"));
             assertTrue(payload.get("html").asText().matches("(?s).*\\b\\d{6}\\b.*"));
         } finally {
@@ -186,8 +186,8 @@ class VerifyCodeServiceTest {
         ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
         verify(client).sendMessage(eq("buyer@example.com"), eq("【厂小二】邮箱验证码"),
                 text.capture(), html.capture(), anyString());
-        assertTrue(text.getValue().contains("一体化综合服务平台"));
-        assertTrue(html.getValue().contains("一体化综合服务平台"));
+        assertTrue(text.getValue().contains("聚合型B2B综合服务平台"));
+        assertTrue(html.getValue().contains("聚合型B2B综合服务平台"));
         assertTrue(text.getValue().contains("验证码 5 分钟内有效，请勿泄露给他人"));
     }
 

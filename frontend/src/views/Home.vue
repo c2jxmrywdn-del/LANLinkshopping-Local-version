@@ -171,7 +171,7 @@ import PlatformInvitedBadge from '../components/merchant/PlatformInvitedBadge.vu
  *   3) IntersectionObserver 不可用时立即加载，保持老浏览器可用。
  * 两区实测 top≈1044 / 3130（1440×900）；未加载时给容器最小占位高度（避免零面积相交误触发并减轻滚动跳变），25% 可见才加载。
  */
-const brandEyebrow = BRAND_MASK_ENABLED ? `${DISPLAY_BRAND} · 一体化综合服务平台` : 'LANLINK SHOPPING · CONNECTED COMMERCE'
+const brandEyebrow = BRAND_MASK_ENABLED ? `${DISPLAY_BRAND} · 聚合型B2B综合服务平台` : 'LANLINK SHOPPING · CONNECTED COMMERCE'
 const brandSelectionLabel = BRAND_MASK_ENABLED ? `${DISPLAY_BRAND} 精选` : 'LANLINK SELECTION'
 
 function lazyHeavy(importer, onReady, onFail) {

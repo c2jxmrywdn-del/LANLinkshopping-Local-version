@@ -14,10 +14,10 @@
     <section class="about-hero">
       <div class="hero-copy">
         <span class="eyebrow">ABOUT 厂小二</span>
-        <div class="hero-positioning">一体化综合服务平台</div>
+        <div class="hero-positioning">聚合型B2B综合服务平台</div>
         <h1>让采购、商品与增长<br /><em>在同一个网络里连接</em></h1>
         <p>
-          厂小二 是一体化综合服务平台，面向 B2B 供应链与场景化服务，将商品展示、在线交易、会员营销、商户经营、场景化服务与平台运营
+          厂小二 是聚合型B2B综合服务平台，面向 B2B 场景，将商品展示、在线交易、会员营销、商户经营与平台运营
           汇聚到同一套数字化交易链路中
         </p>
         <div class="hero-actions">

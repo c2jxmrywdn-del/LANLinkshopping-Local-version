@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "locale": "en-US",
-  "note": "English corpus of 厂小二 platform business policies (一体化综合服务平台 / integrated B2B supply chain and scenario-based service platform), indexed into the vector knowledge base so the assistant can answer English questions from real site facts. Specific amounts / turnaround / discounts follow the product page and contract terms.",
+  "note": "English corpus of 厂小二 platform business policies (聚合型B2B综合服务平台 / aggregated B2B integrated service platform), indexed into the vector knowledge base so the assistant can answer English questions from real site facts. Specific amounts / turnaround / discounts follow the product page and contract terms.",
   "entries": [
     {
       "id": "policy-payment-methods-en",

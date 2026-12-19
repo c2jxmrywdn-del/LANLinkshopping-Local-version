@@ -11,7 +11,7 @@
       <div class="auth__brand-inner">
         <!-- 品牌字标与首页同一套：LAN / shopping 白，Link 琥珀不要改成单色 -->
         <BrandWordmark class="auth__logo" size="clamp(28px, 3.2vw, 40px)" />
-        <div class="auth__positioning">厂小二 · 一体化综合服务平台</div>
+        <div class="auth__positioning">厂小二 · 聚合型B2B综合服务平台</div>
         <h1 class="auth__claim">聚合 · 连接 · 一体多元解决方案</h1>
         <p class="auth__desc">面向 B2B 供应链与场景化服务的一体化综合平台，覆盖商品、订单、钱包、账期、会员、物流全链路、场景化服务</p>
         <ul class="auth__points">

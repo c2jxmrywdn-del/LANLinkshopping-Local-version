@@ -111,7 +111,7 @@
         <div class="footer-brand">
           <BrandWordmark class="footer-wordmark" light />
           <p>让每一次连接，都产生价值</p>
-          <small>一体化综合服务平台</small>
+          <small>聚合型B2B综合服务平台</small>
         </div>
         <div class="footer-links">
           <button type="button" @click.stop="$router.push('/mall')">商城</button>

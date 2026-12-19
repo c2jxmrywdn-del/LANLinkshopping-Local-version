@@ -1115,7 +1115,7 @@ function applyDomLocale(){
   _stripIdeographicFullStops(document.body)
   // 标题所有权收口到 utils/seo.js：路由级 TDK 生效期间保持路由标题，
   // 否则回落到语言级兜底标题（原先直接改写 document.title 会覆盖路由级注入）
-  applyLocaleTitle(locale.value==='en-US' ? 'LANLinkshopping · Integrated Service Platform' : 'LANLinkshopping · 一体化综合服务平台')
+  applyLocaleTitle(locale.value==='en-US' ? 'LANLinkshopping · Aggregated B2B Integrated Service Platform' : 'LANLinkshopping · 聚合型B2B综合服务平台')
   _domApplying=false
   _observeDom()
 }
