@@ -31,7 +31,7 @@
       <div class="grid-details">
         <div class="detail-cell">
           <span class="field-label">收款人全称 (户名)</span>
-          <span class="field-value">{{ bankInfo.legalPerson || bankInfo.legalPersonMasked || '深圳市高新工业智联科技有限公司' }}</span>
+          <span class="field-value">{{ bankInfo.legalPerson || bankInfo.legalPersonMasked || '重庆市高新工业智联科技有限公司' }}</span>
         </div>
         <div class="detail-cell">
           <span class="field-label">纳税人识别号 / 统一信用代码</span>

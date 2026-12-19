@@ -236,7 +236,7 @@
         </a-col>
       </a-row>
       <a-form-item label="发货地址（将自动匹配 GIS 地图发货枢纽）">
-        <a-textarea v-model:value="form.senderAddress" :rows="2" maxlength="200" placeholder="发货仓库详细地址（如：江苏省苏州市工业园区...）" />
+        <a-textarea v-model:value="form.senderAddress" :rows="2" maxlength="200" placeholder="发货仓库详细地址（如：重庆市渝北区龙溪街道...）" />
       </a-form-item>
     </a-form>
   </a-modal>

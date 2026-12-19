@@ -425,7 +425,7 @@ const L = {
   bankEditCancel: '取消',
   bankEditTip: '对公账户信息经 AES-256-GCM 工业级加密存储，更新后将作为买家对公电汇及平台结算汇款凭据',
   bankName: '开户银行全称（含支行）',
-  bankNamePh: '如：中国工商银行股份有限公司深圳科技园支行',
+  bankNamePh: '如：中国工商银行股份有限公司重庆渝北支行',
   bankAccount: '对公银行账号',
   bankAccountPh: '请输入 8~35 位数字或字母银行账号',
   details: '结算明细',

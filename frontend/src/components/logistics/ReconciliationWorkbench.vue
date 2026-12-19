@@ -188,7 +188,7 @@
           <a-input v-model:value="importForm.billPeriod" placeholder="如 2026-11" maxlength="7" />
         </a-form-item>
         <a-form-item label="对账批次说明">
-          <a-input v-model:value="importForm.remark" placeholder="如 2026年11月华东线重货大宗账期结算" />
+          <a-input v-model:value="importForm.remark" placeholder="如 2026年11月重庆线重货大宗账期结算" />
         </a-form-item>
         <a-form-item label="账单明细快速填报 (支持批量粘贴或一键载入样例)">
           <div style="margin-bottom: 6px;">

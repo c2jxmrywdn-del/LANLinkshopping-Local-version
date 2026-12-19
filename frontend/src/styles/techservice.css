@@ -517,6 +517,7 @@ html[data-theme='dark'] .tech-progress { background: rgba(255, 255, 255, 0.1); }
 }
 
 .tech-marquee-row { display: flex; align-items: center; gap: 10px; }
+.tech-marquee-static { flex-wrap: wrap; }
 .tech-logo-pill {
   display: inline-flex;
   align-items: center;

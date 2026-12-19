@@ -36,7 +36,7 @@
           <a-input v-model:value="form.phone" placeholder="11 位手机号" maxlength="11" inputmode="numeric" />
         </a-form-item>
         <a-form-item label="省市区" name="region">
-          <a-input v-model:value="form.region" placeholder="如：广东省 深圳市 南山区（选填）" maxlength="64" />
+          <a-input v-model:value="form.region" placeholder="如：重庆市 渝北区 龙溪街道（选填）" maxlength="64" />
         </a-form-item>
         <a-form-item label="详细地址" name="detail">
           <a-textarea v-model:value="form.detail" :rows="2" placeholder="街道、门牌号等" maxlength="255" />

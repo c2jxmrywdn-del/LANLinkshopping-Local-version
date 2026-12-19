@@ -452,7 +452,7 @@
         <div class="form-grid">
           <a-form-item label="资源名称" required><a-input v-model:value="resourceForm.name" :maxlength="120" /></a-form-item>
           <a-form-item label="所属机构" required><a-input v-model:value="resourceForm.orgName" :maxlength="120" /></a-form-item>
-          <a-form-item label="区域"><a-input v-model:value="resourceForm.region" placeholder="上海 / 杭州 / 苏州" /></a-form-item>
+          <a-form-item label="区域"><a-input v-model:value="resourceForm.region" placeholder="重庆 / 渝北 / 两江新区" /></a-form-item>
           <a-form-item label="资源类型">
             <a-select v-model:value="resourceForm.resourceType" :options="resourceTypeOptions" />
           </a-form-item>

@@ -153,12 +153,12 @@ public class TechServiceDemoDataInitializer implements CommandLineRunner {
 
     private List<TechExpert> seedExperts() {
         List<TechExpert> out = new ArrayList<>();
-        out.add(expert("EXPERT", "周启明", "教授 / 博士生导师", "上海交通大学 机械与动力工程学院",
+        out.add(expert("EXPERT", "周启明", "教授 / 博士生导师", "重庆大学 机械与运载工程学院",
                 "智能制造,机器人", "机器视觉,精密装配,工业机器人",
                 "长期从事机器人视觉引导与精密装配研究，主持多项产学研合作项目，擅长把实验室算法转化为产线可用的工艺方案",
                 "国家重点研发计划课题负责人；授权发明专利 30 余项；曾为多家汽车零部件企业提供技术诊断",
                 1, "ACTIVE", "4.90", 68, "1200", 6, 100));
-        out.add(expert("EXPERT", "林嘉怡", "副教授", "华东理工大学 材料科学与工程学院",
+        out.add(expert("EXPERT", "林嘉怡", "副教授", "重庆理工大学 材料科学与工程学院",
                 "新材料,绿色低碳", "高分子复合材料,导热材料,功能膜",
                 "专注高分子功能材料与界面工程，具备从配方设计到中试放大的完整经验，关注专利技术的产业化可行性",
                 "主持省部级项目 4 项；授权发明专利 20 余项；多项成果完成企业许可",
@@ -168,14 +168,14 @@ public class TechServiceDemoDataInitializer implements CommandLineRunner {
                 "十五年半导体设备与光学检测研发经验，熟悉晶圆厂导入流程与技术验收标准",
                 "曾主导多台套检测设备量产导入；授权发明专利 15 项",
                 1, "ACTIVE", "4.85", 36, "1500", 8, 80));
-        out.add(expert("BROKER", "王思远", "高级技术经纪人", "沪联技术转移中心（示例）",
+        out.add(expert("BROKER", "王思远", "高级技术经纪人", "渝联技术转移中心（示例）",
                 "智能制造,新材料", "需求诊断,技术尽调,交易结构",
                 "累计服务 60 余家企业技术需求，擅长把“企业语言”翻译成“技术语言”，并组织高校团队完成概念验证",
                 "国家技术转移专业人员能力等级培训认证；促成技术交易 20 余项",
                 1, "ACTIVE", "4.90", 96, "800", 4, 95));
-        out.add(expert("BROKER", "赵敏", "技术经纪人", "杭州科创服务联盟（示例）",
+        out.add(expert("BROKER", "赵敏", "技术经纪人", "重庆两江科创服务联盟（示例）",
                 "新能源,数字经济", "成果转化,开放许可,政策申报",
-                "熟悉长三角技术转移与专利开放许可政策，擅长为中小企业设计“先使用后付费”的许可方案",
+                "熟悉成渝地区技术转移与专利开放许可政策，擅长为中小企业设计“先使用后付费”的许可方案",
                 "参与多项地方专利转化项目；服务企业 40 余家",
                 1, "ACTIVE", "4.75", 58, "600", 6, 85));
         out.add(expert("BROKER", "孙博", "知识产权运营顾问", "知产运营工作室（示例）",
@@ -212,36 +212,36 @@ public class TechServiceDemoDataInitializer implements CommandLineRunner {
 
     private List<TechOrganization> seedOrganizations() {
         List<TechOrganization> out = new ArrayList<>();
-        out.add(org("上海技术交易所（生态参考）", "EXCHANGE", "公开资料可查",
-                "国家级技术交易场所（公开资料）；平台拟以会员/经纪机构方式对接，具体合作以书面协议为准",
-                "上技", "上海", "提供技术交易、成果转化与知识产权运营的公开规则参考",
-                "https://www.stte.com", 0, "POTENTIAL", 100));
+        out.add(org("重庆公共产权交易所（生态参考）", "EXCHANGE", "公开资料可查",
+                "重庆市属国有重点企业（公开资料）；平台拟以会员/经纪机构方式对接，具体合作以书面协议为准",
+                "重交", "重庆", "提供技术交易、成果转化与知识产权运营的公开规则参考",
+                "https://www.cquae.com", 0, "POTENTIAL", 100, 1));
         out.add(org("中科合创科技成果评价中心（示例）", "EVALUATION", "演示脱敏",
                 "科技成果评价合作机构示例；平台仅提供材料辅导与流程跟踪，评价结论由机构出具",
                 "中科", "北京", "面向科技成果评价、项目验收与高企申报等场景提供第三方评价服务",
-                "", 0, "POTENTIAL", 90));
+                "", 0, "POTENTIAL", 90, 0));
         out.add(org("杭州技术转移转化中心（生态参考）", "OTHER", "公开资料可查",
                 "地方技术转移转化服务节点（公开资料）；合作以书面协议为准",
                 "杭转", "杭州", "围绕技术转移、概念验证与技术经理人队伍提供公共服务",
-                "https://kj.hangzhou.gov.cn", 0, "POTENTIAL", 80));
+                "https://kj.hangzhou.gov.cn", 0, "POTENTIAL", 80, 0));
         out.add(org("沪知联知识产权服务（示例）", "AGENCY", "演示脱敏",
                 "知识产权服务机构示例；平台展示其服务能力，具体代理业务由持证机构办理",
                 "沪知", "上海", "提供专利检索、申请、年费管理与维权支持",
-                "", 0, "POTENTIAL", 70));
+                "", 0, "POTENTIAL", 70, 0));
         out.add(org("智专云专利监控（示例）", "SAAS", "演示脱敏",
                 "SaaS 工具服务商示例；订阅开通与数据服务以正式协议为准",
                 "智专", "杭州", "提供专利状态监控、竞争对手动态与年费提醒",
-                "", 0, "POTENTIAL", 60));
-        out.add(org("申城高校技术转移中心（示例）", "UNIVERSITY", "演示脱敏",
+                "", 0, "POTENTIAL", 60, 0));
+        out.add(org("重庆高校技术转移中心（示例）", "UNIVERSITY", "演示脱敏",
                 "高校技术转移机构示例；职务成果处置按高校及主管部门规定执行",
-                "申城", "上海", "负责高校存量专利盘点、披露与转化对接",
-                "", 0, "POTENTIAL", 50));
+                "渝高", "重庆", "负责重庆高校存量专利盘点、披露与转化对接",
+                "", 0, "POTENTIAL", 50, 1));
         return out;
     }
 
     private TechOrganization org(String name, String type, String license, String qualifications,
                                  String logo, String region, String intro, String website,
-                                 int verified, String partnership, int sort) {
+                                 int verified, String partnership, int sort, int status) {
         TechOrganization o = new TechOrganization();
         o.setName(name);
         o.setOrgType(type);
@@ -254,7 +254,7 @@ public class TechServiceDemoDataInitializer implements CommandLineRunner {
         o.setVerified(verified);
         o.setPartnershipStatus(partnership);
         o.setSort(sort);
-        o.setStatus(1);
+        o.setStatus(status);
         organizationMapper.insert(o);
         return o;
     }
@@ -343,19 +343,19 @@ public class TechServiceDemoDataInitializer implements CommandLineRunner {
                 "全国", "国家标准", LocalDate.of(2023, 9, 7),
                 "从法律、技术、经济维度提供专利评估指引，平台快筛参考其方法框架",
                 "https://openstd.samr.gov.cn/", "专利评估", 94);
-        policy("上海市技术交易场所管理细则", "上海市科学技术委员会", "沪科规〔2025〕2号",
-                "上海", "地方规则", LocalDate.of(2025, 4, 1),
-                "明确技术交易场所的设立与管理要求；平台不自行运营交易场所，相关交易鉴证与结算由合作机构办理",
-                "https://stcsm.sh.gov.cn/", "交易场所边界", 92);
-        policy("上海市科技研发与创新服务业高质量发展行动方案", "上海市科学技术委员会", "",
-                "上海", "地方政策", LocalDate.of(2026, 8, 26),
-                "提出引育技术转移示范机构、建设技术交易服务节点与“AI+技术经理人”能力",
-                "https://stcsm.sh.gov.cn/zwgk/ghjh/20260826/dee9bf8c2d1641f98d6f89592c8fbdb5.html",
-                "政府流量 + 平台转化", 90);
-        policy("杭州技术转移转化中心建设与专利许可政策", "杭州市科学技术局", "杭政函〔2026〕107号",
-                "杭州", "地方政策", LocalDate.of(2026, 10, 1),
-                "提出建强技术转移转化中心、壮大技术经理人队伍，并对概念验证中心给予支持",
-                "https://kj.hangzhou.gov.cn/", "概念验证", 88);
+        policy("重庆市促进科技成果转化条例", "重庆市人民代表大会常务委员会", "",
+                "重庆", "地方性法规", LocalDate.of(2020, 6, 1),
+                "明确职务科技成果处置、收益分配与转化服务体系；平台以信息协作与流程辅导方式承接转化落地",
+                "https://wap.cq.gov.cn/ywdt/zwhd/bmdt/202006/t20200601_8627499.html", "成果转化条例", 92);
+        policy("关于支持重庆市科技成果转化的若干财政政策措施（试行）", "重庆市科学技术局、重庆市财政局", "渝科局发〔2026〕58号",
+                "重庆", "地方政策", LocalDate.of(2026, 9, 30),
+                "支持概念验证中心、技术转移机构与成果转化平台建设，对科技型企业孵化器给予后补助",
+                "http://kjj.cq.gov.cn/zwgk_176/zwxxgkml/zcwj/xzgfxwj/202610/t20261010_16211744.html",
+                "财政支持", 90);
+        policy("重庆市科技成果高效转化行动计划（2024—2027年）", "重庆市科学技术局", "",
+                "重庆", "地方政策", LocalDate.of(2025, 1, 7),
+                "实施改革攻坚、体系建设、服务提质、生态优化四大行动，建设国家科技成果转移转化示范区",
+                "https://www.cq.gov.cn/gzh/csts/202503/t20250305_14370762_app.html", "成果快转", 88);
         policy("专利代理条例", "国务院", "国务院令第 706 号", "全国", "行政法规",
                 LocalDate.of(2018, 11, 6),
                 "专利代理业务须由依法设立的专利代理机构办理；平台不直接从事专利代理，相关业务转介持证机构",
@@ -423,12 +423,12 @@ public class TechServiceDemoDataInitializer implements CommandLineRunner {
     private List<TechAchievement> seedAchievements(Long ownerId) {
         List<TechAchievement> out = new ArrayList<>();
         out.add(achievement(ownerId, "面向精密装配的视觉引导机器人标定方法", "PATENT", "CN2024******1",
-                "INVENTION", "有效", "上海某高校（演示脱敏）", "智能制造", "机器视觉",
+                "INVENTION", "有效", "重庆某高校（演示脱敏）", "智能制造", "机器视觉",
                 7, "通过多相机协同与误差补偿，提高精密装配场景下的机器人标定精度与节拍稳定性",
                 "已在汽车零部件装配线完成验证；标定时间缩短 40%", "3C 精密装配、汽车零部件、医疗器械装配",
                 "LICENSE", "850000", 0, 1));
         out.add(achievement(ownerId, "一种高导热石墨烯复合散热膜及其制备方法", "PATENT", "CN2023******8",
-                "INVENTION", "有效", "华东某高校（演示脱敏）", "新材料", "高分子复合材料",
+                "INVENTION", "有效", "重庆某高校（演示脱敏）", "新材料", "高分子复合材料",
                 6, "面向高功率器件的石墨烯复合散热膜，兼顾导热与绝缘性能，具备中试放大基础",
                 "导热系数较传统材料提升 2.3 倍；已完成 100L 中试", "功率器件、动力电池、LED 封装",
                 "ASSIGN", "1200000", 1, 1));

@@ -195,7 +195,7 @@
           <a-form-item label="开户银行全称（含支行）" required>
             <a-input
               v-model:value="bankForm.bankName"
-              placeholder="如：中国工商银行股份有限公司深圳科技园支行"
+              placeholder="如：中国工商银行股份有限公司重庆渝北支行"
             />
           </a-form-item>
           <a-form-item label="对公银行账号" required>

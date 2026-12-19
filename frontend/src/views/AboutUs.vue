@@ -240,7 +240,7 @@ theme="auto"
                   <a-input v-model:value="joinForm.companyName" placeholder="请输入公司全称" allow-clear />
                 </a-form-item>
                 <a-form-item label="意向区域">
-                  <a-input v-model:value="joinForm.city" placeholder="例如：华东 / 上海" allow-clear />
+                  <a-input v-model:value="joinForm.city" placeholder="例如：重庆 / 渝北区" allow-clear />
                 </a-form-item>
               </template>
 

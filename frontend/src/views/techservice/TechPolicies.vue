@@ -149,8 +149,7 @@ const boundaryNotice = ref('')
 const regionOptions = computed(() => [
   { label: isEn.value ? 'All' : '全部', value: 'ALL' },
   { label: isEn.value ? 'National' : '全国', value: '全国' },
-  { label: isEn.value ? 'Shanghai' : '上海', value: '上海' },
-  { label: isEn.value ? 'Hangzhou' : '杭州', value: '杭州' }
+  { label: isEn.value ? 'Chongqing' : '重庆', value: '重庆' }
 ])
 const filteredPolicies = computed(() =>
   region.value === 'ALL' ? policies.value : policies.value.filter((p) => p.region === region.value))

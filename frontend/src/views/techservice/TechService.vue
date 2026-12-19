@@ -150,7 +150,8 @@
             ? 'Policy references and institution profiles are shown for context. Cooperation with any institution is subject to a written agreement; platform listings do not constitute government recognition or endorsement.'
             : '政策依据与机构资料仅作背景展示；与任何机构的合作以书面协议为准，平台展示不构成政府认定或背书'"
         />
-        <Marquee :repeat="2" duration="46s" pause-on-hover gap="0.75rem">
+        <!-- 机构较多时滚动展示；仅 2–3 家时静态成行，避免滚动副本不足露出空白 -->
+        <Marquee v-if="organizations.length > 3" :repeat="2" duration="46s" pause-on-hover gap="0.75rem">
           <div class="tech-marquee-row">
             <div v-for="org in organizations" :key="org.orgId" class="tech-logo-pill">
               <span>{{ org.logoText || org.name.slice(0, 2) }}</span>
@@ -159,6 +160,13 @@
             </div>
           </div>
         </Marquee>
+        <div v-else class="tech-marquee-row tech-marquee-static">
+          <div v-for="org in organizations" :key="org.orgId" class="tech-logo-pill">
+            <span>{{ org.logoText || org.name.slice(0, 2) }}</span>
+            {{ org.name }}
+            <small>{{ org.partnershipStatus === 'PARTNER' ? (isEn ? 'Partner' : '已签约') : (isEn ? 'Reference' : '拟合作/参考') }}</small>
+          </div>
+        </div>
         <div class="tech-note tech-mt">
           <Landmark :size="20" :stroke-width="1.9" aria-hidden="true" />
           <div>

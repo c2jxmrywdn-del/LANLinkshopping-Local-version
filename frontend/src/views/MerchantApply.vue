@@ -159,7 +159,7 @@
                 </a-col>
                 <a-col :span="12">
                   <a-form-item label="法定代表人身份证号" required extra="18位二代居民身份证号（末位可为 X）">
-                    <a-input v-model:value="form.legalIdCard" size="large" placeholder="如：110101198503151234" :maxlength="18" allow-clear />
+                    <a-input v-model:value="form.legalIdCard" size="large" placeholder="如：500112198503151234" :maxlength="18" allow-clear />
                   </a-form-item>
                 </a-col>
               </a-row>
@@ -172,7 +172,7 @@
                 </a-col>
                 <a-col :span="12">
                   <a-form-item label="开户银行及具体支行名称" required extra="包含具体总行及支行名称">
-                    <a-input v-model:value="form.bankName" size="large" placeholder="如：招商银行股份有限公司北京建国门支行" allow-clear />
+                    <a-input v-model:value="form.bankName" size="large" placeholder="如：中国工商银行股份有限公司重庆渝北支行" allow-clear />
                   </a-form-item>
                 </a-col>
               </a-row>
@@ -191,7 +191,7 @@
               </a-row>
 
               <a-form-item label="企业经营场所与注册地址" required extra="需与营业执照登记住所一致或为实际办公仓库地址">
-                <a-input v-model:value="form.businessAddress" size="large" placeholder="例如：北京市海淀区中关村南大街1号科技大厦8层801" allow-clear />
+                <a-input v-model:value="form.businessAddress" size="large" placeholder="例如：重庆市渝北区金开大道西段106号" allow-clear />
               </a-form-item>
 
               <div class="step-footer between">
@@ -678,12 +678,12 @@ const form = reactive({
   joinType: '入驻',
   joinCode: '',
   legalPerson: '张建国',
-  legalIdCard: '110101198503151234',
+  legalIdCard: '500112198503151234',
   bankAccount: '6222021001123456789',
-  bankName: '招商银行股份有限公司北京建国门支行',
+  bankName: '中国工商银行股份有限公司重庆渝北支行',
   contactPhone: '13700000002',
   contactEmail: 'merchant.apply@lanlink.com',
-  businessAddress: '北京市海淀区中关村南大街1号科技大厦8层801',
+  businessAddress: '重庆市渝北区金开大道西段106号',
   taxRegNo: '',
   hasSpecialPermit: false,
   specialPermitName: '',

@@ -163,7 +163,7 @@ const synthesizedMapRoute = computed(() => {
 
   // 根据收货地址智能提取目标城市（支持中英文拼音如 Chongqing / 重庆）
   const destCity = parseCityFromAddress(props.waybill?.receiverAddress)
-  const originCity = parseCityFromAddress(props.waybill?.senderAddress) || '深圳'
+  const originCity = parseCityFromAddress(props.waybill?.senderAddress) || '重庆'
   const isReverse = props.waybill?.waybillDirection === 'reverse' || (typeof props.waybill?.waybillNo === 'string' && props.waybill.waybillNo.startsWith('RW'))
 
   // 沿国家骨干物流走廊（如 G65、G4、G42 等）合成途经枢纽路线（支持逆向退运）

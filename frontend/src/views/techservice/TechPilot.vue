@@ -34,7 +34,7 @@
           <article v-for="r in resources" :key="r.resourceId" class="tech-card">
             <div class="tech-card-top">
               <span class="tech-chip cyan">{{ typeLabel(r.resourceType) }}</span>
-              <span class="tech-chip">{{ r.region || '长三角' }}</span>
+              <span class="tech-chip">{{ r.region || '重庆' }}</span>
             </div>
             <h3>{{ r.name }}</h3>
             <p>{{ r.capabilities || '能力范围待机构补充' }}</p>
