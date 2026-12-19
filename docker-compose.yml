@@ -569,10 +569,11 @@ services:
       AI_QWEN_BASE_URL: ${AI_QWEN_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
       AI_DEEPSEEK_API_KEY: ${AI_DEEPSEEK_API_KEY:-}
       AI_DEEPSEEK_BASE_URL: ${AI_DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}
-      # 安全待办：本行的仓库内默认值会遮蔽 .env 里的 OUTBOUND_KEY_SECRET（应用按
-      # AI_OUTBOUND_KEY_SECRET > OUTBOUND_KEY_SECRET 取值）。轮换主密钥后旧渠道密文不可解，
-      # 需在管理端重新录入全部渠道 API Key，因此此处不做静默改动。
-      AI_OUTBOUND_KEY_SECRET: ${AI_OUTBOUND_KEY_SECRET:-lanlink-outbound-key-dev-secret}
+      # 出站渠道密钥加密主密钥（应用按 AI_OUTBOUND_KEY_SECRET > OUTBOUND_KEY_SECRET 取值）。
+      # 真实值只写根 .env（勿提交）；此处不再回填仓库内公开默认值——留空时 OutboundModelConfigService
+      # 启动即 fail-fast，避免用公开常量加密渠道 API Key（库备份泄露即可解密）。轮换主密钥后旧密文不可解，
+      # 需在管理端重新录入全部渠道 API Key（或同步用新主密钥重加密 api_key_cipher）。
+      AI_OUTBOUND_KEY_SECRET: ${AI_OUTBOUND_KEY_SECRET:-}
       AI_OUTBOUND_ALLOWED_HOSTS: ${AI_OUTBOUND_ALLOWED_HOSTS:-api.deepseek.com,dashscope.aliyuncs.com,dashscope-intl.aliyuncs.com,api.xiaomimimo.com,open.bigmodel.cn,api.openai.com,api.moonshot.cn,api.siliconflow.cn,localhost,127.0.0.1,host.docker.internal,lanlink-ai-gateway,ai-gateway,ollama,llama-cpp}
       # ---- 高德商业图源凭据（仅后端持有，登录后经 /logistics/map-config 下发；留空=前端用内置矢量底图）----
       AMAP_KEY: ${AMAP_KEY:-}
@@ -592,8 +593,8 @@ services:
       AI_LONG_CONTEXT_CHARS: ${AI_LONG_CONTEXT_CHARS:-1200}
       # HNSW 查询期召回参数（RediSearch KNN EF_RUNTIME，默认 64；越大召回越全、延迟略升）
       AI_KB_EF_RUNTIME: ${AI_KB_EF_RUNTIME:-64}
-      # 出站渠道密钥加密主密钥（代码读取变量名为 OUTBOUND_KEY_SECRET，必须与 .env 一致，否则重启后旧密文解不开）
-      OUTBOUND_KEY_SECRET: ${OUTBOUND_KEY_SECRET:-lanlink-outbound-dev-secret}
+      # 出站渠道密钥加密主密钥旧名兼容（代码优先读 AI_OUTBOUND_KEY_SECRET；同样不再回填仓库内公开默认值）
+      OUTBOUND_KEY_SECRET: ${OUTBOUND_KEY_SECRET:-}
       # ---- 本地 AI 网关（OpenAI 兼容 + Ollama qwen2.5）：价格情报台等真实模型调用走这里 ----
       AI_GATEWAY_ENABLED: ${AI_GATEWAY_ENABLED:-true}
       AI_GATEWAY_BASE_URL: ${AI_GATEWAY_BASE_URL:-http://lanlink-ai-gateway:8090/v1}
@@ -1066,6 +1067,7 @@ services:
       MAIL_PASSWORD: ""
       SUPPORT_PROXY_SECRET: ""
       OUTBOUND_KEY_SECRET: ""
+      AI_OUTBOUND_KEY_SECRET: ""
     volumes:
       - ./ai-gateway/metrics:/metrics:ro
       # 训练旁路 trace（prompt/response 语料）持久化到宿主机 ai-gateway/data/traces
