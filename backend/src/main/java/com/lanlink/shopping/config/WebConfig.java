@@ -17,9 +17,6 @@ public class WebConfig implements WebMvcConfigurer {
     private final AuthRateLimitInterceptor authRateLimitInterceptor;
     private final AuthInterceptor authInterceptor;
     private final com.lanlink.shopping.integration.security.PermInterceptor permInterceptor;
-    /** 可选：纯配置单测不注入时跳过 Prometheus Token 拦截器注册。 */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private PrometheusTokenInterceptor prometheusTokenInterceptor;
 
     @Value("${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
     private String allowedOriginPatterns;
@@ -142,11 +139,9 @@ public class WebConfig implements WebMvcConfigurer {
         }
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/**");
-        // Prometheus 可选 Bearer Token：AuthInterceptor 之后、Perm 之前；health 不注册。
-        if (prometheusTokenInterceptor != null) {
-            registry.addInterceptor(prometheusTokenInterceptor)
-                    .addPathPatterns("/actuator/prometheus");
-        }
+        // 注：/actuator/prometheus 由 Actuator 自己的 WebMvcEndpointHandlerMapping 处理，
+        // 本类注册的 MVC 拦截器不会进入其执行链；指标端点的来源限制与 Bearer Token 由
+        // PrometheusTokenFilter（Servlet Filter，DispatcherServlet 之前）负责。
         // 权限校验：AuthInterceptor 之后执行（先保证登录与身份识别）
         registry.addInterceptor(permInterceptor)
                 .addPathPatterns("/**");

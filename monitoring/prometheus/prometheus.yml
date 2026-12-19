@@ -32,6 +32,12 @@ scrape_configs:
   - job_name: "shopping-backend"
     # Spring Boot context-path=/api，actuator 路径随 context-path 前缀
     metrics_path: "/api/actuator/prometheus"
+    # 后端已启用 PROMETHEUS_TOKEN（真实值只存根 .env，不进仓库）。与 ai-gateway 同方案：
+    # 经只读挂载的 credentials_file 携带 Bearer，文件内容 = .env 的 PROMETHEUS_TOKEN；
+    # 轮换时两处同步更新并重建 backend 与 prometheus 容器。
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/backend_metrics_token
     static_configs:
       - targets: ["backend:8080"]
         labels:

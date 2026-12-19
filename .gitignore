@@ -87,6 +87,7 @@ skills-lock.json
 ai-gateway/metrics/
 # Prometheus /metrics 鎶撳彇閴存潈 token锛堢湡瀹炲€间笌鏍?.env 鐨?GATEWAY_METRICS_TOKEN 鍚屽€硷級
 monitoring/prometheus/metrics_token
+monitoring/prometheus/backend_metrics_token
 *.tmp
 
 # 文档目录与办公文档（严禁上传）：

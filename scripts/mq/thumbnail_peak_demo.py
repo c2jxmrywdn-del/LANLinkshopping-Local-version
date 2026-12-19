@@ -189,8 +189,11 @@ def dlq_depth(base: str, user: str, password: str, vhost: str, queue: str) -> in
 METRIC_RE = re.compile(r"^(?P<name>[a-zA-Z_:]+)(?P<labels>\{[^}]*\})?\s+(?P<value>[-0-9.eE+]+)$")
 
 
-def scrape_metrics(backend: str) -> dict:
+def scrape_metrics(backend: str, metrics_token: str = "") -> dict:
     req = urllib.request.Request(backend.rstrip("/") + "/actuator/prometheus")
+    # 后端启用 PROMETHEUS_TOKEN 后必须携带 Authorization: Bearer（见 PrometheusTokenFilter）
+    if metrics_token:
+        req.add_header("Authorization", "Bearer " + metrics_token)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             text = resp.read().decode("utf-8", "replace")
@@ -261,6 +264,8 @@ def main() -> int:
     ap.add_argument("--queue", default="q.attachment.process")
     ap.add_argument("--dlq", default="q.attachment.dlq")
     ap.add_argument("--settle", type=int, default=240, help="等待排空的最长秒数")
+    # 后端启用 PROMETHEUS_TOKEN 时读取 /actuator/prometheus 需携带 Bearer；默认取环境变量
+    ap.add_argument("--metrics-token", default=os.environ.get("PROMETHEUS_TOKEN", ""))
     ap.add_argument("--out", default="")
     args = ap.parse_args()
 
@@ -278,7 +283,7 @@ def main() -> int:
               % (args.rmq, args.rmq_user or "(空)"))
         return 3
 
-    before = scrape_metrics(args.backend)
+    before = scrape_metrics(args.backend, args.metrics_token)
     q0 = queue_state(args.rmq, args.rmq_user, args.rmq_pass, args.vhost, args.queue)
     if q0["nodes"] == 0:
         print("! 队列 %s 在所有节点上都不存在，缩略图链路未以 MQ 模式启动" % args.queue)
@@ -322,7 +327,7 @@ def main() -> int:
         stop = True
         sampler_thread.join(timeout=3)
 
-    after = scrape_metrics(args.backend)
+    after = scrape_metrics(args.backend, args.metrics_token)
     q1 = queue_state(args.rmq, args.rmq_user, args.rmq_pass, args.vhost, args.queue)
     dlq = dlq_depth(args.rmq, args.rmq_user, args.rmq_pass, args.vhost, args.dlq)
 

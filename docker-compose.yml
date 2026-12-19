@@ -374,6 +374,8 @@ services:
       # /metrics 抓取鉴权（Bearer）：内容 = 根 .env 的 GATEWAY_METRICS_TOKEN（文件已 gitignore）。
       # 必须先于 up 创建该文件，否则 Docker 会把缺失的宿主路径挂成空目录，抓取将持续 401。
       - ./monitoring/prometheus/metrics_token:/etc/prometheus/metrics_token:ro
+      # 后端 /api/actuator/prometheus 抓取鉴权（Bearer）：内容 = 根 .env 的 PROMETHEUS_TOKEN（已 gitignore）。
+      - ./monitoring/prometheus/backend_metrics_token:/etc/prometheus/backend_metrics_token:ro
       - prometheus-data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
@@ -678,6 +680,10 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
       LANLINK_MQ_ORDER_FLOW: ${LANLINK_MQ_ORDER_FLOW:-mq}
       LANLINK_MQ_NOTIFY_FLOW: ${LANLINK_MQ_NOTIFY_FLOW:-mq}
+      # ---- 指标端点鉴权（API-10）：/api/actuator/prometheus Bearer Token ----
+      # 真实值只写根 .env（勿提交）；设置后 Prometheus 需经 credentials_file 携带
+      # Authorization: Bearer，留空则退回「仅回环/内网可读」并启动 WARN。
+      PROMETHEUS_TOKEN: ${PROMETHEUS_TOKEN:-}
     # 让容器内 host.docker.internal 稳定解析到宿主机（Docker Desktop 自带，Linux 靠此行生效）
     extra_hosts:
       - "host.docker.internal:host-gateway"
