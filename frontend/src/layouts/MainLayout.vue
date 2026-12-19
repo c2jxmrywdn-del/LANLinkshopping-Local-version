@@ -4,7 +4,6 @@
       <div class="header-inner">
         <div class="logo" @click="$router.push('/')">
           <BrandWordmark class="logo-text" />
-          <span class="logo-sub">聚合型B2B综合服务平台</span>
         </div>
         <div class="nav-shell" ref="navShell" @mouseleave="scheduleCloseMallMenu">
           <a-menu
@@ -465,9 +464,6 @@ function secretTap() {
 .header.is-scrolled { box-shadow: 0 6px 24px rgba(8, 15, 30, 0.28); }
 .header-inner { max-width: 1400px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; height: 64px; }
 .logo { display: flex; align-items: center; color: #fff; font-size: 21px; font-weight: 700; cursor: pointer; margin-right: 24px; white-space: nowrap; }
-/* 顶栏副标题：玻璃小胶囊（金色菱形 + 细描边 + 内高光）；文本节点保持「聚合型B2B综合服务平台」原样以兼容 i18n DOM 词典 */
-.logo-sub { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; padding: 4px 10px 4px 8px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.05)); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 4px 12px rgba(8,15,30,.22); color: rgba(255,255,255,.88); font-size: 11px; font-weight: 600; letter-spacing: .05em; line-height: 1.2; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.logo-sub::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 1.5px; transform: rotate(45deg); background: linear-gradient(135deg, var(--ll-brand-gold-soft, #F6D38A), var(--ll-amber, #F59E0B)); box-shadow: 0 0 8px rgba(245,158,11,.55); }
 .nav-shell { position: relative; flex: 1; min-width: 0; overflow: visible; }
 .nav { background: transparent; border-bottom: none; }
 /* 导航交互态：未选中柔白，选中文字用亮青 --ll-cyan（可读性更佳）+ 指示条 --ll-accent-gradient 天蓝→青，与后台激活色同源 */
@@ -551,7 +547,7 @@ function secretTap() {
   .nav-shell::-webkit-scrollbar { display: none; }
   .nav { white-space: nowrap; }
   .logo { margin-right: 10px; }
-  .logo-text, .logo-sub { display: none; }
+  .logo-text { display: none; }
   .header :deep(.ant-menu-horizontal .ant-menu-item) { font-size: 13px; padding-inline: 10px; }
   .right { gap: 6px; margin-left: auto; }
   /* 窄屏只保留图标，避免消息/购物车/用户名把顶栏挤爆 */

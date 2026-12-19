@@ -13,6 +13,7 @@ import aboutSource from '../views/AboutUs.vue?raw'
 import heroBentoSource from '../components/home/HeroBento.vue?raw'
 import homeSource from '../views/Home.vue?raw'
 import customerCommSource from '../views/admin/CustomerCommunicationCenter.vue?raw'
+import mainLayoutSource from '../layouts/MainLayout.vue?raw'
 
 describe('品牌永久口径（厂小二）', () => {
   it('平台 slug 与公开基址保持单一预留入口', () => {
@@ -104,6 +105,11 @@ describe('品牌永久口径（厂小二）', () => {
     expect(aboutSource).toContain("brandMaskEnabled ? 'JOIN 厂小二' : 'JOIN LANLINK'")
     expect(aboutSource).toContain("brandMaskEnabled ? '厂小二 为个人毕业设计项目")
     expect(aboutSource).toContain("content: '服务网络'")
+  })
+
+  it('顶栏仅保留厂小二字标：副标题胶囊已移除，页脚定位说明保留', () => {
+    expect(mainLayoutSource).not.toContain('logo-sub')
+    expect(mainLayoutSource).toContain('<small>聚合型B2B综合服务平台</small>')
   })
 
   it('首页 Hero Bento 为纯装饰且无旧品牌与编造数字', () => {
