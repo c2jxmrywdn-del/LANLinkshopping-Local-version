@@ -8,6 +8,7 @@ import { applyRouteCapabilities } from './capabilityMap'
 import { capabilityRedirect } from './capabilityGuard'
 import { useCapabilityStore } from '../store/capability'
 import { message } from 'ant-design-vue'
+import { isScenarioJumpLocked, readScenarioAnchorOffset } from '../utils/scenarioNav'
 /**
  * 登录态以 Pinia store 为准（localStorage 只是缓存快照，可被本地篡改、也可能已过期）
  * store 尚未水合时（例如硬刷新后首次导航）回落到快照，仅用于避免首屏闪回登录页；
@@ -159,11 +160,19 @@ const routes=[{path:'/',component:MainLayout,children:[
 ]},
 // 全站 404 兜底：未知 URL 渲染引导页而非整页死白
 {path:'/:pathMatch(.*)*',name:'not-found',component:()=>import('../views/NotFound.vue')}]
-// 路由滚动策略：前进/新页面一律回到顶部；浏览器后退恢复原位置；带 hash 时定位到锚点
+// 路由滚动策略：前进/新页面一律回到顶部；浏览器后退恢复原位置；带 hash 时定位到锚点。
+// 场景服务（/scenario）的锚点使用组件实测写入的 --ll-scenario-anchor-offset（顶栏+sticky 导航+呼吸留白），
+// 与组件内点击滚动保持同一偏移，避免先落到被 sticky 导航遮挡的位置再跳一次；点击平滑滚动期间由锁跳过二次滚动。
 function scrollBehavior(to,from,savedPosition){
   if(savedPosition)return savedPosition
+  if(to.path==='/scenario'&&isScenarioJumpLocked())return false
   if(to.hash){
-    try{if(document.querySelector(to.hash))return {el:to.hash,top:96,behavior:'auto'}}catch(e){/* 非法选择器忽略 */}
+    try{
+      if(document.querySelector(to.hash)){
+        const top=to.path==='/scenario'?Math.round(readScenarioAnchorOffset()):96
+        return {el:to.hash,top,behavior:'auto'}
+      }
+    }catch(e){/* 非法选择器忽略 */}
   }
   return {left:0,top:0}
 }

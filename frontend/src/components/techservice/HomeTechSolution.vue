@@ -1,5 +1,5 @@
 <template>
-  <section class="hts" id="tech-solution" aria-labelledby="hts-title">
+  <section class="hts" :class="{ 'is-embedded': embedded }" id="tech-solution" aria-labelledby="hts-title">
     <div class="hts-tint a" aria-hidden="true"></div>
     <div class="hts-tint b" aria-hidden="true"></div>
 
@@ -156,6 +156,11 @@ import WorkOrderForm from './WorkOrderForm.vue'
 import { useUserStore } from '../../store/user'
 import { normalizeBusinessTypeCode } from '../../utils/techWorkOrder'
 
+// embedded：在 /scenario 场景服务页内嵌时隐藏自身顶部标题区与底部 CTA（与区块头部按钮重复），
+// 首页（Home.vue）默认 false，保持原有完整头部与 CTA
+const props = defineProps({
+  embedded: { type: Boolean, default: false }
+})
 const router = useRouter()
 const user = useUserStore()
 const formOpen = ref(false)
@@ -207,12 +212,24 @@ function consult(presetBusinessType) {
   }
   if (!user.logged) {
     message.info('请先登录后提交需求')
-    // 在场景服务页触发时保留当前路径与 query；带预设业务类型时写入 ?type=，
-    // 登录回来后由场景服务页自动打开抽屉并预选该类型
+    // 在场景服务页触发时保留当前路径与 query/hash；带预设业务类型时写入 ?type=，
+    // 登录回来后由场景服务页自动打开抽屉并预选该类型，并保留原分区锚点（如 #line-upgrade）
     const current = router.currentRoute.value
     let redirect = '/#tech-solution'
     if (current.path === '/scenario') {
-      redirect = code ? `/scenario?type=${code}` : current.fullPath
+      if (code) {
+        // 保留其余 query 与当前分区 hash（如 #line-upgrade），登录回来后仍落在原分区并打开抽屉
+        const rest = new URLSearchParams()
+        for (const [key, value] of Object.entries(current.query || {})) {
+          if (key === 'type' || value === undefined || value === null) continue
+          if (Array.isArray(value)) value.forEach((v) => rest.append(key, String(v)))
+          else rest.append(key, String(value))
+        }
+        const extra = rest.toString()
+        redirect = `/scenario?type=${code}${extra ? `&${extra}` : ''}${current.hash || ''}`
+      } else {
+        redirect = current.fullPath
+      }
     }
     router.push({ path: '/login', query: { redirect } })
     return 'login'
@@ -253,11 +270,60 @@ function goSuppliers() {
   position: relative;
   margin: 12px 0 48px;
   padding: 40px 6px 8px;
-  scroll-margin-top: 88px;
+  scroll-margin-top: var(--ll-scenario-anchor-offset, 188px);
   color: var(--ll-ink, #13233A);
   /* 装饰光晕向右溢出会把手机端文档撑宽 100px；clip 只裁溢出，不影响内部 sticky/定位 */
   overflow: clip;
 }
+/* 场景服务内嵌模式：隐藏重复的顶部标题区与底部 CTA，并收紧上下留白（B 端信息密度） */
+.hts.is-embedded {
+  margin: 0 0 20px;
+  padding: 4px 0 0;
+}
+.hts.is-embedded .hts-head,
+.hts.is-embedded .hts-cta,
+.hts.is-embedded .hts-tint { display: none; }
+.hts.is-embedded .hts-cores { margin-bottom: 12px; }
+.hts.is-embedded .hts-main { margin-bottom: 12px; }
+.hts.is-embedded .hts-lower { margin-bottom: 0; }
+.hts.is-embedded .hts-preview,
+.hts.is-embedded .hts-flow,
+.hts.is-embedded .hts-scenes,
+.hts.is-embedded .hts-addon { padding: 18px 18px; }
+.hts.is-embedded .hts-core { padding: 14px 16px; }
+.hts.is-embedded .hts-card-head { margin-bottom: 12px; }
+/* 深色模式：嵌入场景服务页时卡片翻转深底（与 techservice.css 暗色覆盖一致），文字保持浅色可读 */
+[data-theme='dark'] .hts { color: var(--ll-ink, #e8edf5); }
+[data-theme='dark'] .hts-core,
+[data-theme='dark'] .hts-preview,
+[data-theme='dark'] .hts-flow,
+[data-theme='dark'] .hts-scenes,
+[data-theme='dark'] .hts-addon {
+  background: linear-gradient(160deg, #111827 0%, #141e30 100%);
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow: none;
+}
+[data-theme='dark'] .hts-card-head h3,
+[data-theme='dark'] .hts-core b,
+[data-theme='dark'] .hts-scenes li,
+[data-theme='dark'] .hts-addon-head b,
+[data-theme='dark'] .hts-addon li,
+[data-theme='dark'] .hts-step b { color: #e8edf5; }
+[data-theme='dark'] .hts-core p,
+[data-theme='dark'] .hts-step p,
+[data-theme='dark'] .hts-scenes-note,
+[data-theme='dark'] .hts-preview-note,
+[data-theme='dark'] .hts-addon > p,
+[data-theme='dark'] .hts-addon-note { color: var(--ll-muted, #8fa0b5); }
+[data-theme='dark'] .hts-eyebrow,
+[data-theme='dark'] .hts-card-eyebrow { color: #fbbf24; }
+[data-theme='dark'] .hts-core-ico { background: rgba(111, 177, 228, .16); color: #7DD3FC; }
+[data-theme='dark'] .hts-core-ico.ai { background: rgba(245, 158, 11, .18); color: #fbbf24; }
+[data-theme='dark'] .hts-demo-badge { color: var(--ll-muted, #8fa0b5); background: rgba(255, 255, 255, .08); }
+[data-theme='dark'] .hts-step-no { color: #7DD3FC; background: rgba(111, 177, 228, .16); border-color: rgba(125, 211, 252, .32); }
+[data-theme='dark'] .hts-scenes li svg { color: #7DD3FC; }
+[data-theme='dark'] .hts-addon-tag { color: #fbbf24; background: rgba(245, 158, 11, .18); }
+[data-theme='dark'] .hts-addon li svg { color: #fbbf24; }
 .hts-tint { position: absolute; border-radius: 50%; filter: blur(64px); pointer-events: none; }
 .hts-tint.a { width: 480px; height: 300px; right: -110px; top: -30px; background: radial-gradient(circle, rgba(30, 110, 184, .14), transparent 68%); }
 .hts-tint.b { width: 420px; height: 280px; left: -150px; bottom: 20px; background: radial-gradient(circle, rgba(200, 164, 92, .13), transparent 70%); }
@@ -300,22 +366,23 @@ function goSuppliers() {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 11px 18px;
-  border-radius: 11px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: var(--ll-radius-md, 10px);
   border: 1px solid transparent;
   font: inherit;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease;
   white-space: nowrap;
 }
 .hts-btn.primary {
-  background: var(--ll-brand-blue, #1E6EB8);
+  background: var(--ll-primary, #1E6EB8);
   color: #fff;
-  box-shadow: 0 8px 20px -8px rgba(30, 110, 184, .65);
 }
-.hts-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgba(30, 110, 184, .75); }
+.hts-btn.primary:hover { background: var(--ll-primary-hover, #2774BD); }
+.hts-btn.primary:active { background: var(--ll-primary-active, #155B9E); }
 /* 运营账号不能作为需求方发单：按钮置灰不可点，旁边说明原因 */
 .hts-btn.primary:disabled {
   background: rgba(19, 35, 58, .16);
@@ -338,36 +405,35 @@ function goSuppliers() {
 }
 .hts-role-note.on-dark { color: rgba(255, 255, 255, .66); flex-basis: auto; }
 
-.hts-cores { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.hts-cores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .hts-core {
   display: flex;
-  gap: 14px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(255, 255, 255, .72));
-  border: 1px solid rgba(19, 35, 58, .08);
-  box-shadow: 0 18px 44px -34px rgba(19, 35, 58, .55), inset 0 1px 0 rgba(255, 255, 255, .95);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #FFFFFF 0%, #F4FAFF 62%, #E9F4FE 100%);
+  border: 1px solid rgba(30, 110, 184, 0.14);
+  box-shadow: 0 14px 34px -24px rgba(30, 110, 184, 0.38);
 }
 .hts-core-ico {
   flex-shrink: 0;
-  width: 40px; height: 40px;
+  width: 36px; height: 36px;
   display: grid; place-items: center;
-  border-radius: 12px;
+  border-radius: var(--ll-radius-md, 10px);
   background: rgba(30, 110, 184, .10);
-  color: var(--ll-brand-blue, #1E6EB8);
+  color: var(--ll-primary, #1E6EB8);
 }
 .hts-core-ico.ai { background: rgba(200, 164, 92, .14); color: var(--ll-brand-gold-strong, #80601F); }
-.hts-core b { display: block; margin-bottom: 4px; font-size: 14.5px; letter-spacing: -.01em; }
-.hts-core p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ll-muted, #64748B); }
+.hts-core b { display: block; margin-bottom: 2px; font-size: 14px; letter-spacing: -.01em; }
+.hts-core p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ll-muted, #64748B); }
 
-.hts-main { display: grid; grid-template-columns: 1.05fr .95fr; gap: 16px; margin-bottom: 16px; }
+.hts-main { display: grid; grid-template-columns: 1.05fr .95fr; gap: 12px; margin-bottom: 12px; }
 .hts-preview, .hts-flow, .hts-scenes, .hts-addon {
-  border-radius: 20px;
-  border: 1px solid rgba(19, 35, 58, .07);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .68));
-  box-shadow: 0 28px 64px -44px rgba(19, 35, 58, .5), inset 0 1px 0 rgba(255, 255, 255, .95);
-  backdrop-filter: blur(18px) saturate(1.25);
-  padding: 22px 22px;
+  border-radius: 24px;
+  border: 1px solid rgba(30, 110, 184, 0.14);
+  background: linear-gradient(160deg, #FFFFFF 0%, #F4FAFF 64%, #E8F4FE 100%);
+  box-shadow: 0 18px 44px -32px rgba(30, 110, 184, 0.42);
+  padding: 16px 18px;
   min-width: 0;
 }
 .hts-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -425,7 +491,7 @@ function goSuppliers() {
 .hts-scenes li svg { flex-shrink: 0; margin-top: 3px; color: var(--ll-brand-blue, #1E6EB8); }
 .hts-scenes-note { margin: 14px 0 0; font-size: 11px; line-height: 1.6; color: var(--ll-muted, #64748B); }
 
-.hts-addon { background: linear-gradient(155deg, rgba(200, 164, 92, .08), rgba(255, 255, 255, .74)); border-color: rgba(200, 164, 92, .26); }
+.hts-addon { background: linear-gradient(155deg, rgba(200, 164, 92, .14), rgba(255, 255, 255, .82) 55%, rgba(232, 244, 254, .9)); border-color: rgba(200, 164, 92, .3); }
 .hts-addon-head { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
 .hts-addon-head b { font-size: 14.5px; letter-spacing: -.01em; color: var(--ll-brand-base, #13233A); }
 .hts-addon-tag {
@@ -479,7 +545,13 @@ function goSuppliers() {
   .hts-cta { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 640px) {
-  .hts-preview, .hts-flow, .hts-scenes, .hts-addon { padding: 18px 16px; border-radius: 16px; }
+  .hts-preview, .hts-flow, .hts-scenes, .hts-addon { padding: 14px 12px; border-radius: 18px; }
+  .hts.is-embedded .hts-preview,
+  .hts.is-embedded .hts-flow,
+  .hts.is-embedded .hts-scenes,
+  .hts.is-embedded .hts-addon { padding: 12px; }
+  .hts.is-embedded .hts-scenes ul { gap: 6px; }
+  .hts-step { padding-bottom: 12px; }
   .hts-head-actions { width: 100%; }
   .hts-btn { flex: 1; justify-content: center; }
 }

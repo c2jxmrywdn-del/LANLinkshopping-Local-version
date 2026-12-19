@@ -136,34 +136,39 @@ onMounted(load)
 
 <style scoped>
 .supplier-directory {
-  margin: 22px 0 4px;
-  scroll-margin-top: 88px;
+  position: relative;
+  margin: 12px 0 4px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: linear-gradient(155deg, #F6FBFF 0%, #E9F4FE 55%, #F8FCFF 100%);
+  border: 1px solid rgba(30, 110, 184, 0.14);
+  scroll-margin-top: var(--ll-scenario-anchor-offset, 188px);
   color: var(--ll-ink, #13233a);
 }
-.sd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.sd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
 .sd-head-copy { min-width: 0; }
 .sd-cta { flex-shrink: 0; }
-.sd-eyebrow { display: block; margin-bottom: 5px; font-size: 9.5px; font-weight: 800; letter-spacing: .16em; color: var(--ll-brand-gold-strong, #80601f); }
-.sd-head h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.02em; color: var(--ll-brand-base, #13233a); }
-.sd-head p { margin: 0; max-width: 820px; font-size: 13px; line-height: 1.7; color: var(--ll-muted, #64748b); }
+.sd-eyebrow { display: block; margin-bottom: 4px; font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--ll-muted, #64748b); }
+.sd-head h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.02em; color: var(--ll-ink, #0F172A); }
+.sd-head p { margin: 0; max-width: 820px; font-size: 12.5px; line-height: 1.65; color: var(--ll-muted, #64748b); }
 .sd-filter {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
-  padding: 14px 16px;
-  border: 1px solid rgba(19,35,58,.08);
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(30, 110, 184, 0.14);
   border-radius: 16px;
-  background: rgba(255,255,255,.86);
+  background: linear-gradient(160deg, #FFFFFF 0%, #F4FAFF 100%);
 }
 .sd-search {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 280px;
-  flex: 1 1 300px;
-  padding: 8px 12px;
+  min-width: 240px;
+  flex: 1 1 260px;
+  padding: 7px 10px;
   border: 1px solid rgba(19,35,58,.14);
   border-radius: 10px;
   background: #fff;
@@ -179,7 +184,7 @@ onMounted(load)
 }
 .sd-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .sd-chips button {
-  padding: 6px 11px;
+  padding: 5px 10px;
   border: 1px solid rgba(30,110,184,.16);
   border-radius: 999px;
   background: rgba(30,110,184,.05);
@@ -207,16 +212,16 @@ onMounted(load)
   cursor: pointer;
   text-decoration: underline;
 }
-.sd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.sd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .sd-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid rgba(19,35,58,.08);
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 10px 24px rgba(19,35,58,.05);
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(30, 110, 184, 0.14);
+  border-radius: 20px;
+  background: linear-gradient(165deg, #FFFFFF 0%, #F4FAFF 100%);
+  box-shadow: 0 12px 30px -22px rgba(30, 110, 184, 0.34);
 }
 .sd-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .sd-title b { display: block; font-size: 15px; line-height: 1.4; }
@@ -239,9 +244,9 @@ onMounted(load)
 .sd-sla {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   margin: 0;
-  padding: 10px 0 0;
+  padding: 8px 0 0;
   border-top: 1px dashed rgba(19,35,58,.1);
 }
 .sd-sla div { min-width: 0; }
@@ -256,21 +261,45 @@ onMounted(load)
 .sd-card-foot {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid rgba(19,35,58,.06);
   color: var(--ll-muted, #64748b);
   font-size: 11px;
 }
 .sd-verified { color: #0f7b5f; font-weight: 700; }
-.sd-note { margin: 16px 2px 0; color: var(--ll-muted, #64748b); font-size: 11px; line-height: 1.7; }
+.sd-note { margin: 10px 2px 0; color: var(--ll-muted, #64748b); font-size: 11px; line-height: 1.65; }
+/* 深色模式：目录卡片/筛选条翻转深底（B 端主题完整覆盖） */
+[data-theme='dark'] .supplier-directory { background: linear-gradient(155deg, #111827 0%, #16202e 100%); border-color: rgba(255,255,255,.08); }
+[data-theme='dark'] .sd-filter { background: linear-gradient(160deg, #111827, #141e30); border-color: rgba(255,255,255,.08); }
+[data-theme='dark'] .sd-search { background: #0d1420; border-color: rgba(255,255,255,.12); }
+[data-theme='dark'] .sd-card { background: linear-gradient(165deg, #111827, #141e30); border-color: rgba(255,255,255,.08); box-shadow: none; }
+[data-theme='dark'] .sd-head h2 { color: #e8edf5; }
+[data-theme='dark'] .sd-title b { color: #e8edf5; }
+[data-theme='dark'] .sd-tags { color: var(--ll-muted, #8fa0b5); }
+[data-theme='dark'] .sd-sla { border-top-color: rgba(255,255,255,.1); }
+[data-theme='dark'] .sd-card-foot { border-top-color: rgba(255,255,255,.08); }
+[data-theme='dark'] .sd-rating { background: rgba(245, 158, 11, .18); color: #fbbf24; }
+[data-theme='dark'] .sd-verified { color: #34d399; }
+[data-theme='dark'] .sd-chips button { background: rgba(111, 177, 228, .12); border-color: rgba(125, 211, 252, .28); color: #bae6fd; }
+[data-theme='dark'] .sd-chips button.active { background: #1e6eb8; border-color: #1e6eb8; color: #fff; }
+[data-theme='dark'] .sd-state { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .16); }
+@media (max-width: 1200px) {
+  .sd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 1000px) {
   .sd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
+  .supplier-directory { padding: 14px 12px; border-radius: 18px; }
   .sd-head { flex-direction: column; align-items: flex-start; }
-  .sd-grid { grid-template-columns: 1fr; }
+  .sd-cta { min-height: 44px; }
+  .sd-grid { grid-template-columns: 1fr; gap: 8px; }
   .sd-search { min-width: 0; }
+  .sd-filter { padding: 8px 10px; gap: 8px; }
+  .sd-card { padding: 12px; gap: 6px; }
+  .sd-chips { gap: 6px; }
+  .sd-chips button { min-height: 36px; }
 }
 </style>
