@@ -208,7 +208,7 @@ public class VerifyCodeService {
             if (agentLoadoutMcpClient == null) {
                 throw new BusinessException("Agent Loadout 邮件通道尚未配置");
             }
-            String text = "厂小二 · 聚合型B2B综合服务平台\n\n您的邮箱验证码为：" + code
+            String text = "厂小二 · 一体化综合服务平台\n\n您的邮箱验证码为：" + code
                     + "\n验证码 5 分钟内有效，请勿泄露给他人若非本人操作，请忽略此邮件";
             agentLoadoutMcpClient.sendMessage(to, MAIL_SUBJECT, text, buildHtmlBody(code), java.util.UUID.randomUUID().toString());
             log.info("验证码邮件发送成功，provider=agent-loadout");
@@ -334,7 +334,7 @@ public class VerifyCodeService {
         return "<div style=\"font-family:'Microsoft YaHei',Arial,sans-serif;max-width:520px;margin:0 auto;"
                 + "padding:28px;border:1px solid #e5e7eb;border-radius:12px\">"
                 + "<h2 style=\"margin:0 0 16px;color:#1f3864\">厂小二</h2>"
-                + "<p style=\"margin:0 0 18px;color:#666;font-size:13px\">厂小二 · 聚合型B2B综合服务平台</p>"
+                + "<p style=\"margin:0 0 18px;color:#666;font-size:13px\">厂小二 · 一体化综合服务平台</p>"
                 + "<p style=\"color:#333;font-size:14px\">您的邮箱验证码为：</p>"
                 + "<p style=\"font-size:32px;font-weight:700;letter-spacing:6px;color:#1e6eb8;margin:8px 0 20px\">"
                 + code + "</p>"

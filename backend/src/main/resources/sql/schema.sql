@@ -2,7 +2,7 @@
 -- 容器内 mysql 客户端默认字符集是 latin1，会把脚本中的中文种子数据写成双重编码乱码
 SET NAMES utf8mb4;
 -- =====================================================
--- LANLinkshopping 聚合型B2B综合服务平台 数据库脚本
+-- LANLinkshopping 一体化综合服务平台 数据库脚本
 -- 库名: lanlink_shopping  字符集: utf8mb4  排序规则: utf8mb4_general_ci  引擎: InnoDB
 --
 -- 【幂等承诺】本脚本只做三件事: 建库 CREATE DATABASE IF NOT EXISTS,

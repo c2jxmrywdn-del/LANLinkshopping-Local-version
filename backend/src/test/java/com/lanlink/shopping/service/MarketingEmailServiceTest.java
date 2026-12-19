@@ -80,7 +80,7 @@ class MarketingEmailServiceTest {
         assertTrue(bodies.getAllValues().get(0).contains("first-signed-token"));
         assertTrue(bodies.getAllValues().get(1).contains("second-signed-token"));
         assertTrue(bodies.getAllValues().stream()
-                .allMatch(body -> body.contains("厂小二商业推广邮件（厂小二 · 聚合型B2B综合服务平台）")));
+                .allMatch(body -> body.contains("厂小二商业推广邮件（厂小二 · 一体化综合服务平台）")));
         assertNotEquals(keys.getAllValues().get(0), keys.getAllValues().get(1));
         assertTrue(keys.getAllValues().stream().allMatch(k -> k.matches("[0-9a-f]{64}")));
     }

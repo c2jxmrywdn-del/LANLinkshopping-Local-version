@@ -170,7 +170,7 @@ public class IntentUnderstandingService {
         for (IntentRule rule : RULES) {
             table.append("- ").append(rule.code()).append(": ").append(rule.label()).append('\n');
         }
-        return "你是 LANLinkshopping（聚合型 B2B 综合服务平台）的意图分类器\n"
+        return "你是 LANLinkshopping（一体化综合服务平台）的意图分类器\n"
                 + "只输出 JSON：{\"intent\": \"<code>\"}，不要解释、不要多余文本\n"
                 + "intent 必须取自下列 code 之一（不要自造）：\n"
                 + table

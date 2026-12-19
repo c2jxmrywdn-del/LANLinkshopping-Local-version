@@ -822,7 +822,7 @@ public class OutboundModelConfigService {
                     // 与其他出站路径一致：发送已保存密钥前先校验目标地址，防止库内地址被改写后外带密钥
                     validateOutboundBaseUrl(ch.baseUrl());
                     String endpoint = chatCompletionsEndpoint(ch.baseUrl());
-                    String sysPrompt = "你是 LANLinkshopping 综合服务平台的专业客服与知识库专家请根据用户的电商咨询问题，生成一段规范、亲切、准确的中文客服回答草稿（150字以内），并提取3至5个最核心的搜索匹配关键词（以逗号分隔）"
+                    String sysPrompt = "你是 LANLinkshopping 一体化综合服务平台的专业客服与知识库专家请根据用户的电商咨询问题，生成一段规范、亲切、准确的中文客服回答草稿（150字以内），并提取3至5个最核心的搜索匹配关键词（以逗号分隔）"
                             + "输出格式必须严格为：\n回答：[回答内容]\n关键词：[词1,词2,词3]";
                     String userPrompt = "用户咨询问题：" + cleanQ;
                     String reqBody = objectMapper.writeValueAsString(Map.of(
