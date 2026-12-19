@@ -47,11 +47,18 @@ function paint() {
 }
 function frame(now) {
   if (!last) last = now
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+  // 帧间隔上限 50ms，但弹簧用显式积分（刚度 100 / 阻尼 60）在 dt 接近 50ms 时阻尼项 h·c=3>2 会发散
+  // （低帧率 / 后台标签页恢复时数值来回放大甚至变负）；按 ≤16ms 子步进积分，保证任意帧率下稳定
+  const elapsed = Math.min(0.05, Math.max(0, (now - last) / 1000))
   last = now
-  const a = props.stiffness * (spring.target - spring.x) - props.damping * spring.v
-  spring.v += a * dt
-  spring.x += spring.v * dt
+  let remaining = elapsed
+  while (remaining > 0) {
+    const dt = Math.min(remaining, 0.016)
+    const a = props.stiffness * (spring.target - spring.x) - props.damping * spring.v
+    spring.v += a * dt
+    spring.x += spring.v * dt
+    remaining -= dt
+  }
   paint()
   // 收敛即停帧（|位移|与|速度|均近零）：rAF 永续循环是多实例叠加时的 CPU/耗电大户；
   // 目标值变化时由 watch 重新启动
