@@ -2,7 +2,7 @@
 # 如需官方源，删除下面两行或执行 pip install -i <index> 覆盖即可。
 --index-url https://mirrors.aliyun.com/pypi/simple/
 fastapi>=0.110
-uvicorn>=0.29
+uvicorn>=0.55.0
 pydantic>=2.6
 jsonschema>=4.23
 Pillow>=10.4
