@@ -1137,6 +1137,25 @@ export const techApi = {
   myPilotBookings: () => request.get('/tech/pilot/bookings/my')
 }
 
+// 助农产品板块：公开浏览走 /agri/public/**（无需登录）；对接申请走 /agri/**（登录 + CSRF）
+export const agriApi = {
+  overview: () => request.get('/agri/public/overview'),
+  products: (params) => request.get('/agri/public/products', { params }),
+  product: (id) => request.get(`/agri/public/products/${id}`),
+  services: () => request.get('/agri/public/services'),
+  policies: (params) => request.get('/agri/public/policies', { params }),
+  submitConsult: (payload) => request.post('/agri/consultations', payload),
+  myConsults: () => request.get('/agri/consultations/my'),
+  consult: (id) => request.get(`/agri/consultations/${id}`)
+}
+
+// 助农产品运营后台（/admin/** 需 agri:manage 权限 + CSRF）
+export const agriAdminApi = {
+  consultations: (params) => request.get('/admin/agri/consultations', { params }),
+  consult: (id) => request.get(`/admin/agri/consultations/${id}`),
+  advance: (id, payload) => request.post(`/admin/agri/consultations/${id}/advance`, payload)
+}
+
 // 技术服务运营后台（/admin/** 需 admin 权限 + CSRF）
 export const techAdminApi = {
   overview: () => request.get('/admin/tech-service/overview'),

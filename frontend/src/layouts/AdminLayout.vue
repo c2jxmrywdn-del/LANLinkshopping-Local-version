@@ -98,6 +98,11 @@
           <a-menu-item key="admin-join-us">加入我们审核</a-menu-item>
           <a-menu-item key="admin-line-upgrade">产线工单与派单</a-menu-item>
         </a-sub-menu>
+        <a-sub-menu v-if="canTech" key="admin-agri-group">
+          <template #icon><ExperimentOutlined /></template>
+          <template #title>助农产品</template>
+          <a-menu-item key="admin-agri">助农对接申请</a-menu-item>
+        </a-sub-menu>
         <a-menu-item v-if="canOps" key="admin-audit">
           <template #icon><FileProtectOutlined /></template>
           <span>审计日志</span>
@@ -255,6 +260,7 @@ const openKeys = ref([])
 const mobileNavOpen = ref(false)
 const communicationMenuKey = 'admin-customer-communication'
 const scenarioMenuKey = 'admin-scenario-group'
+const agriMenuKey = 'admin-agri-group'
 const canAll = computed(() => user.hasPerm('admin:all'))
 const canOps = computed(() => user.hasPerm('ops:read'))
 const canSupport = computed(() => user.hasPerm('support:manage'))
@@ -335,6 +341,11 @@ watch(() => route.name, (name) => {
   if (['admin-tech-service', 'admin-join-us', 'admin-line-upgrade'].includes(name)) {
     selectedKeys.value = [name]
     openKeys.value = [scenarioMenuKey]
+    return
+  }
+  if (name === 'admin-agri') {
+    selectedKeys.value = [name]
+    openKeys.value = [agriMenuKey]
     return
   }
   selectedKeys.value = [name]

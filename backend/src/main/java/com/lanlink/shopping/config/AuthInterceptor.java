@@ -166,6 +166,8 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || uri.startsWith("/category/")
                 // 技术服务公开浏览（专家/需求/成果/政策/社区）；申请与工作台仍需登录
                 || uri.startsWith("/tech/public/")
+                // 助农产品公开浏览（滞销农产品/助农服务/助农政策）；对接申请需登录
+                || uri.startsWith("/agri/public/")
                 // 商品仅公开浏览(分页/详情)；发布/图片上传/我的列表/审核均需登录
                 || uri.equals("/product/page")
                 || uri.startsWith("/product/detail/")

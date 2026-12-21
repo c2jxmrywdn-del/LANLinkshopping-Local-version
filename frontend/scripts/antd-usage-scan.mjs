@@ -207,7 +207,7 @@ function extractRoutes(routerSource) {
   return routes
 }
 
-const EXPECTED_ROUTE_COUNT = 122
+const EXPECTED_ROUTE_COUNT = 124
 const routerFile = path.join(srcRoot, 'router/index.js')
 const routerSource = fs.readFileSync(routerFile, 'utf8')
 const parsedRoutes = extractRoutes(routerSource)

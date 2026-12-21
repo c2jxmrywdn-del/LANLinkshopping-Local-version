@@ -66,7 +66,7 @@
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../../store/user'
 // 服务图标：Lucide 图标体系（21st.dev shadcn 生态标配，与全站 lucide-vue-next 同源）
-import { MonitorPlay, LineChart, Gift, ReceiptText, Factory, Ticket, ListChecks, Flame } from 'lucide-vue-next'
+import { MonitorPlay, LineChart, Gift, ReceiptText, Factory, Ticket, ListChecks, Flame, Sprout } from 'lucide-vue-next'
 
 const props = defineProps({
   /** 面板关闭回调：交给 MainLayout 统一管理开关状态 */
@@ -91,6 +91,7 @@ const services = [
   { path: '/venue', label: '大促会场', desc: '行业大促一站逛齐', icon: Flame, tint: 'rose' },
   { path: '/price-monitor', label: '价格情报台', desc: '价格走势 · AI 实时分析', icon: LineChart, tint: 'indigo' },
   { path: '/scenario', label: '场景服务', desc: '产线升级 · 生产管理诊断 · 技术专利与成果转化', icon: Factory, tint: 'indigo' },
+  { path: '/agri', label: '助农产品', desc: '滞销农产品 · 产销对接 · 助农服务', icon: Sprout, tint: 'green' },
   { path: '/credit-term', label: '企业账期', desc: '授信 · 账单 · 还款', icon: ReceiptText, tint: 'teal' }
 ]
 
