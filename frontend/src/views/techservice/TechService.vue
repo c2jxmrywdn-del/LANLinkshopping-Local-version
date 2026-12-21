@@ -253,6 +253,36 @@
             </ol>
           </div>
         </div>
+
+        <!-- 能力矩阵：AI 赋能 / 物联网制造 / 智能化管理 / 定制化服务 -->
+        <div class="tech-cap-head">
+          <span class="tech-eyebrow-dark">CAPABILITY MATRIX</span>
+          <h3>{{ isEn ? 'Four capability groups: from AI enablement to customized service' : '四类核心能力：AI 赋能 · 物联网制造 · 智能化管理 · 定制化服务' }}</h3>
+          <p>
+            {{ isEn
+              ? 'Covers AI scheduling, simulation and modeling, equipment connectivity and data linkage, real-time alerts and dynamic lines, lightweight and tiered configuration; click "Book a diagnosis" to submit a request with the matching business type.'
+              : '覆盖 AI 计划排产与仿真建模、设备联网与数据联动、实时预警与动态产线、轻量化与分级选配；点击「预约诊断」按对应业务类型提交需求' }}
+          </p>
+        </div>
+        <div class="tech-cap-grid" aria-label="能力矩阵">
+          <article v-for="group in capabilityGroups" :key="group.key" class="tech-cap-card">
+            <div class="tech-card-top">
+              <span class="tech-icon-chip"><component :is="group.icon" :size="18" :stroke-width="1.9" /></span>
+              <span class="tech-chip indigo">{{ group.badge }}</span>
+            </div>
+            <h3>{{ isEn ? group.labelEn : group.label }}</h3>
+            <p>{{ isEn ? group.descEn : group.desc }}</p>
+            <ul class="tech-cap-items">
+              <li v-for="item in group.items" :key="item.label">
+                <b>{{ isEn ? item.labelEn : item.label }}</b>
+                <small>{{ isEn ? item.descEn : item.desc }}</small>
+              </li>
+            </ul>
+            <button type="button" class="tech-link tech-cap-cta" @click="openConsult(group.businessType)">
+              {{ isEn ? 'Book a diagnosis →' : '预约诊断 →' }}
+            </button>
+          </article>
+        </div>
       </section>
       <!-- /TECH-MANUFACTURING-SERVICES -->
 
@@ -459,11 +489,16 @@ import {
   ScanSearch,
   Link2,
   Leaf,
-  Wrench
+  Wrench,
+  BrainCircuit,
+  RadioTower,
+  Radar,
+  Settings2
 } from 'lucide-vue-next'
 import {
   LINE_UPGRADE_BUSINESS_TYPES,
   MANUFACTURING_SERVICE_TYPES,
+  MANUFACTURING_CAPABILITY_GROUPS,
   normalizeBusinessTypeCode
 } from '../../utils/techWorkOrder'
 import {
@@ -627,6 +662,17 @@ const CHAIN_STEPS = [
 const chainSteps = computed(() => CHAIN_STEPS.map((s) => ({
   value: s.value,
   title: isEn.value ? s.en : s.zh
+})))
+
+const CAP_ICONS = {
+  AI: markRaw(BrainCircuit),
+  IOT: markRaw(RadioTower),
+  MANAGEMENT: markRaw(Radar),
+  CUSTOM: markRaw(Settings2)
+}
+const capabilityGroups = computed(() => MANUFACTURING_CAPABILITY_GROUPS.map((group) => ({
+  ...group,
+  icon: CAP_ICONS[group.key] || markRaw(Factory)
 })))
 
 const DIFFERENTIATORS = [
@@ -972,12 +1018,44 @@ button.lu-type:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 .tech-chain-step b { font-size: 12.5px; line-height: 1.4; }
+/* 能力矩阵：AI 赋能 / 物联网制造 / 智能化管理 / 定制化服务 */
+.tech-cap-head { margin: 18px 2px 10px; }
+.tech-cap-head h3 { margin: 4px 0 4px; font-size: 16px; letter-spacing: -0.02em; }
+.tech-cap-head p { margin: 0; max-width: 760px; color: var(--ll-muted, #64748B); font-size: 12.5px; line-height: 1.65; }
+.tech-cap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tech-cap-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid rgba(30, 110, 184, 0.14);
+  border-radius: 22px;
+  background: linear-gradient(160deg, #FFFFFF 0%, #F4FAFF 64%, #E8F4FE 100%);
+  box-shadow: 0 14px 34px -24px rgba(30, 110, 184, 0.35);
+}
+.tech-cap-card h3 { margin: 8px 0 4px; font-size: 15.5px; line-height: 1.35; letter-spacing: -0.02em; }
+.tech-cap-card p { margin: 0; color: var(--ll-muted, #64748B); font-size: 12.5px; line-height: 1.6; }
+.tech-cap-items { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tech-cap-items li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--ll-border, #e5e7eb); border-radius: var(--ll-radius-sm, 8px); background: rgba(255, 255, 255, 0.72); }
+.tech-cap-items b { font-size: 12.5px; line-height: 1.4; }
+.tech-cap-items small { font-size: 11.5px; line-height: 1.55; color: var(--ll-muted, #64748B); }
+.tech-cap-cta { align-self: flex-start; margin-top: auto; padding: 10px 0 0; border: 0; background: none; cursor: pointer; }
+.tech-cap-cta:focus-visible { outline: 2px solid var(--ll-primary, #1E6EB8); outline-offset: 2px; }
 /* 深色模式：AI 服务链路浅底块翻转深底，避免白底 + 浅色文字不可读（与 techservice.css 暗色覆盖一致） */
 [data-theme='dark'] .tech-chain { background: linear-gradient(180deg, rgba(17, 24, 39, .92), rgba(22, 32, 46, .86)); border-color: rgba(255, 255, 255, .08); }
 [data-theme='dark'] .tech-chain-step { background: #111827; border-color: rgba(255, 255, 255, .08); }
 [data-theme='dark'] .tech-chain-step b { color: #e8edf5; }
 [data-theme='dark'] .tech-chain-step em { color: #7DD3FC; }
 [data-theme='dark'] .tech-chain-head h3 { color: #e8edf5; }
+[data-theme='dark'] .tech-cap-head h3 { color: #e8edf5; }
+[data-theme='dark'] .tech-cap-head p,
+[data-theme='dark'] .tech-cap-card p,
+[data-theme='dark'] .tech-cap-items small { color: var(--ll-muted, #8fa0b5); }
+[data-theme='dark'] .tech-cap-card { background: linear-gradient(180deg, rgba(17, 24, 39, .92), rgba(22, 32, 46, .86)); border-color: rgba(255, 255, 255, .08); box-shadow: none; }
+[data-theme='dark'] .tech-cap-card h3,
+[data-theme='dark'] .tech-cap-items b { color: #e8edf5; }
+[data-theme='dark'] .tech-cap-items li { background: #111827; border-color: rgba(255, 255, 255, .08); }
+[data-theme='dark'] .tech-cap-cta { color: #7DD3FC; }
 [data-theme='dark'] .tech-mfg-item { background: #111827; border-color: rgba(255, 255, 255, .08); color: #e8edf5; }
 [data-theme='dark'] .tech-mfg-item:hover { border-color: rgba(125, 211, 252, .4); background: #111827; }
 [data-theme='dark'] .tech-mfg-item-copy small { color: var(--ll-muted, #8fa0b5); }
@@ -1097,6 +1175,7 @@ button.lu-type:focus-visible {
   .tech-split { grid-template-columns: 1fr; gap: 16px; }
   .tech-cta { flex-direction: column; align-items: flex-start; }
   .tech-mfg-layout { grid-template-columns: 1fr; }
+  .tech-cap-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {
   .lu-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1112,6 +1191,7 @@ button.lu-type:focus-visible {
   .lu-type { min-height: 56px; }
   .tech-chain { padding: 14px 12px; border-radius: 18px; }
   .tech-chain-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tech-cap-card { padding: 12px; border-radius: 18px; }
   .lu-types { padding: 12px; }
   .lu-type-grid { grid-template-columns: 1fr; }
   .lu-section-head { flex-direction: column; align-items: flex-start; gap: 4px; }
