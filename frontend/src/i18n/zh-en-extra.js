@@ -1415,7 +1415,7 @@ export const UI_ZH_EN_EXTRA = {
   "对公银行账号必须为 8-32 位纯数字": "Corporate bank account must be 8–32 digits",
   "我已仔细核对上述全部信息，阅读并同意": "I have carefully checked all the information above, and I have read and agree to",
   "本季度 3 个月的完税记录已全部上传": "All 3 months of tax records for this quarter have been uploaded",
-  "携手共建聚合型工业与建材数字供应链": "Building an integrated digital supply chain for industry and building materials together",
+  "携手共建互利共赢的工业体系与数字化供应链": "Building a mutually beneficial industrial system and digital supply chain together",
   "AES-256-GCM 银行级加密": "AES-256-GCM bank-grade encryption",
   "中国工商银行股份有限公司重庆渝北支行": "ICBC Chongqing Yubei Branch",
   "平台战略邀约入驻必须填写平台邀约码": "Platform invitation onboarding requires an invitation code",
