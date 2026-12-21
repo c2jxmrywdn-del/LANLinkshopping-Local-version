@@ -1013,6 +1013,8 @@ services:
       LLAMA_TIMEOUT: "240"
       LLAMA_FAST_TIMEOUT: "20"
       LLAMA_VISION_TIMEOUT: "300"
+      # 自主判断轨迹落盘（/app/data/traces 已持久化且容器用户可写）：为自学习/审计积累语料；置空可关闭
+      LANLINK_AUTONOMOUS_AUDIT_PATH: ${LANLINK_AUTONOMOUS_AUDIT_PATH:-/app/data/traces/autonomous-judgments.jsonl}
       MODEL_PROBE_TIMEOUT: "6"
       MODEL_PROBE_CACHE: "5"
       MODEL_PROBE_COOLDOWN: "5"

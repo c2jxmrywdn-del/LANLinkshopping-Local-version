@@ -264,6 +264,11 @@ class HardwareScheduler:
             return self._decision("cpu_assist", self.cpu_assist_model, "forced_cpu_assist",
                                   long_text, plan)
         plan = self._vram_plan(self.est_text_mb)
+        if plan.get("state_error"):
+            # 观测缺失（GPU 指标/路由器状态不可得）不等于资源不足：
+            # 文本链路按原行为继续尝试（llama/Ollama/mock 兜底），不因观测缺失直接拒绝。
+            return self._decision("gpu", self.text_model, plan["state_error"],
+                                  long_text, plan)
         if plan["fits"] and time.time() >= self._assist_until:
             # 冷却期刚结束（_assist_until > 0）时要求额外滞回余量，显存未稳则继续留在 cpu-assist
             hyst_ok = (self._assist_until <= 0.0

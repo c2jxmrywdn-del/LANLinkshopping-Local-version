@@ -21,6 +21,7 @@ RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY app ./app
 COPY kb_data ./kb_data
 COPY tests ./tests
+COPY scripts ./scripts
 RUN python -m pytest tests -q \
     && python -m py_compile app/*.py
 

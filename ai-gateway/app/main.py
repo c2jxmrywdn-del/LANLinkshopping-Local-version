@@ -1301,6 +1301,14 @@ def chat_completions(req: ChatCompletionRequest, request: Request, response: Res
         else:
             schedule = LLM.schedule_text(prompt_chars, req.model)
             model_for_call = schedule.get("model") or req.model
+            # 与 VL 路径同口径：硬件调度判定不可用时不再硬打 llama.cpp（会拥塞/超时/OOM），
+            # 直接返回明确的 503，让调用方知道是资源问题而不是模型故障。
+            if not schedule.get("allow", True):
+                raise HTTPException(status_code=503, detail={"error": {
+                    "message": "本地推理资源当前不可用，请稍后重试",
+                    "type": "service_unavailable",
+                    "reason": schedule.get("reason", "hardware_unavailable"),
+                }})
 
         # 标记进行中的 text 请求：并发 VL 请求据此让行（单 GPU 串行）。
         if requested_kind != KIND_VL:
@@ -1823,7 +1831,14 @@ def kb_reload(request: Request):
         raise HTTPException(status_code=403, detail={
             "error": {"message": "禁止访问：重建知识库需要 X-Admin-Key", "type": "permission_denied"}})
     KB.reload()
-    return {"status": "ok", "stats": KB.stats()}
+    # 知识库内容变化后，旧语义缓存可能仍指向已删除/过期的知识依据；
+    # 联动失效避免把陈旧 RAG 答案继续回放给后续请求。
+    invalidated = -1
+    try:
+        invalidated = CACHE.invalidate()
+    except Exception as exc:  # noqa: BLE001 - 缓存失效失败不应让 reload 整体失败
+        logger.warning("[kb] reload 后语义缓存失效失败: %s", exc)
+    return {"status": "ok", "stats": KB.stats(), "cache_invalidated": invalidated}
 
 
 @app.post("/cache/invalidate")
@@ -2272,6 +2287,9 @@ def autonomous_chain_run(req: AutonomousChainRequest, request: Request):
 @app.get("/v1/autonomous/chain/stages")
 def autonomous_chain_stages(request: Request):
     """返回七段 AI 服务链路阶段名（与前端文案一致，供链路可观测性对照）。"""
+    role = resolve_role(request, default="")
+    if role != "autonomous":
+        raise _deny_tool(role, "autonomous")
     return {"ok": True, "stages": list(AUTONOMOUS.CHAIN_STAGES)}
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]  # ai-gateway 目录（构建上下文根）
 EVAL_PATH = REPO_ROOT / "scripts" / "local_model_eval.py"
 
 
