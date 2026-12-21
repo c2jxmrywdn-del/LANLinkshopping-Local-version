@@ -348,6 +348,47 @@ class AutonomousHardeningTest(unittest.TestCase):
             [{"support": "水的沸点是 100 摄氏度"}])
         self.assertFalse(chk["applicable"])
 
+    def test_numeric_check_normalizes_speed_units(self):
+        chk = AUTO._numeric_check(
+            "光速约为每秒 30 万公里",
+            [{"support": "1676 年测得光速约为地球轨道速度的 9300 倍",
+              "source_title": "真空中光速为什么是 299792458 米/秒？ - 知乎"}])
+        self.assertTrue(chk["applicable"])
+        self.assertTrue(chk["consistent"])
+        self.assertEqual(chk["matched"][0]["family"], "speed")
+        self.assertLess(chk["matched"][0]["rel_diff"], 0.01)
+
+    def test_numeric_check_ignores_calendar_years(self):
+        chk = AUTO._numeric_check(
+            "中国人口约为 14 亿",
+            [{"support": "中华人民共和国成立于 1949 年", "source_title": "中国概况"}])
+        self.assertFalse(chk["applicable"])
+        self.assertEqual(chk["matched"], [])
+
+    def test_numeric_check_does_not_compare_diameter_with_circumference(self):
+        chk = AUTO._numeric_check(
+            "地球周长约为 4 万公里",
+            [{"support": "地球的直径为 12,756 公里", "source_title": "地球"}])
+        self.assertFalse(chk["applicable"])
+        ok = AUTO._numeric_check(
+            "地球周长约为 4 万公里",
+            [{"support": "地球的直径为 12,756 公里；赤道周长约 40,075 公里", "source_title": "地球"}])
+        self.assertTrue(ok["applicable"])
+        self.assertTrue(ok["consistent"])
+
+    def test_numeric_check_keeps_duration_years(self):
+        chk = AUTO._numeric_check(
+            "地球年龄约为 45 亿年",
+            [{"support": "地球年龄约为 45.4 亿年", "source_title": "地球年龄"}])
+        self.assertTrue(chk["applicable"])
+        self.assertTrue(chk["consistent"])
+
+    def test_numeric_check_ignores_multipliers(self):
+        chk = AUTO._numeric_check(
+            "中国人口约为 14 亿",
+            [{"support": "该数字是 1949 年的 9300 倍"}])
+        self.assertFalse(chk["applicable"])
+
     def test_judge_prompt_includes_programmatic_numeric_check(self):
         captured = {}
 

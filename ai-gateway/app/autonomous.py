@@ -70,6 +70,11 @@ _AUTONOMOUS_SYSTEM = (
     "confidence（0-1）、reasoning（简明推理）、evidence（数组，每项含 claim/support/source_title/source_url）。"
     "\n6. 对「约为 / 大约 / 左右 / 约」这类近似表述，只要与证据数值在合理舍入误差内"
     "（如 299,792 与 30 万属同一数量级），必须判「成立」，不得因细微差异判「不成立」。"
+    "\n7. 证据只给出同一对象的其他物理量（例如用「直径」反驳「周长」、用「半径」反驳「直径」）"
+    "或未给出该数值时，不得把「证据缺失」或「其他量的数值」当作反证。对广受认可的近似数值应判「成立」，"
+    "确无法确认时判「无法判断」，不得仅因证据未直接给出数字就判「不成立」。"
+    "\n8. 对未来的预测、尚未发生的事件（例如「下一次…一定…」「某日期一定上涨」），不存在既成事实证据，"
+    "除非有权威确定性公告，否则一律输出「无法判断」，不得判「成立」或「不成立」。"
 )
 
 _DECOMPOSE_SYSTEM = (
@@ -170,25 +175,102 @@ def _count_bucket(n: int) -> str:
     return "9+"
 
 
-_NUM_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(万|亿|千|百)?")
-_MAGNITUDE = {"万": 1e4, "亿": 1e8, "千": 1e3, "百": 1e2}
+_NUM_RE = re.compile(r"(?<![\d.,])(\d+(?:,\d{3})*(?:\.\d+)?)\s*(万亿|亿|万|千|百)?")
+_MAGNITUDE = {"万亿": 1e12, "亿": 1e8, "万": 1e4, "千": 1e3, "百": 1e2}
 _APPROX_WORDS = ("约为", "大约", "大概", "左右", "将近", "接近", "约")
 
+# 物理量单位：family, 正则, 换算到基准单位的系数
+# 基准单位：speed=m/s, length=m, mass=kg, time=s, temp=°C, count=个
+_UNIT_RULES: tuple[tuple[str, str, float], ...] = (
+    ("speed", r"(?:公里|千米|km)\s*/\s*(?:秒|s)(?![a-z])", 1000.0),
+    ("speed", r"(?:米|m)\s*/\s*(?:秒|s)(?![a-z])", 1.0),
+    ("speed", r"(?:公里|千米|km)\s*/\s*(?:小时|h)", 1000.0 / 3600.0),
+    ("speed", r"(?:米|m)\s*/\s*(?:小时|h)", 1.0 / 3600.0),
+    ("length", r"公里|千米|km", 1000.0),
+    ("length", r"厘米|cm", 0.01),
+    ("length", r"毫米|mm", 0.001),
+    ("length", r"米|m(?![a-z])", 1.0),
+    ("mass", r"吨|t(?![a-z])", 1000.0),
+    ("mass", r"千克|公斤|kg", 1.0),
+    ("mass", r"克|g(?![a-z])", 0.001),
+    ("time", r"年", 31557600.0),
+    ("time", r"天", 86400.0),
+    ("time", r"小时", 3600.0),
+    ("temp", r"摄氏度|℃|°c", 1.0),
+)
+# 年份、日期、百分比、倍数不是可比较的数量，直接剔除
+_SKIP_UNITS_RE = re.compile(r"^(?:%|％|倍|个月|月|日|号)")
+_CONTEXT_GROUPS = (
+    frozenset(("周长", "直径", "半径")),
+)
+_UNIT_LABELS = {
+    "speed": "m/s", "length": "m", "mass": "kg",
+    "time": "s", "temp": "°C", "count": "个",
+}
 
-def _numeric_mentions(text: str) -> list[float]:
-    """提取文本中的数值（支持 万/亿/千/百 量级），去重保序。"""
-    out: list[float] = []
-    for m in _NUM_RE.finditer(text or ""):
+
+def _context_conflict(claim_ctx: str, ev_ctx: str) -> bool:
+    """同一组互斥物理量（如周长 vs 直径）不能互相作为数值证据。"""
+    for group in _CONTEXT_GROUPS:
+        c_hits = {k for k in group if k in claim_ctx}
+        e_hits = {k for k in group if k in ev_ctx}
+        if c_hits and e_hits and not (c_hits & e_hits):
+            return True
+    return False
+
+
+def _extract_quantities(text: str) -> list[dict]:
+    """提取带单位/量级/上下文的数值，并统一换算到基准单位。
+
+    只保留可比较的物理量：长度、速度、质量、时间、温度与无单位计数。
+    年份（1949 年）、日期、百分比、倍数（9300 倍）会被排除，避免误当数值证据。
+    """
+    out: list[dict] = []
+    text = text or ""
+    for m in _NUM_RE.finditer(text):
+        mag = m.group(2) or ""
         try:
             value = float(m.group(1).replace(",", ""))
         except ValueError:
             continue
-        value *= _MAGNITUDE.get(m.group(2) or "", 1.0)
-        if value not in out:
-            out.append(value)
+        value *= _MAGNITUDE.get(mag, 1.0)
+        end = m.end()
+        rest = text[end:end + 12].lstrip()
+        if _SKIP_UNITS_RE.match(rest):
+            continue
+        prefix = text[max(0, m.start() - 4):m.start()]
+        family = "count"
+        scale = 1.0
+        matched_unit = ""
+        for fam, pattern, factor in _UNIT_RULES:
+            um = re.match(pattern, rest, re.IGNORECASE)
+            if um:
+                family, scale, matched_unit = fam, factor, um.group(0)
+                break
+        if family == "time" and matched_unit == "年" and not mag:
+            # 四位数且无「万/亿」量级的是日历年份，不是时长
+            if 1000 <= value <= 2100 and value.is_integer():
+                continue
+        if family == "length":
+            if "每秒" in prefix or prefix.rstrip().endswith("每"):
+                family = "speed"
+            elif "每小时" in prefix:
+                family, scale = "speed", scale / 3600.0
+        ctx = text[max(0, m.start() - 16):min(len(text), end + len(matched_unit) + 12)]
+        out.append({
+            "value": value * scale,
+            "family": family,
+            "context": ctx,
+            "raw": (m.group(0) + matched_unit).strip(),
+        })
         if len(out) >= 24:
             break
     return out
+
+
+def _numeric_mentions(text: str) -> list[float]:
+    """兼容旧接口：返回归一化后的数值列表。"""
+    return [q["value"] for q in _extract_quantities(text)]
 
 
 def _numeric_check(claim: str, evidence: list[dict]) -> dict:
@@ -198,22 +280,33 @@ def _numeric_check(claim: str, evidence: list[dict]) -> dict:
     容差内算出来，作为客观依据注入 judge 提示词，减少模型数值算术后失误。
     """
     approx = any(w in (claim or "") for w in _APPROX_WORDS)
-    claim_nums = _numeric_mentions(claim)
-    if not approx or not claim_nums:
+    claim_qs = _extract_quantities(claim)
+    claim_nums = [q["value"] for q in claim_qs]
+    if not approx or not claim_qs:
         return {"applicable": False, "approx": approx, "claim_numbers": claim_nums, "matched": []}
-    evidence_nums: list[float] = []
+    ev_qs: list[dict] = []
     for e in evidence:
-        evidence_nums.extend(_numeric_mentions(e.get("support") or ""))
-        evidence_nums.extend(_numeric_mentions(e.get("source_title") or ""))
-    if not evidence_nums:
+        ev_qs.extend(_extract_quantities(e.get("support") or ""))
+        ev_qs.extend(_extract_quantities(e.get("source_title") or ""))
+    if not ev_qs:
         return {"applicable": False, "approx": True, "claim_numbers": claim_nums, "matched": []}
     tolerance = 0.05
     matched = []
-    for c in claim_nums:
-        best = min(evidence_nums, key=lambda x: abs(x - c) / max(abs(c), 1e-9))
-        rel = abs(best - c) / max(abs(c), 1e-9)
-        matched.append({"claim": c, "evidence": best,
+    for cq in claim_qs[:8]:
+        compatible = [eq for eq in ev_qs
+                      if eq["family"] == cq["family"]
+                      and not _context_conflict(cq["context"], eq["context"])]
+        if not compatible:
+            continue
+        c = cq["value"]
+        best = min(compatible, key=lambda x: abs(x["value"] - c) / max(abs(c), 1e-9))
+        rel = abs(best["value"] - c) / max(abs(c), 1e-9)
+        matched.append({"claim": c, "evidence": best["value"], "family": cq["family"],
                         "rel_diff": round(rel, 5), "within_tolerance": rel <= tolerance})
+    if not matched:
+        # 没有同量纲/同语境的候选，不做数值判定，避免把年份/直径等噪声当反证
+        return {"applicable": False, "approx": True, "claim_numbers": claim_nums,
+                "matched": []}
     return {
         "applicable": True,
         "approx": True,
@@ -385,10 +478,13 @@ def _judge(claim: str, evidence: list[dict]) -> dict:
     numeric = _numeric_check(claim, evidence)
     num_note = ""
     if numeric.get("applicable"):
-        parts = [
-            f"说法数值 {m['claim']} 与证据数值 {m['evidence']} 相对误差 {m['rel_diff'] * 100:.2f}%"
-            for m in numeric.get("matched", [])
-        ]
+        parts = []
+        for m in numeric.get("matched", []):
+            unit_label = _UNIT_LABELS.get(m.get("family") or "count", "个")
+            parts.append(
+                f"说法数值 {m['claim']:g} 与证据数值 {m['evidence']:g}"
+                f"（统一单位 {unit_label}）相对误差 {m['rel_diff'] * 100:.2f}%"
+            )
         verdict_hint = "在容差内，数值一致" if numeric.get("consistent") else "超出容差，数值不一致"
         num_note = ("\n\n程序化数值校验（自动比对，属于客观依据）：\n" + "；".join(parts)
                     + f"。判定：{verdict_hint}（容差 {numeric.get('tolerance', 0.05) * 100:.0f}%）。")
