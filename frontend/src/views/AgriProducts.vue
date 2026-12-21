@@ -225,11 +225,13 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { agriApi } from '../api'
 import { useTechLang } from '../utils/techLang'
+import { useUserStore } from '../store/user'
 import TechSectionHead from '../components/techservice/TechSectionHead.vue'
 import SegmentedControl from '../components/ui/SegmentedControl.vue'
 import NumberTicker from '../components/ui/NumberTicker.vue'
 
 const { isEn } = useTechLang()
+const user = useUserStore()
 
 const products = ref([])
 const services = ref([])
@@ -282,7 +284,7 @@ const statusLabel = (status) => {
 async function loadOverview() {
   productsLoading.value = true
   try {
-    const data = (await agriApi.overview())?.data
+    const data = await agriApi.overview()
     if (data) {
       stats.value = data.stats || {}
       services.value = data.services || []
@@ -302,7 +304,7 @@ async function loadOverview() {
 async function loadProducts() {
   productsLoading.value = true
   try {
-    const data = (await agriApi.products({ page: 1, size: 12, category: productCategory.value || undefined }))?.data
+    const data = await agriApi.products({ page: 1, size: 12, category: productCategory.value || undefined })
     if (data) {
       products.value = data.records || []
     }
@@ -314,9 +316,15 @@ async function loadProducts() {
 }
 
 async function loadMyConsults() {
+  // 仅登录用户加载本人申请；未登录时跳过（接口 silent，401 不会跳登录）
+  if (!user.logged) {
+    myConsults.value = []
+    myLoading.value = false
+    return
+  }
   myLoading.value = true
   try {
-    const data = (await agriApi.myConsults())?.data
+    const data = await agriApi.myConsults()
     myConsults.value = data || []
   } catch (e) {
     myConsults.value = []
@@ -354,22 +362,18 @@ async function submitConsult(preset) {
       contactName: form.contactName,
       contactPhone: form.contactPhone
     }
-    const res = await agriApi.submitConsult(payload)
-    if (res?.code === 200) {
-      message.success(isEn.value ? 'Request submitted' : '申请已提交')
-      submitMsg.value = isEn.value ? 'Submitted' : '已提交'
-      formOpen.value = false
-      form.title = ''
-      form.description = ''
-      form.contactName = ''
-      form.contactPhone = ''
-      form.productId = undefined
-      await loadMyConsults()
-    } else {
-      message.error(res?.message || (isEn.value ? 'Submit failed' : '提交失败'))
-    }
+    await agriApi.submitConsult(payload)
+    message.success(isEn.value ? 'Request submitted' : '申请已提交')
+    submitMsg.value = isEn.value ? 'Submitted' : '已提交'
+    formOpen.value = false
+    form.title = ''
+    form.description = ''
+    form.contactName = ''
+    form.contactPhone = ''
+    form.productId = undefined
+    await loadMyConsults()
   } catch (e) {
-    message.error(isEn.value ? 'Submit failed' : '提交失败')
+    message.error(e?.message || (isEn.value ? 'Submit failed' : '提交失败'))
   } finally {
     submitting.value = false
   }

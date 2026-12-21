@@ -110,7 +110,7 @@ async function loadList() {
     const params = {}
     if (status.value) params.status = status.value
     if (type.value) params.type = type.value
-    const data = (await agriAdminApi.consultations(params))?.data
+    const data = await agriAdminApi.consultations(params)
     consultations.value = data || []
   } catch (e) {
     message.error('加载助农对接申请失败')

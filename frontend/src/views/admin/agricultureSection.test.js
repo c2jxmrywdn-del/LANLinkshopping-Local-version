@@ -37,7 +37,7 @@ describe('助农产品板块', () => {
     expect(apiSource).toContain("services: () => request.get('/agri/public/services')")
     expect(apiSource).toContain("policies: (params) => request.get('/agri/public/policies', { params })")
     expect(apiSource).toContain("submitConsult: (payload) => request.post('/agri/consultations', payload)")
-    expect(apiSource).toContain("myConsults: () => request.get('/agri/consultations/my')")
+    expect(apiSource).toContain("myConsults: () => request.get('/agri/consultations/my', { silent: true })")
     // 管理后台
     expect(apiSource).toContain("consultations: (params) => request.get('/admin/agri/consultations', { params })")
   })

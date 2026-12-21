@@ -1145,7 +1145,8 @@ export const agriApi = {
   services: () => request.get('/agri/public/services'),
   policies: (params) => request.get('/agri/public/policies', { params }),
   submitConsult: (payload) => request.post('/agri/consultations', payload),
-  myConsults: () => request.get('/agri/consultations/my'),
+  // silent：未登录时 401 属预期，不触发请求层统一跳登录（公开页可正常浏览）
+  myConsults: () => request.get('/agri/consultations/my', { silent: true }),
   consult: (id) => request.get(`/agri/consultations/${id}`)
 }
 
