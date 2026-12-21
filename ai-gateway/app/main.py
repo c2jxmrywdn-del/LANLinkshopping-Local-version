@@ -41,6 +41,7 @@ from .sqlbot_tools import SQLBOT_TOOL_DEF, make_sqlbot_ask
 from .rag_tools import RAG_TOOL_DEF, make_rag_search
 from . import mcp_client_tools as MCP_CLIENT_TOOLS
 from . import external_tool_llm as EXTERNAL_TOOLS
+from . import autonomous as AUTONOMOUS
 from .rate_limiter import RATE_LIMITER, client_fingerprint
 from .metrics import REGISTRY
 from .semantic_cache import SemanticCache
@@ -482,6 +483,8 @@ async def training_trace_middleware(request: Request, call_next):
 
 KB = HybridKB(default_kb_path())
 LLM = LLMClient()
+# 自主研究模块复用同一 LLM 单例（避免另起推理后端争抢模型锁/显存）
+AUTONOMOUS.LLM = LLM
 EMBEDDER = OllamaEmbedder()
 # auto_start_pubsub=True：只有这个进程级单例需要订阅失效广播；临时/测试实例默认不订阅，
 # 避免每个实例各起一条重连线程。
@@ -2231,6 +2234,45 @@ def execute_specific_tool(short_name: str, request: Request, body: dict = None):
         ToolExecutionRequest(tool=full_name, arguments=body or {}, role=role),
         request,
     )
+
+
+class AutonomousJudgeRequest(BaseModel):
+    claim: str = Field(..., min_length=1, description="待核查的事务或说法")
+    max_iters: int | None = Field(None, ge=1, le=5, description="自我评估/纠错最大迭代轮数，缺省取环境变量")
+
+
+class AutonomousChainRequest(BaseModel):
+    claim: str = Field(..., min_length=1, description="待核查的事务或说法")
+
+
+@app.post("/v1/autonomous/judge")
+def autonomous_judge(req: AutonomousJudgeRequest, request: Request):
+    """本地 AI 自主研究与独立判断：客观事实核查，来源可追溯，不受立场/意识形态干扰。
+
+    要求请求角色为 autonomous（服务端绑定或 X-Agent-Role 声明，执行期仍校验），
+    避免把「自主判断」能力暴露给未授权调用方。
+    """
+    role = resolve_role(request, default="")
+    if role != "autonomous":
+        raise _deny_tool(role, "autonomous")
+    result = AUTONOMOUS.judge_claim(req.claim, max_iters=req.max_iters or AUTONOMOUS.AUTONOMOUS_MAX_ITERS)
+    return {"ok": True, "role": role, "result": result}
+
+
+@app.post("/v1/autonomous/chain/run")
+def autonomous_chain_run(req: AutonomousChainRequest, request: Request):
+    """AI 服务链路（七段）编排：需求诊断→数据准备→模型/知识→智能应用→服务交付→运营迭代→计费结算。"""
+    role = resolve_role(request, default="")
+    if role != "autonomous":
+        raise _deny_tool(role, "autonomous")
+    result = AUTONOMOUS.run_chain(req.claim)
+    return {"ok": True, "role": role, "result": result}
+
+
+@app.get("/v1/autonomous/chain/stages")
+def autonomous_chain_stages(request: Request):
+    """返回七段 AI 服务链路阶段名（与前端文案一致，供链路可观测性对照）。"""
+    return {"ok": True, "stages": list(AUTONOMOUS.CHAIN_STAGES)}
 
 
 @app.get("/v1/ai/openapi.json")

@@ -246,6 +246,47 @@ class MetricsRegistry:
             buckets=DEFAULT_BUCKETS
         )
 
+        # 8. 自主研究与独立判断指标（自我推理/自我认知原型）
+        self.autonomous_requests_total = Counter(
+            "ai_gateway_autonomous_requests_total",
+            "Total autonomous fact-check requests by verdict",
+            labelnames=("verdict",)
+        )
+        self.autonomous_evidence_total = Counter(
+            "ai_gateway_autonomous_evidence_total",
+            "Total evidence items collected per autonomous fact-check request",
+            labelnames=("count",)
+        )
+        self.autonomous_iterations_total = Counter(
+            "ai_gateway_autonomous_iterations_total",
+            "Total self-evaluation/correction iterations used by autonomous fact-check",
+            labelnames=("iterations",)
+        )
+        self.autonomous_latency = Histogram(
+            "ai_gateway_autonomous_latency_seconds",
+            "Autonomous fact-check end-to-end latency in seconds",
+            labelnames=(),
+            buckets=DEFAULT_BUCKETS
+        )
+
+        # 9. AI 服务链路（七段）指标
+        self.chain_runs_total = Counter(
+            "ai_gateway_chain_runs_total",
+            "Total AI service-chain runs by result",
+            labelnames=("result",)
+        )
+        self.chain_stage_total = Counter(
+            "ai_gateway_chain_stage_total",
+            "Total AI service-chain stage executions by stage and status",
+            labelnames=("stage", "status")
+        )
+        self.chain_stage_latency = Histogram(
+            "ai_gateway_chain_stage_latency_seconds",
+            "AI service-chain stage latency in seconds",
+            labelnames=("stage",),
+            buckets=DEFAULT_BUCKETS
+        )
+
     def update_gpu_metrics(self) -> None:
         """从挂载的 /metrics/gpu.txt 或本级 metrics/gpu.txt 读取最新 GPU 显存数据。"""
         paths = [
@@ -309,6 +350,13 @@ class MetricsRegistry:
             self.news_fetch_total,
             self.news_dedup_total,
             self.news_pipeline_latency,
+            self.autonomous_requests_total,
+            self.autonomous_evidence_total,
+            self.autonomous_iterations_total,
+            self.autonomous_latency,
+            self.chain_runs_total,
+            self.chain_stage_total,
+            self.chain_stage_latency,
             self.gpu_memory_total_mb,
             self.gpu_memory_used_mb,
             self.gpu_utilization_percent,

@@ -282,6 +282,16 @@ ROLE_TOOL_MAP = {
         # /v1/news/extract:batch；不出 READONLY_BACKEND_TOOLS（空/未知角色仍 fail-closed）。
         "news_extract",
     },
+    # 自主研究角色：本地 AI 的自我推理/自我认知原型，对事务与说法做客观事实核查。
+    # 只开放上网检索/抓取/思考等只读能力，不碰商城写操作与业务库聚合，
+    # 保证「自主判断」不越界到写数据或暴露业务数据。
+    "autonomous": {
+        "web_search",
+        "fetch_page",
+        "think",
+        "calculate_expression",
+        "lanlink_search_knowledge",
+    },
 }
 
 #: 显式只读的后端工具白名单。
