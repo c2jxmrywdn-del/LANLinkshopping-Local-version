@@ -259,6 +259,10 @@ def _record_audit(result: dict) -> None:
             "iterations": result.get("iterations"),
             "llm_calls": result.get("llm_calls"),
             "latency_ms": result.get("latency_ms"),
+            "numeric_check": {
+                "applicable": (result.get("numeric_check") or {}).get("applicable"),
+                "consistent": (result.get("numeric_check") or {}).get("consistent"),
+            },
             "self_eval": result.get("self_eval") or {},
         }
         with open(path, "a", encoding="utf-8") as fh:
@@ -533,6 +537,12 @@ def judge_claim(claim: str, max_iters: int = AUTONOMOUS_MAX_ITERS,
         new_evidence: list[dict] = []
         for q in queries:
             new_evidence.extend(_search_claim(q))
+        counter_queries: list[str] = []
+        if it == 0 and AUTONOMOUS_COUNTER_SEARCH and claims:
+            # 反证检索：只用摘要（弱证据）补充「辟谣/质疑」线索，避免只听到单边支持证据
+            counter_queries = [f"{claims[0]} 辟谣 错误 不实"]
+            for q in counter_queries:
+                new_evidence.extend(_search_claim(q, fetch=False, stance="counter"))
         timings["retrieve_ms"] += round((time.time() - _t) * 1000, 1)
         # 去重：同一 URL 的同源证据不重复累积，避免单源被放大成「多源」
         seen_urls = {e.get("source_url") for e in evidence}
@@ -543,6 +553,7 @@ def judge_claim(claim: str, max_iters: int = AUTONOMOUS_MAX_ITERS,
                 merged.append(e)
         evidence = merged
         trace.append({"stage": "retrieve", "iteration": it + 1, "queries": queries,
+                      "counter_queries": counter_queries,
                       "evidence_total": len(evidence), "new_evidence": len(new_evidence),
                       "ms": round((time.time() - _t) * 1000, 1)})
 
@@ -578,6 +589,7 @@ def judge_claim(claim: str, max_iters: int = AUTONOMOUS_MAX_ITERS,
         "reasoning": judgment.get("reasoning", ""),
         "evidence": evidence,
         "cited_urls": judgment.get("cited_urls") or [],
+        "numeric_check": judgment.get("numeric_check") or {},
         "self_eval": self_eval,
         "iterations": iterations,
         "trace": trace,

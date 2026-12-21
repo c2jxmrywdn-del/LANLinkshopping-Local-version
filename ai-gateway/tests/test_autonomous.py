@@ -334,6 +334,62 @@ class AutonomousHardeningTest(unittest.TestCase):
         resp = client.get("/v1/autonomous/chain/stages", headers=AUTH)
         self.assertEqual(resp.status_code, 403)
 
+    def test_numeric_check_considers_approximation_within_tolerance(self):
+        chk = AUTO._numeric_check(
+            "光速约为每秒 30 万公里",
+            [{"support": "真空光速为 299,792.458 公里/秒", "source_title": "光速"}])
+        self.assertTrue(chk["applicable"])
+        self.assertTrue(chk["consistent"])
+        self.assertLess(chk["matched"][0]["rel_diff"], 0.01)
+
+    def test_numeric_check_skips_claims_without_approx_wording(self):
+        chk = AUTO._numeric_check(
+            "标准大气压下水的沸点是 100 摄氏度",
+            [{"support": "水的沸点是 100 摄氏度"}])
+        self.assertFalse(chk["applicable"])
+
+    def test_judge_prompt_includes_programmatic_numeric_check(self):
+        captured = {}
+
+        def fake_chat(messages, **kw):
+            captured["user"] = messages[1]["content"]
+            return _judge_out(), "fake", 0.01
+
+        evidence = [{"claim": "光速约为每秒 30 万公里",
+                     "support": "真空光速 299,792.458 km/s",
+                     "source_title": "光速", "source_url": "https://example.com/c",
+                     "source_domain": "example.com", "source_type": "fulltext",
+                     "weight": 1.0}]
+        with patch.object(AUTO.LLM, "chat", side_effect=fake_chat):
+            AUTO._judge("光速约为每秒 30 万公里", evidence)
+        self.assertIn("程序化数值校验", captured["user"])
+        self.assertIn("数值一致", captured["user"])
+
+    def test_counter_search_adds_weak_counter_evidence(self):
+        normal = {"ok": True, "results": [
+            {"title": "支持", "url": "https://a.example/1", "snippet": "支持说法"}]}
+        counter = {"ok": True, "results": [
+            {"title": "辟谣", "url": "https://b.example/2", "snippet": "该说法不实"}]}
+
+        def fake_chat(messages, **kw):
+            system = messages[0]["content"]
+            if "拆解" in system:
+                return _decompose_out(["说法K"]), "fake", 0.01
+            if "自我评估" in system:
+                return _eval_out(True), "fake", 0.01
+            return _judge_out(), "fake", 0.01
+
+        with patch.object(AUTO.TOOLS, "web_search", side_effect=[normal, counter]), \
+             patch.object(AUTO.TOOLS, "fetch_page",
+                          return_value={"ok": True, "title": "支持", "content": "正文"}), \
+             patch.object(AUTO.LLM, "chat", side_effect=fake_chat):
+            out = AUTO.judge_claim("说法K", max_iters=1)
+
+        counter_items = [e for e in out["evidence"] if e.get("stance") == "counter"]
+        self.assertEqual(len(counter_items), 1)
+        self.assertEqual(counter_items[0]["source_type"], "snippet")
+        self.assertEqual(counter_items[0]["weight"], 0.5)
+
 
 if __name__ == "__main__":
     unittest.main()
