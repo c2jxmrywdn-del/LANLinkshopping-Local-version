@@ -60,14 +60,14 @@
         desc="以下模板由平台提供，填写后可由合作机构核验并代办备案；平台不代替行政机关受理"
       />
       <div class="tech-bento">
-        <article class="tech-card span-2">
+        <article class="tech-bento-card span-6">
           <div class="tech-card-top"><span class="tech-chip indigo">材料清单</span></div>
           <h3>五份材料，一次备齐</h3>
           <ul class="plain-list">
             <li v-for="doc in documents" :key="doc">{{ doc }}</li>
           </ul>
         </article>
-        <article class="tech-card tint">
+        <article class="tech-bento-card span-6 tint">
           <div class="tech-card-top"><span class="tech-chip cyan">办理流程</span></div>
           <h3>从声明到备案</h3>
           <ol class="plain-list ordered">
