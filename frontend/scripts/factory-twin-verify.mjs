@@ -66,7 +66,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 process.on('uncaughtException', async (err) => {
   report.pass = false
   report.error = String(err?.stack || err)
-  report.metrics = report.metrics || {}
+  report.metrics = {
+    ...(report.metrics || {}),
+    blender: blenderStats || null,
+    pageErrors,
+    unexpectedConsoleErrors,
+  }
   console.log(JSON.stringify(report, null, 2))
   try { await browser.close() } catch {}
   process.exit(1)
@@ -189,26 +194,28 @@ for (const spec of levelExpectations) {
   await page.screenshot({ path: path.join(outDir, `verify-${spec.level}.png`) })
 }
 
-// 2. 平滑镜头过渡：采样下钻过程相机位置轨迹，确认非瞬移且连续
+// 2. 平滑镜头过渡：按真实渲染帧（RAF）采集下钻过程相机位置轨迹，确认多帧连续插值而非瞬移
 await gotoTwin()
 await sleep(400)
 const camBefore = await page.evaluate(() => window.__factoryTwin.getCameraPose())
 await page.evaluate(() => {
+  window.__tweenFramesPromise = window.__factoryTwin.sampleCameraFrames(2800)
   const btn = [...document.querySelectorAll('.ft-level-tabs button')].find((b) => b.innerText.trim() === '车间')
   btn?.click()
 })
-const poses = []
-for (let i = 0; i < 12; i += 1) {
-  poses.push(await page.evaluate(() => window.__factoryTwin.getCameraPose().position))
-  await sleep(80)
-}
+const frames = await page.evaluate(() => window.__tweenFramesPromise)
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-const totalDelta = dist(camBefore.position, poses[poses.length - 1])
-const jumpSteps = poses.slice(1).map((p, i) => dist(p, poses[i]))
-assert.ok(totalDelta > 50, `镜头过渡位移异常: ${totalDelta}`)
-const maxStepRatio = Math.max(...jumpSteps) / totalDelta
-assert.ok(maxStepRatio < 0.6, `镜头过渡出现瞬移跳变，单步占比 ${maxStepRatio.toFixed(2)}`)
-ok('四级平滑镜头过渡（非瞬移）', `总位移 ${totalDelta.toFixed(1)}m，最大单步占比 ${(maxStepRatio * 100).toFixed(1)}%`)
+const lastFrame = frames[frames.length - 1] || { position: camBefore.position, target: camBefore.target }
+const totalDelta = dist(camBefore.position, lastFrame.position)
+const jumpSteps = frames.slice(1).map((f, i) => dist(f.position, frames[i].position))
+const maxStepRatio = totalDelta > 0 ? Math.max(0, ...jumpSteps) / totalDelta : 1
+const afterClickState = await page.evaluate(() => window.__factoryTwin.getState())
+assert.equal(afterClickState.level, 'workshop', `点击车间后层级未切换: ${JSON.stringify(afterClickState)}`)
+assert.ok(frames.length >= 4, `过渡期间渲染帧数不足（疑似瞬移）: ${frames.length}`)
+assert.ok(totalDelta > 50, `镜头过渡位移异常: totalDelta=${totalDelta}, camBefore=${JSON.stringify(camBefore.position)}, last=${JSON.stringify(lastFrame.position)}, frames=${frames.length}`)
+assert.ok(maxStepRatio < 0.6, `镜头过渡出现瞬移跳变，单帧最大位移占比 ${maxStepRatio.toFixed(2)}`)
+assert.ok(dist(lastFrame.target, [-180, 2, -75]) < 5, `过渡终点未落在目标车间: ${JSON.stringify(lastFrame.target)}`)
+ok('四级平滑镜头过渡（非瞬移）', `${frames.length} 个渲染帧完成过渡，总位移 ${totalDelta.toFixed(1)}m，最大单帧位移占比 ${(maxStepRatio * 100).toFixed(1)}%`)
 
 // 3. WASD 漫游与滚轮缩放
 await sleep(1300) // 等过渡结束

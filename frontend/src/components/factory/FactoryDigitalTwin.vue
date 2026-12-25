@@ -522,11 +522,11 @@ function loop(now) {
   if (props.mode === 'card' && !visible.value) return
   if (!lastFrameAt) lastFrameAt = now
   const dt = Math.min((now - lastFrameAt) / 1000, 0.1)
+  // wallDt 用真实墙钟（封顶 0.5s），镜头过渡在低帧率下仍按真实时间完成；仿真步长 dt 保持封顶防大步跳跃
+  const wallDt = Math.min(0.5, Math.max(0.001, (now - lastFrameAt) / 1000))
   lastFrameAt = now
   if (simulator) simulator.tick(dt)
   if (sceneApi && simulator) {
-    // wallDt 用真实墙钟（封顶 0.5s），镜头过渡在低帧率下仍按真实时间完成；仿真步长 dt 保持封顶防大步跳跃
-    const wallDt = lastFrameAt ? Math.min(0.5, Math.max(0, (now - lastFrameAt) / 1000)) : 0.016
     sceneApi.update(dt, simulator.getRenderState(), snapshot.value, wallDt)
   }
   if (now - lastUiAt >= 200 && simulator) {
@@ -582,6 +582,18 @@ onMounted(async () => {
         getSnapshot: () => simulator?.getSnapshot() || null,
         getSceneStats: () => sceneApi?.getStats() || null,
         getCameraPose: () => sceneApi?.getCameraPose() || null,
+        // 按真实渲染帧（RAF）采集镜头轨迹：避免 CDP 轮询在同一帧间隙批量读取造成“零位移”假象
+        sampleCameraFrames: (durationMs = 2600, maxFrames = 240) => new Promise((resolve) => {
+          const frames = []
+          const start = performance.now()
+          const step = () => {
+            const pose = sceneApi?.getCameraPose()
+            if (pose) frames.push({ position: pose.position, target: pose.target, t: Math.round(performance.now() - start) })
+            if (performance.now() - start >= durationMs || frames.length >= maxFrames) resolve(frames)
+            else requestAnimationFrame(step)
+          }
+          requestAnimationFrame(step)
+        }),
         getState: () => ({ level: level.value, selectedId: selectedId.value, paused: paused.value, speed: speed.value, showStatus: showStatus.value }),
       }
     }
