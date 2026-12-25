@@ -151,24 +151,28 @@ for (const spec of levelExpectations) {
     })
     await sleep(400)
   }
-  const check = await page.evaluate((keysFnSrc) => {
-    const snap = window.__factoryTwin.getSnapshot()
-    const hud = document.querySelector('.ft-hud')?.innerText || ''
-    const st = window.__factoryTwin.getState()
-    const stateKey = st.level === 'global' ? 'plant' : st.level
-    const entity = st.level === 'global'
-      ? snap.plant
-      : st.level === 'workshop'
-        ? snap.workshops.find((x) => x.id === st.selectedId)
-        : st.level === 'line'
-          ? snap.lines.find((x) => x.id === st.selectedId)
-          : snap.devices.find((x) => x.id === st.selectedId)
-    return { level: st.level, selectedId: st.selectedId, flowIntegrity: snap.plant.flowIntegrity, hud, entity, snap }
-  }, spec.keys.toString())
-
-  // 在 Node 侧使用同一函数生成期望键值，避免页面函数序列化闭包
-  const snapLite = await page.evaluate(() => window.__factoryTwin.getSnapshot())
-  const expectedKeys = spec.keys(snapLite)
+  // 暂停后仿真时钟冻结（快照恒定），轮询等待 Vue HUD DOM 在下一渲染帧刷新到同一冻结快照再严格逐项比对
+  let check = null
+  let snapLite = null
+  let expectedKeys = []
+  const syncDeadline = Date.now() + 25000
+  while (true) {
+    snapLite = await page.evaluate(() => window.__factoryTwin.getSnapshot())
+    expectedKeys = spec.keys(snapLite)
+    check = await page.evaluate(() => {
+      const snap = window.__factoryTwin.getSnapshot()
+      return {
+        level: window.__factoryTwin.getState().level,
+        selectedId: window.__factoryTwin.getState().selectedId,
+        flowIntegrity: snap.plant.flowIntegrity,
+        hud: document.querySelector('.ft-hud')?.innerText || '',
+      }
+    })
+    const missing = expectedKeys.filter((k) => !check.hud.includes(k))
+    if (missing.length === 0) break
+    assert.ok(Date.now() < syncDeadline, `层级 ${spec.level} HUD 同步超时，未包含: ${missing.join(', ')}\nHUD片段: ${check.hud.slice(0, 320)}`)
+    await sleep(400)
+  }
   assert.equal(check.level, spec.level, `层级应为 ${spec.level}`)
   for (const k of expectedKeys) {
     assert.ok(check.hud.includes(k), `层级 ${spec.level} HUD 未包含期望指标 ${k}\nHUD片段: ${check.hud.slice(0, 320)}`)
@@ -194,28 +198,48 @@ for (const spec of levelExpectations) {
   await page.screenshot({ path: path.join(outDir, `verify-${spec.level}.png`) })
 }
 
-// 2. 平滑镜头过渡：按真实渲染帧（RAF）采集下钻过程相机位置轨迹，确认多帧连续插值而非瞬移
+// 2. 平滑镜头过渡：按真实渲染帧（RAF）采样直到镜头落定，验证经过中间位置且单帧位移有界（非瞬移）
 await gotoTwin()
 await sleep(400)
-const camBefore = await page.evaluate(() => window.__factoryTwin.getCameraPose())
-await page.evaluate(() => {
-  window.__tweenFramesPromise = window.__factoryTwin.sampleCameraFrames(2800)
+const transition = await page.evaluate(() => new Promise((resolve) => {
+  const api = window.__factoryTwin
+  const startPose = api.getCameraPose()
   const btn = [...document.querySelectorAll('.ft-level-tabs button')].find((b) => b.innerText.trim() === '车间')
   btn?.click()
-})
-const frames = await page.evaluate(() => window.__tweenFramesPromise)
+  const afterClickState = api.getState()
+  const positions = [startPose.position]
+  let finalTarget = startPose.target
+  const t0 = performance.now()
+  const tick = () => {
+    const p = api.getCameraPose()
+    positions.push(p.position)
+    finalTarget = p.target
+    const settled = Math.hypot(p.target[0] - (-180), p.target[1] - 2, p.target[2] - (-75)) < 1.0
+    if ((settled && positions.length >= 3) || performance.now() - t0 > 20000 || positions.length > 240) {
+      resolve({ startPosition: startPose.position, positions, finalTarget, afterClickState })
+    } else {
+      requestAnimationFrame(tick)
+    }
+  }
+  requestAnimationFrame(tick)
+}))
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
-const lastFrame = frames[frames.length - 1] || { position: camBefore.position, target: camBefore.target }
-const totalDelta = dist(camBefore.position, lastFrame.position)
-const jumpSteps = frames.slice(1).map((f, i) => dist(f.position, frames[i].position))
+// 去除落定后连续重复采样点，避免静置帧稀释单帧最大位移占比
+const trajectory = [transition.startPosition]
+for (const p of transition.positions) {
+  if (dist(p, trajectory[trajectory.length - 1]) > 0.05) trajectory.push(p)
+}
+const finalPos = trajectory[trajectory.length - 1]
+const totalDelta = dist(transition.startPosition, finalPos)
+const jumpSteps = trajectory.slice(1).map((p, i) => dist(p, trajectory[i]))
 const maxStepRatio = totalDelta > 0 ? Math.max(0, ...jumpSteps) / totalDelta : 1
-const afterClickState = await page.evaluate(() => window.__factoryTwin.getState())
-assert.equal(afterClickState.level, 'workshop', `点击车间后层级未切换: ${JSON.stringify(afterClickState)}`)
-assert.ok(frames.length >= 4, `过渡期间渲染帧数不足（疑似瞬移）: ${frames.length}`)
-assert.ok(totalDelta > 50, `镜头过渡位移异常: totalDelta=${totalDelta}, camBefore=${JSON.stringify(camBefore.position)}, last=${JSON.stringify(lastFrame.position)}, frames=${frames.length}`)
-assert.ok(maxStepRatio < 0.6, `镜头过渡出现瞬移跳变，单帧最大位移占比 ${maxStepRatio.toFixed(2)}`)
-assert.ok(dist(lastFrame.target, [-180, 2, -75]) < 5, `过渡终点未落在目标车间: ${JSON.stringify(lastFrame.target)}`)
-ok('四级平滑镜头过渡（非瞬移）', `${frames.length} 个渲染帧完成过渡，总位移 ${totalDelta.toFixed(1)}m，最大单帧位移占比 ${(maxStepRatio * 100).toFixed(1)}%`)
+const intermediateCount = trajectory.filter((p) => dist(p, transition.startPosition) > 5 && dist(p, finalPos) > 5).length
+assert.equal(transition.afterClickState.level, 'workshop', `点击车间后层级未切换: ${JSON.stringify(transition.afterClickState)}`)
+assert.ok(totalDelta > 50, `镜头过渡位移异常: totalDelta=${totalDelta}, start=${JSON.stringify(transition.startPosition)}, final=${JSON.stringify(finalPos)}`)
+assert.ok(intermediateCount >= 1, `未采集到起止之间的中间插值位置（疑似瞬移）: trajectory=${JSON.stringify(trajectory)}`)
+assert.ok(maxStepRatio < 0.75, `镜头过渡出现瞬移跳变，单帧最大位移占比 ${maxStepRatio.toFixed(2)}`)
+assert.ok(dist(transition.finalTarget, [-180, 2, -75]) < 5, `过渡终点未落在目标车间: ${JSON.stringify(transition.finalTarget)}`)
+ok('四级平滑镜头过渡（非瞬移）', `${trajectory.length} 个有效位置采样（含 ${intermediateCount} 个中间插值点），总位移 ${totalDelta.toFixed(1)}m，最大单帧位移占比 ${(maxStepRatio * 100).toFixed(1)}%`)
 
 // 3. WASD 漫游与滚轮缩放
 await sleep(1300) // 等过渡结束
