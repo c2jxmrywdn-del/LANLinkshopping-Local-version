@@ -560,8 +560,8 @@ const formatClock = (seconds) => {
 
 .ft-motion-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .ft-motion-grid > div { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
-.ft-motion-grid dt { color: #94a3b8; font-size: 9.5px; }
-.ft-motion-grid dd { margin: 3px 0 0; color: #e2e8f0; font-size: 11.5px; font-weight: 650; }
+.ft-motion-grid dt { color: #cbd5e1; font-size: 10.5px; }
+.ft-motion-grid dd { margin: 3px 0 0; color: #f1f5f9; font-size: 12px; font-weight: 650; }
 
 .ft-sequence { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .ft-sequence li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; color: #94a3b8; font-size: 11px; background: rgba(255, 255, 255, .02); }

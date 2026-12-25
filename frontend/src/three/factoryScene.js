@@ -2172,21 +2172,32 @@ export function createFactoryScene({
         const maxX = workshop.x + workshop.width / 2 - 6
         const minZ = workshop.z - workshop.depth / 2 + 5
         const maxZ = workshop.z + workshop.depth / 2 - 5
-        // 各类设备的最佳观察距离与俯角：相机位于设备外侧后方（朝产线方向看），前景不被输送机遮挡
+        // 机器人位于产线侧旁：镜头架在产线侧上方沿产线斜向看，完整呈现肩-肘-腕-工具与工件作业关系，
+        // 同时避开机器人本体背面遮挡与安全围栏横梁；其余设备采用对角全景机位避免机架贴脸。
+        const lineZ = line ? line.z : device.z
         const viewMap = {
-          robot: { horiz: 8.5, height: 6.8, targetY: 3.0 },
-          press: { horiz: 15, height: 10, targetY: 4.4 },
-          feeder: { horiz: 10, height: 6.4, targetY: 2.4 },
-          agv: { horiz: 8.5, height: 5.6, targetY: 2.0 },
-          crane: { horiz: 16, height: 12, targetY: 5.0 },
-          cooling: { horiz: 14, height: 8.5, targetY: 3.5 },
+          press: { dx: 16, dz: 19, height: 13.5, targetY: 5.0 },
+          feeder: { dx: 9, dz: 11, height: 7.2, targetY: 2.4 },
+          agv: { dx: 7, dz: 8, height: 5.2, targetY: 1.6 },
+          crane: { dx: 15, dz: 17, height: 13.0, targetY: 5.0 },
+          cooling: { dx: 13, dz: 14, height: 9.5, targetY: 3.5 },
         }
-        const v = viewMap[device.kind] || { horiz: 11, height: 7.5, targetY: 3.0 }
-        const cameraX = Math.max(minX, Math.min(maxX, device.x + v.horiz * 0.68))
-        const cameraZ = Math.max(minZ, Math.min(maxZ, device.z + side * v.horiz * 0.78))
+        if (device.kind === 'robot') {
+          return {
+            position: new THREE.Vector3(
+              Math.max(minX, Math.min(maxX, device.x + 10.5)),
+              5.4,
+              Math.max(minZ, Math.min(maxZ, lineZ + side * 0.8)),
+            ),
+            target: new THREE.Vector3(device.x + 0.6, 2.6, lineZ + side * 2.6),
+          }
+        }
+        const v = viewMap[device.kind] || { dx: 11, dz: 12, height: 8, targetY: 3.0 }
+        const cameraX = Math.max(minX, Math.min(maxX, device.x + v.dx))
+        const cameraZ = Math.max(minZ, Math.min(maxZ, device.z + side * v.dz))
         return {
           position: new THREE.Vector3(cameraX, v.height, cameraZ),
-          target: new THREE.Vector3(device.x, v.targetY, device.z - side * 1.2),
+          target: new THREE.Vector3(device.x, v.targetY, device.z),
         }
       }
     }
