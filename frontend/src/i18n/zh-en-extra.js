@@ -4007,6 +4007,8 @@ export const UI_ZH_EN_EXTRA = {
   '等待平台匹配': 'Waiting for platform matching',
   '产线预览': 'Production Line Preview',
   '示意模型': 'Demo Model',
+  '数字孪生 · 可交互': 'Digital Twin · Interactive',
+  '点击车间、产线、设备逐级下钻；四级指标由同一仿真引擎驱动，实际项目以现场勘测为准': 'Click through workshop, line and equipment; all four levels share one simulation engine. Actual projects follow the site survey.',
   '点击模块查看结构与指标示意数据用于说明能力，实际项目以现场勘测为准':
     'Click a module to view its structure and demo metrics; actual projects are subject to on-site survey',
   '从提出问题到投产售后': 'From Question to Ramp-Up & After-Sales',

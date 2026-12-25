@@ -56,11 +56,11 @@
             <span class="hts-card-eyebrow">AI PREVIEW</span>
             <h3>产线预览</h3>
           </div>
-          <span class="hts-demo-badge">示意模型</span>
+          <span class="hts-demo-badge">数字孪生 · 可交互</span>
         </div>
         <ProductionLinePreview />
         <p class="hts-preview-note">
-          点击模块查看结构与指标示意数据用于说明能力，实际项目以现场勘测为准
+          点击车间、产线、设备逐级下钻；四级指标由同一仿真引擎驱动，实际项目以现场勘测为准
         </p>
       </div>
 

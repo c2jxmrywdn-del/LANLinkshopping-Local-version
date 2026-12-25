@@ -520,9 +520,9 @@ function secretTap() {
 .footer{padding:0 16px!important;color:var(--ll-muted,#4b5563)!important;background:var(--ll-page);border-top:1px solid var(--ll-border,#D9D3C7)}.footer-inner{max-width:1200px;margin:0 auto;min-height:150px;padding:30px 0 24px;display:grid;grid-template-columns:1.4fr .7fr 1.4fr;gap:30px;align-items:center}.footer-brand{border-left:3px solid var(--ll-amber);padding-left:16px}.footer-wordmark{font-size:24px;line-height:1}.footer-wordmark .ll-lan{color:var(--ll-ink)}.footer-wordmark .ll-link{color:var(--ll-amber-strong)}.footer-wordmark .ll-shopping{color:var(--ll-ink)}.footer-brand p{margin:9px 0 4px;color:var(--ll-ink);font-size:13px;font-weight:700}.footer-brand small{color:var(--ll-muted,#7B8492);font-size:10.5px;letter-spacing:.13em}.footer-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.footer-links button{border:0;background:transparent;color:var(--ll-muted,#667085);cursor:pointer;font:inherit;font-size:12px;padding:7px 9px;border-radius:8px;transition:.2s ease}.footer-links button:hover{color:var(--ll-ink);background:rgba(200,164,92,.12)}.footer-meta{text-align:right;color:var(--ll-muted,#667085);font-size:11px;line-height:1.8}.footer-meta span{color:#98A2B3}
 /* 平台合规公示区（P0-1）：三展示位横排，窄屏换行；全部取令牌色，无新增硬编码色值 */
 .footer-compliance{max-width:1200px;margin:0 auto;padding:14px 0 6px;border-top:1px dashed var(--ll-border,#D9D3C7);display:flex;flex-wrap:wrap;gap:8px 26px;color:var(--ll-muted,#667085);font-size:11px;line-height:1.7}
-.footer-compliance-item{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
-.footer-compliance-label{color:var(--ll-ink,#0f172a);font-weight:600}
-.footer-compliance-value{color:var(--ll-muted,#7B8492)}
+.footer-compliance-item{display:inline-flex;align-items:baseline;gap:6px;max-width:100%}
+.footer-compliance-label{color:var(--ll-ink,#0f172a);font-weight:600;white-space:nowrap}
+.footer-compliance-value{color:var(--ll-muted,#7B8492);overflow-wrap:anywhere}
 
 /* 宽屏：顶栏不再跟随 1200px 内容区居中，改为贴近浏览器左右边缘，让品牌与导航整体左移 */
 @media (min-width: 1400px) {

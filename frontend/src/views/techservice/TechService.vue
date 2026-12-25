@@ -29,6 +29,9 @@
           <button type="button" class="tech-btn tech-btn-ghost" @click="openConsult()">
             <Wrench :size="16" :stroke-width="2.2" /> {{ isEn ? 'Submit a line request' : '提交产线需求' }}
           </button>
+          <button type="button" class="tech-btn tech-btn-ghost" @click="go('/factory-twin')">
+            <Factory :size="16" :stroke-width="2.2" /> {{ isEn ? 'Digital twin plant' : '数字孪生产线' }}
+          </button>
         </div>
         <div class="tech-hero-stats">
           <div v-for="s in heroStats" :key="s.label" class="tech-hero-stat">

@@ -11,7 +11,7 @@ export const CAPABILITY_ROUTE_MAP = Object.freeze({
     'scenario', 'tech-exchange', 'tech-experts', 'tech-demands', 'tech-work-order-success',
     'tech-work-orders', 'tech-work-order-detail', 'tech-achievements', 'tech-appraisal',
     'tech-hosting', 'tech-workspace', 'tech-contracts', 'tech-org-tasks', 'tech-pilot',
-    'tech-open-license', 'tech-policies'
+    'tech-open-license', 'tech-policies', 'factory-twin'
   ]),
   'credit-term': Object.freeze([
     'credit-term', 'credit-term-apply', 'credit-term-adjust', 'credit-term-bills', 'credit-term-bill-detail'

@@ -98,6 +98,7 @@ const routes=[{path:'/',component:MainLayout,children:[
 // 技术服务：公开浏览（专家/需求/成果/政策/社区）；申请与工作台需登录
 // 场景服务：统一承载产线升级服务与技术专利服务（两者内容以 #line-upgrade / #tech-patent 锚点分区）
 {path:'scenario',name:'scenario',component:()=>import('../views/techservice/TechService.vue'),meta:{seo:{title:'场景服务 · 产线升级、生产管理与技术专利 | LANLinkshopping',description:'场景服务：面向制造企业的产线升级改造、自动化与工艺优化、生产管理/MES 诊断、质量追溯、设备联网与 OEE、供应链协同、碳数据/CBAM 合规辅导，以及技术需求、成果、专家、评估、托管与交易等全流程服务；平台按业务类型匹配服务商并由专人陪跑',keywords:'场景服务,产线升级,技术专利服务,生产管理,MES诊断,计划排产,质量追溯,OEE,供应链协同,CBAM,技术交易,专人陪跑,AI赋能,物联网制造,智能化管理,定制化选配',og:{type:'website'}}}},
+{path:'factory-twin',alias:['/digital-twin','/factory-preview'],name:'factory-twin',component:()=>import('../views/FactoryTwin.vue'),meta:{seo:{title:'数字孪生产线 · 汽车工厂三维可视化 | LANLinkshopping',description:'汽车工厂数字孪生产线预览：按 1:1 布局还原冲压、焊装、涂装、总装四大工艺，支持工厂、车间、产线、设备四级下钻与实时运行仿真',keywords:'数字孪生,汽车工厂,产线预览,冲压,焊装,涂装,总装,三维可视化,智能制造,OEE',og:{type:'website'}}}},
 {path:'agri',name:'agri',component:()=>import('../views/AgriProducts.vue'),meta:{seo:{title:'助农产品 · 帮农民解决农产品滞销 | LANLinkshopping',description:'助农产品：连接滞销农产品与采购方、渠道与助农服务，提供产销对接、冷链物流、电商渠道、品牌包装、直播带货与政策申报，帮助农民把收成变成销路',keywords:'助农产品,农产品滞销,产销对接,冷链物流,电商助农,直播带货,助农服务,采购对接',og:{type:'website'}}}},
 // 旧入口兼容：/tech、/line-upgrade、/suppliers 重定向到场景服务对应锚点（query 由 vue-router 重定向自动保留）
 {path:'tech',redirect:{path:'/scenario',hash:'#tech-patent'}},

@@ -11,7 +11,7 @@
 export const SHELL_ONLY_ROUTE_NAMES = Object.freeze([
   'home',  'merchant-center-not-found',  'activity-detail',  'activity-participation',
   'membership-benefits',  'legal-doc',  'tech-work-order-success',  'admin-home',
-  'not-found',
+  'not-found',  'factory-twin',
 ])
 
 export const HEAVY_ROUTE_NAMES = Object.freeze([
