@@ -1,14 +1,18 @@
 /**
  * 六轴机器人矢状面二连杆逆运动学（纯函数，无 THREE 依赖，可单测）。
  *
- * 机械臂节点约定（与 factoryScene.js / Blender 原型一致）：
- *  - Shoulder 位于机器人本地 (0, 1.72, 0)，肘部 Shoulder.rotation.x = α；
- *  - Elbow 位于 Shoulder 本地 (0, 3.2, 0)，小臂局部偏移 (0, L2, 0)，Elbow.rotation.x = β；
- *  - 绕 Three.js X 轴旋转角度 θ 时，向量 (0, L, 0) 映射为 (0, L·cosθ, L·sinθ)（Z 为前向，朝产线方向）。
- *
- * 已知腕部相对肩关节的目标位移 (dy, dz)，解出 α、β，使腕部落点精确落在目标上。
+ * 节点与坐标契约（与 Blender 原型及 Three.js 场景一致）：
+ *  - Shoulder 位于机器人本地 (0, 1.72, 0)，Shoulder.rotation.x = α；
+ *  - Elbow 位于 Shoulder 本地 (0, 3.2, 0)，Elbow.rotation.x = β；
+ *  - Wrist 位于 Elbow 本地 (0, 2.55, 0)，Wrist.rotation.x = γ；
+ *  - 工具沿 Wrist 本地 +Y 轴伸出，真实伸出长度 toolLength 由 Blender 网格顶点实测（manifest.kinematics.toolTipsFromWrist）。
+ *  - 绕 Three X 轴旋转 θ 时，向量 (0, L, 0) 映射为 (0, L·cosθ, L·sinθ)（本地 +Z 指向产线工件侧）。
  */
+
 export const DEFAULT_LINK_LENGTHS = Object.freeze({ shoulderHeight: 1.72, upperArm: 3.2, forearm: 2.55 })
+export const TOOL_LENGTH_M = 1.85 // 与 Blender 实测一致（点焊 1.85m / 喷涂 1.855m / 装配 1.85m）
+export const BELT_TOP_Y = 1.405
+export const ROBOT_FLOOR_Y = 0.675
 
 export function solveTwoBoneIk(dy, dz, l1 = DEFAULT_LINK_LENGTHS.upperArm, l2 = DEFAULT_LINK_LENGTHS.forearm) {
   const distRaw = Math.hypot(dy, dz)
@@ -22,13 +26,12 @@ export function solveTwoBoneIk(dy, dz, l1 = DEFAULT_LINK_LENGTHS.upperArm, l2 = 
   const cosAlphaOffset = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)
   const alphaOffset = Math.acos(Math.min(1, Math.max(-1, cosAlphaOffset)))
 
-  // 肘上构型：上臂前上方抬起，前臂向下伸向工件（真实汽车点焊/喷涂机器人常见姿态）
+  // 肘上构型：上臂前上方抬起，前臂向下/向前伸向目标
   const shoulderAngle = targetAngle - alphaOffset
   const elbowBend = Math.PI - elbowInterior
   return { shoulder: shoulderAngle, elbow: elbowBend, clamped: distRaw > maxReach || distRaw < minReach }
 }
 
-/** 正运动学：由肩/肘角度计算腕部相对肩部的 (y, z) 位移，用于单测验证 IK 精度。 */
 export function forwardTwoBone(shoulderAngle, elbowAngle, l1 = DEFAULT_LINK_LENGTHS.upperArm, l2 = DEFAULT_LINK_LENGTHS.forearm) {
   const y1 = l1 * Math.cos(shoulderAngle)
   const z1 = l1 * Math.sin(shoulderAngle)
@@ -39,44 +42,45 @@ export function forwardTwoBone(shoulderAngle, elbowAngle, l1 = DEFAULT_LINK_LENG
   }
 }
 
+const smoothstep01 = (t) => {
+  const u = Math.max(0, Math.min(1, t))
+  return u * u * (3 - 2 * u)
+}
+
 /**
- * 按工序相位（0..1）求解腕部目标与腕部转角，让工具尖端精确落到目标位置：
- *  - 工作窗口 phase ∈ [0.28, 0.62]（对应点焊第 3-5 步 / 喷涂作业 / 总装拧紧）：工具尖端贴在白车身/涂装车身侧围外表面作业（不穿入车身）；
- *  - 过渡阶段：抬升收回到高于车顶的安全待机位。
- * 输入 sideOffset 为机械臂底座中心到产线中心线的水平距离（米），carHalfWidth 为工件半宽。
- * 返回 { shoulder, elbow, wrist, tipZ, tipY }（角度为 Three.js 绕 X 局部弧度）。
+ * 按工序相位（0..1）求解关节角，使 Blender 模型真实的工具尖端精确落在目标位置：
+ *  - 工作窗口 phase ∈ [0.28, 0.62]：工具尖端贴近工件侧围外表面外侧 standoff 距离（点焊 5.5cm / 喷涂 24cm / 装配 6cm），
+ *    水平方向严格保持在工件外包络之外（永不穿入车身）；沿侧围竖向小幅扫掠模拟多焊点/喷涂轨迹；
+ *    工具近水平伸入，腕部停于车身外侧安全空间；
+ *  - 过渡/待机：抬臂收回到远高于车顶的安全待机位（高于车顶 1m 以上）；
+ *  - 进出窗口使用三次 smoothstep（C¹ 连续，端点角速度为 0，无急动度跳变）。
  */
-export const TOOL_LENGTH_M = 1.18
-const BELT_TOP_Y = 1.405
-const ROBOT_FLOOR_Y = 0.675
+export function solveRobotPoseForPhase(phase, kind = 'spot', sideOffset = 5.4, carHalfWidth = 0.95, toolLength = TOOL_LENGTH_M) {
+  const p = phase - Math.floor(phase) // 精确 floor 取模，避免 (x%1+1)%1 在 0.62 边界的浮点舍入漂移
+  const inWindow = p >= 0.28 && p <= 0.62
+  const u = inWindow ? (p - 0.28) / (0.62 - 0.28) : (p < 0.28 ? 0 : 1)
+  const blend = inWindow ? smoothstep01(u) : 0
+  // 侧围竖向焊点/喷涂轨迹扫掠（只在水平距离之外做 Y 向运动，不朝车身方向推进）
+  const verticalSweep = inWindow ? Math.sin(u * Math.PI * 4) * (kind === 'spray' ? 0.24 : 0.12) * Math.sin(Math.PI * u) : 0
 
-export function solveRobotPoseForPhase(phase, kind = 'spot', sideOffset = 5.4, carHalfWidth = 0.95) {
-  const p = ((phase % 1) + 1) % 1
-  const inWork = p >= 0.28 && p <= 0.62
-  let blend = 0
-  if (inWork) {
-    const u = (p - 0.28) / (0.62 - 0.28)
-    blend = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** 0.5
-  }
-  const sweep = inWork ? Math.sin(((p - 0.28) / 0.34) * Math.PI * 4) * 0.14 : 0
+  const standoff = kind === 'spray' ? 0.24 : kind === 'assembly' ? 0.06 : 0.055
+  const workDist = Math.max(2.4, sideOffset - carHalfWidth - standoff)
+  const idleDist = Math.min(2.2, sideOffset * 0.33)
+  const distFromRobot = idleDist + (workDist - idleDist) * blend
 
-  // 工具尖端距机器人底座的前向距离（米）：作业伸到工件侧表面外侧 8cm，待机收回近身安全区
-  const workDist = Math.max(2.4, sideOffset - carHalfWidth - 0.08)
-  const idleDist = Math.min(2.2, sideOffset * 0.34)
-  const distFromRobot = idleDist + (workDist - idleDist) * blend + sweep * blend
-
-  // 工具尖端高度（距机器人底座高度）：作业在车身侧围中部，待机高于车顶 1 米以上
-  const beltInRobotLocal = BELT_TOP_Y - ROBOT_FLOOR_Y
-  const workTipLocalY = beltInRobotLocal + (kind === 'spray' ? 1.05 : kind === 'assembly' ? 0.95 : 0.88)
-  const idleTipLocalY = beltInRobotLocal + 2.45
+  const beltInRobotLocal = BELT_TOP_Y - ROBOT_FLOOR_Y // 0.73m
+  const workHeightAboveBelt = kind === 'spray' ? 1.02 : kind === 'assembly' ? 0.92 : 1.04
+  const workTipLocalY = beltInRobotLocal + workHeightAboveBelt + verticalSweep
+  const idleTipLocalY = beltInRobotLocal + 2.62 // 高于车顶 ≥1m 的安全高度
   const tipLocalY = idleTipLocalY + (workTipLocalY - idleTipLocalY) * blend
-  const toolAngle = 0.45 + (1.22 - 0.45) * blend
 
-  // 工具沿腕部 +Y 轴：腕部相对肩部的位移 = 工具尖端相对肩部位移 - 工具长度向量
+  // 工具倾角：待机 0.5rad 抬起，作业时 1.47rad（约 84°，近水平微向下探向工件侧面）
+  const toolAngle = 0.5 + (1.47 - 0.5) * blend
+
   const dyTip = tipLocalY - DEFAULT_LINK_LENGTHS.shoulderHeight
   const dzTip = distFromRobot
-  const dy = dyTip - TOOL_LENGTH_M * Math.cos(toolAngle)
-  const dz = dzTip - TOOL_LENGTH_M * Math.sin(toolAngle)
+  const dy = dyTip - toolLength * Math.cos(toolAngle)
+  const dz = dzTip - toolLength * Math.sin(toolAngle)
 
   const ik = solveTwoBoneIk(dy, dz)
   const wrist = toolAngle - (ik.shoulder + ik.elbow)
@@ -87,7 +91,30 @@ export function solveRobotPoseForPhase(phase, kind = 'spot', sideOffset = 5.4, c
     dyTip,
     dzTip,
     toolAngle,
-    inWork: blend > 0.65,
+    inWork: inWindow && blend > 0.72,
+    blend,
+    standoff,
     clamped: ik.clamped,
+  }
+}
+
+/** 由关节角正运动学计算肩、肘、腕、工具尖在机器人本地坐标系下的精确 3D 坐标（用于连杆碰撞检测） */
+export function robotLinkPoints(pose, toolLength = TOOL_LENGTH_M) {
+  const { shoulderHeight, upperArm, forearm } = DEFAULT_LINK_LENGTHS
+  const sy = shoulderHeight
+  const sz = 0
+  const ey = sy + upperArm * Math.cos(pose.shoulder)
+  const ez = sz + upperArm * Math.sin(pose.shoulder)
+  const fa = pose.shoulder + pose.elbow
+  const wy = ey + forearm * Math.cos(fa)
+  const wz = ez + forearm * Math.sin(fa)
+  const wa = fa + pose.wrist // 严格等于 pose.toolAngle
+  const ty = wy + toolLength * Math.cos(wa)
+  const tz = wz + toolLength * Math.sin(wa)
+  return {
+    shoulder: [0, sy, sz],
+    elbow: [0, ey, ez],
+    wrist: [0, wy, wz],
+    tip: [0, ty, tz],
   }
 }

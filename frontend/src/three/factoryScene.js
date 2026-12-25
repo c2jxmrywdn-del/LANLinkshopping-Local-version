@@ -4,8 +4,8 @@ import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRe
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { loadBlenderPrototypes } from './blenderAssets.js'
-import { applyBlenderToScene } from './blenderSceneAdapters.js'
-import { solveRobotPoseForPhase } from './robotKinematics.js'
+import { applyBlenderToScene, instantiateBlender } from './blenderSceneAdapters.js'
+import { solveRobotPoseForPhase, TOOL_LENGTH_M } from './robotKinematics.js'
 import {
   PLANT,
   WORKSHOPS,
@@ -17,6 +17,35 @@ import {
   STATUS_COLORS,
   STATUS_LABELS,
 } from '../data/factoryTwinModel.js'
+import {
+  TRANSFER_LINKS,
+  PART_MODEL_DIMS,
+  SHUTTLE_DIMS,
+  AGV_LOOPS,
+  AGV_FLEET,
+  DOORWAY_INDEX,
+  wallSegmentsForOpenings,
+  FLOOR_Y,
+  BELT_TOP_Y,
+} from '../data/factoryTransferLayout.js'
+
+const PRESS_STROKE_M = 0.95 // 冲压滑块行程：配合实测 Ram 底面 -1.0m 与基准 3.15m，最低点仍高于冲压件顶面 ≥0.15m
+
+// 各产线工件实测半宽（Z 向），供 IK 计算工具尖水平净距
+const STAGE_CAR_HALF_WIDTH = {
+  stamping: PART_MODEL_DIMS.stamped_panel.halfZ,
+  welding: PART_MODEL_DIMS.weld_frame.halfZ,
+  paint: PART_MODEL_DIMS.car_shell.halfZ,
+  assembly: PART_MODEL_DIMS.car_vehicle.halfZ,
+}
+
+const SHUTTLE_STATE_LABEL = {
+  loading: { zh: '装料接驳', en: 'Loading' },
+  moving: { zh: '横移转运', en: 'Moving' },
+  unloading: { zh: '回转/卸料', en: 'Unloading' },
+  returning: { zh: '空车返回', en: 'Returning' },
+  standby: { zh: '源线故障停靠', en: 'Standby' },
+}
 
 const STATUS_HEX = {
   running: 0x22c55e,
@@ -92,6 +121,7 @@ export function createFactoryScene({
   const pmrem = new THREE.PMREMGenerator(renderer)
   const room = new RoomEnvironment()
   scene.environment = pmrem.fromScene(room, 0.04).texture
+  scene.environmentIntensity = 0.5 // 平衡金属漆/镀铬辊筒反射与室内补光，避免过曝
   room.dispose?.()
   pmrem.dispose()
 
@@ -547,6 +577,24 @@ export function createFactoryScene({
     }
   }
 
+  // 单边直围栏段（用于 U 型开口安全围栏，避免整圈围栏横穿机械臂与皮带）
+  const addFenceRun = (parent, x0, z0, x1, z1, height = 2.15, material = materials.safetyYellow) => {
+    const baseY = FLOOR_Y
+    const dx = x1 - x0
+    const dz = z1 - z0
+    const len = Math.hypot(dx, dz)
+    if (len < 0.05) return
+    const yaw = Math.atan2(-dz, dx)
+    const posts = Math.max(1, Math.ceil(len / 2.2))
+    for (let i = 0; i <= posts; i += 1) {
+      const t = i / posts
+      addBatchedBox(parent, 0.14, height, 0.14, x0 + dx * t, baseY + height / 2, z0 + dz * t, material)
+    }
+    for (const hy of [baseY + height, baseY + height * 0.55]) {
+      addBatchedBox(parent, len, 0.1, 0.1, (x0 + x1) / 2, hy, (z0 + z1) / 2, materials.steel, { rotationY: yaw })
+    }
+  }
+
   const addLightTower = (parent, x, z, height = 6.5) => {
     const baseY = 0.675
     addBatchedBox(parent, 0.28, height, 0.28, x, baseY + height / 2, z, materials.darkSteel)
@@ -878,22 +926,41 @@ export function createFactoryScene({
     group.add(contactShadow)
 
     const wallHeight = workshop.height
-    addBatchedBox(group, workshop.width, wallHeight, 0.9, 0, wallHeight / 2, -workshop.depth / 2, materials.wall)
-    addBatchedBox(group, workshop.width, wallHeight, 0.9, 0, wallHeight / 2, workshop.depth / 2, materials.wall)
-    addBatchedBox(group, 0.9, wallHeight, workshop.depth, -workshop.width / 2, wallHeight / 2, 0, materials.wall)
-    addBatchedBox(group, 0.9, wallHeight, workshop.depth, workshop.width / 2, wallHeight / 2, 0, materials.wall)
+    const sideDefs = [
+      { side: 'north', isZ: true, alongLen: workshop.width, fixed: -workshop.depth / 2 },
+      { side: 'south', isZ: true, alongLen: workshop.width, fixed: workshop.depth / 2 },
+      { side: 'west', isZ: false, alongLen: workshop.depth, fixed: -workshop.width / 2 },
+      { side: 'east', isZ: false, alongLen: workshop.depth, fixed: workshop.width / 2 },
+    ]
+    const localOpsFor = (side) => (DOORWAY_INDEX[workshop.id]?.[side] || []).map((d) => ({
+      center: side === 'north' || side === 'south' ? d.center - workshop.x : d.center - workshop.z,
+      width: d.width,
+      topY: d.topY,
+    }))
+    // 车间外墙按门洞分段（门洞两侧墙段 + 门洞顶过梁），跨车间连廊真实穿洞而不穿墙
+    for (const sd of sideDefs) {
+      const segs = wallSegmentsForOpenings(sd.alongLen, wallHeight, localOpsFor(sd.side), 0)
+      for (const sg of segs) {
+        if (sd.isZ) addBatchedBox(group, sg.span, sg.heightY, 0.9, sg.center, sg.centerY, sd.fixed, materials.wall)
+        else addBatchedBox(group, 0.9, sg.heightY, sg.span, sd.fixed, sg.centerY, sg.center, materials.wall)
+      }
+    }
 
-    // 下钻到产线/设备时显示的实体围护墙，避免镜头在厂房内仍透过透明墙看到室外。
+    // 下钻到产线/设备时显示的实体围护墙（同样开对应门洞，避免内墙截断连廊）
     const contextGroup = new THREE.Group()
     contextGroup.visible = false
     group.add(contextGroup)
     contextGroups[workshop.id] = contextGroup
-    addMerged(contextGroup, materials.interiorWall, [
-      partBox(workshop.width - 1.2, wallHeight, 0.55, 0, wallHeight / 2, -workshop.depth / 2 + 0.5),
-      partBox(workshop.width - 1.2, wallHeight, 0.55, 0, wallHeight / 2, workshop.depth / 2 - 0.5),
-      partBox(0.55, wallHeight, workshop.depth - 1.2, -workshop.width / 2 + 0.5, wallHeight / 2, 0),
-      partBox(0.55, wallHeight, workshop.depth - 1.2, workshop.width / 2 - 0.5, wallHeight / 2, 0),
-    ])
+    const contextWallParts = []
+    for (const sd of sideDefs) {
+      const innerFixed = sd.fixed > 0 ? sd.fixed - 0.5 : sd.fixed + 0.5
+      const segs = wallSegmentsForOpenings(sd.alongLen, wallHeight, localOpsFor(sd.side), 0)
+      for (const sg of segs) {
+        if (sd.isZ) contextWallParts.push(partBox(sg.span, sg.heightY, 0.55, sg.center, sg.centerY, innerFixed))
+        else contextWallParts.push(partBox(0.55, sg.heightY, sg.span, innerFixed, sg.centerY, sg.center))
+      }
+    }
+    addMerged(contextGroup, materials.interiorWall, contextWallParts)
     addMerged(contextGroup, materials.steel, [
       partBox(workshop.width - 1.4, 0.4, 0.62, 0, wallHeight * 0.78, -workshop.depth / 2 + 0.55),
       partBox(workshop.width - 1.4, 0.4, 0.62, 0, wallHeight * 0.78, workshop.depth / 2 - 0.55),
@@ -976,16 +1043,30 @@ export function createFactoryScene({
       if (geometries.length > 1) geometries.forEach((geometry) => geometry.dispose())
     }
 
+    // 结构柱：角柱保留；有门洞墙面的边中柱让位给门洞两侧门框柱，确保没有任何立柱侵入连廊门洞净空
     const columnPositions = [
       [-workshop.width / 2, -workshop.depth / 2],
       [workshop.width / 2, -workshop.depth / 2],
       [-workshop.width / 2, workshop.depth / 2],
       [workshop.width / 2, workshop.depth / 2],
-      [0, -workshop.depth / 2],
-      [0, workshop.depth / 2],
-      [-workshop.width / 2, 0],
-      [workshop.width / 2, 0],
     ]
+    for (const sd of sideDefs) {
+      const ops = localOpsFor(sd.side)
+      const midC = sd.isZ ? 0 : 0
+      if (!ops.some((o) => Math.abs(midC - o.center) < o.width / 2 + 0.75)) {
+        columnPositions.push(sd.isZ ? [0, sd.fixed] : [sd.fixed, 0])
+      }
+      for (const op of ops) {
+        for (const sgn of [-1, 1]) {
+          const along = op.center + sgn * (op.width / 2 + 0.68)
+          const cx = sd.isZ ? along : sd.fixed
+          const cz = sd.isZ ? sd.fixed : along
+          const nearExisting = columnPositions.some(([ox, oz]) => Math.abs(ox - cx) < 1.35 && Math.abs(oz - cz) < 1.35)
+          const intrudes = ops.some((o) => Math.abs((sd.isZ ? cx : cz) - o.center) < o.width / 2 + 0.625)
+          if (!nearExisting && !intrudes) columnPositions.push([cx, cz])
+        }
+      }
+    }
     columnPositions.forEach(([x, z]) => {
       addBatchedBox(group, 1.25, wallHeight, 1.25, x, wallHeight / 2, z, materials.steel)
     })
@@ -1033,7 +1114,8 @@ export function createFactoryScene({
     addFloorStripe(group, workshop.width - 16, 0.34, 0, 0, materials.green)
     for (let i = 0; i < 3; i += 1) {
       const lx = -workshop.width * 0.3 + i * workshop.width * 0.3
-      addBatchedBox(group, workshop.width * 0.22, 0.1, 0.22, lx, wallHeight - 1.1, 0, materials.emissiveWhite)
+      // 天花照明灯管必须归入 roofGroup：下钻剖切隐藏屋顶时同步隐藏，避免悬浮在半空遮挡产线/设备镜头
+      addRoofPart(workshop.width * 0.22, 0.1, 0.22, lx, wallHeight - 1.1, 0, materials.emissiveWhite)
     }
 
     const outline = addEdges(group, workshop.width, wallHeight, workshop.depth, 0, wallHeight / 2, 0, workshop.accent, 0.65)
@@ -1638,11 +1720,12 @@ export function createFactoryScene({
     lineWorkpieces[line.id] = workpieces
 
     if (line.stage === 'stamping') {
-      // 冲压线：上料台、板料垛、废料箱、模具车与上方行车
+      // 冲压线：上料台与板料垛放在线侧料车上（不压在皮带机架上），取消横跨皮带端墙的整圈围栏
       const half = line.length / 2
-      addBatchedBox(lineGroup, 7.5, 0.8, 4.2, -half + 12, 0.95, 0, materials.darkSteel)
+      addBatchedBox(lineGroup, 6.2, 0.55, 3.6, -half + 13, 0.92, -line.width / 2 - 3.4, materials.darkSteel)
+      addBatchedBox(lineGroup, 6.2, 0.55, 3.6, half - 13, 0.92, line.width / 2 + 3.4, materials.darkSteel)
       for (let i = 0; i < 3; i += 1) {
-        addBatchedBox(lineGroup, 5.4, 0.18, 3.0, half - 12, 0.85 + i * 0.22, 0, materials.steelLight)
+        addBatchedBox(lineGroup, 4.8, 0.12, 2.4, half - 13, 1.26 + i * 0.15, line.width / 2 + 3.4, materials.steelLight)
       }
       addBatchedBox(lineGroup, 3.2, 2.2, 3.2, half - 4, 1.25, line.width / 2 + 3.2, materials.darkSteel)
       addBatchedBox(lineGroup, 3.0, 0.25, 3.0, half - 4, 2.42, line.width / 2 + 3.2, materials.safetyOrange)
@@ -1656,23 +1739,33 @@ export function createFactoryScene({
       addBatchedBox(lineGroup, 0.7, 0.7, line.width + 7, craneX, 10.7, 0, materials.hazard)
       addBatchedBox(lineGroup, 0.16, 4.6, 0.16, craneX, 8.4, 0, materials.darkSteel)
       addBatchedBox(lineGroup, 1.6, 0.45, 0.55, craneX, 6.1, 0, materials.safetyYellow)
-      addFence(lineGroup, 0, 0, line.length - 6, line.width + 6, 1.8, materials.safetyYellow)
     }
 
-    if (line.stage === 'welding') {
-      // 焊装线：每个机器人独立安全围栏 + 夹具平台 + 工具/电缆架
+    // 机器人安全岛：U 型三面围栏（左/右/后侧，朝皮带作业侧完全敞开 + 光栅柱），彻底消除栏杆与机械臂干涉
+    if (line.stage === 'welding' || line.stage === 'assembly') {
       const robots = DEVICES.filter((item) => item.lineId === line.id && item.kind === 'robot')
       robots.forEach((robot) => {
         const rx = robot.x - line.x
         const rz = robot.z - line.z
-        // 围栏紧贴机器人安全岛（深 3.4m，内缘不越过输送机机架，杜绝围栏穿过皮带/车身）
-        addFence(lineGroup, rx, rz, 7.2, 3.4, 2.15, materials.safetyYellow)
+        const side = Math.sign(rz) || 1
+        const zBack = rz + side * 2.65
+        const zFrontSide = rz - side * 1.25 // 侧栏前端距线中心仍 ≥ sideOffset-1.25，不越过输送机机架
+        addFenceRun(lineGroup, rx - 2.45, zBack, rx + 2.45, zBack, 2.1, materials.safetyYellow)
+        addFenceRun(lineGroup, rx - 2.45, zBack, rx - 2.45, zFrontSide, 2.1, materials.safetyYellow)
+        addFenceRun(lineGroup, rx + 2.45, zBack, rx + 2.45, zFrontSide, 2.1, materials.safetyYellow)
+        // 朝工件侧两根橙色安全光栅柱（中间完全敞开）
+        addBatchedBox(lineGroup, 0.14, 2.2, 0.14, rx - 2.45, FLOOR_Y + 1.1, zFrontSide, materials.safetyOrange)
+        addBatchedBox(lineGroup, 0.14, 2.2, 0.14, rx + 2.45, FLOOR_Y + 1.1, zFrontSide, materials.safetyOrange)
       })
+    }
+
+    if (line.stage === 'welding') {
+      // 焊装线：线尾外侧的工具/电缆架（避开线间接驳通道 X 区）
       addBatchedBox(lineGroup, 5.2, 2.0, 2.2, -line.length / 2 + 6, 1.15, -line.width / 2 - 3.2, materials.darkSteel)
       addBatchedCylinder(lineGroup, 0.85, 0.85, 2.0, -line.length / 2 + 6, 2.7, -line.width / 2 - 3.2, materials.steel, { rotationZ: Math.PI / 2 })
-      addBatchedBox(lineGroup, 4.8, 1.2, 2.0, line.length / 2 - 5, 0.85, line.width / 2 + 3.1, materials.rack)
+      addBatchedBox(lineGroup, 4.8, 1.2, 2.0, line.length / 2 - 14, 0.85, -line.width / 2 - 3.1, materials.rack)
       for (let i = 0; i < 4; i += 1) {
-        addBatchedBox(lineGroup, 0.8, 0.8, 1.2, line.length / 2 - 6.6 + i * 1.1, 1.75, line.width / 2 + 3.1, materials.darkSteel)
+        addBatchedBox(lineGroup, 0.8, 0.8, 1.2, line.length / 2 - 15.6 + i * 1.1, 1.75, -line.width / 2 - 3.1, materials.darkSteel)
       }
     }
 
@@ -1688,13 +1781,34 @@ export function createFactoryScene({
       boothShellMat.opacity = 0.72
       boothShellMat.depthWrite = true
       lineBoothMaterials[line.id] = boothShellMat
-      addBatchedBox(booth, boothLength, boothHeight, boothDepth, 0, boothHeight / 2, 0, boothShellMat)
+      // 喷房改空心围护（两侧壁 + 两端带中央物料门洞的门墙，物料从门洞自由穿行不穿实体墙）
+      const portalHalfW = 2.3
+      const portalTopY = 4.8
+      const sideWallSegDepth = (boothDepth - portalHalfW * 2) / 2
+      addBatchedBox(booth, boothLength, boothHeight, 0.14, 0, boothHeight / 2, -boothDepth / 2, boothShellMat)
+      addBatchedBox(booth, boothLength, boothHeight, 0.14, 0, boothHeight / 2, boothDepth / 2, boothShellMat)
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const segZ = sz * (portalHalfW + sideWallSegDepth / 2)
+          addBatchedBox(booth, 0.16, boothHeight, sideWallSegDepth, sx * (boothLength / 2), boothHeight / 2, segZ, boothShellMat)
+        }
+        addBatchedBox(
+          booth,
+          0.16,
+          boothHeight - portalTopY,
+          portalHalfW * 2,
+          sx * (boothLength / 2),
+          (portalTopY + boothHeight) / 2,
+          0,
+          boothShellMat,
+        )
+      }
       addEdges(booth, boothLength, boothHeight, boothDepth, 0, boothHeight / 2, 0, 0xa78bfa, 0.42)
-      // 喷房钢架、过滤墙与顶部送风管
+      // 喷房钢柱外移至侧壁外侧，避开机械臂工作包络
       for (let i = 0; i <= 6; i += 1) {
         const px = -boothLength / 2 + (i / 6) * boothLength
-        addBatchedBox(booth, 0.34, boothHeight, 0.34, px, boothHeight / 2, -boothDepth / 2, materials.steel)
-        addBatchedBox(booth, 0.34, boothHeight, 0.34, px, boothHeight / 2, boothDepth / 2, materials.steel)
+        addBatchedBox(booth, 0.3, boothHeight, 0.3, px, boothHeight / 2, -boothDepth / 2 - 0.2, materials.steel)
+        addBatchedBox(booth, 0.3, boothHeight, 0.3, px, boothHeight / 2, boothDepth / 2 + 0.2, materials.steel)
       }
       // 顶板与送风管改为独立 Mesh（不进静态合批），以便产线/设备级剖切时整组隐藏
       const boothRoof = new THREE.Group()
@@ -1705,8 +1819,8 @@ export function createFactoryScene({
       slab.position.set(0, boothHeight + 0.2, 0)
       boothRoof.add(slab)
       for (const side of [-1, 1]) {
-        addBatchedBox(booth, boothLength - 3, 3.2, 0.18, 0, 4.8, side * (boothDepth / 2 + 0.12), materials.glassBlue)
-        addBatchedBox(booth, boothLength - 3, 0.35, 0.28, 0, 3.1, side * (boothDepth / 2 + 0.12), materials.steel)
+        addBatchedBox(booth, boothLength - 3, 3.2, 0.14, 0, 4.8, side * (boothDepth / 2 + 0.12), materials.glassBlue)
+        addBatchedBox(booth, boothLength - 3, 0.35, 0.24, 0, 3.1, side * (boothDepth / 2 + 0.12), materials.steel)
       }
       for (let i = 0; i < 3; i += 1) {
         const dx = -boothLength * 0.28 + i * boothLength * 0.28
@@ -1716,16 +1830,22 @@ export function createFactoryScene({
         boothRoof.add(duct)
         addBatchedBox(booth, 1.6, 0.5, 1.6, dx, boothHeight + 0.65, 0, materials.metalLight)
       }
-      // 烘干炉隧道与末端强冷段
-      const ovenLength = line.length * 0.22
-      const ovenX = line.length / 2 - ovenLength / 2 - 1
-      addBatchedBox(booth, ovenLength, 4.8, line.width + 1.6, ovenX, 2.5, 0, materials.darkSteel)
-      for (let i = 0; i < 4; i += 1) {
-        addBatchedBox(booth, 0.2, 3.0, line.width + 1.8, ovenX - ovenLength / 2 + 1 + i * (ovenLength - 2) / 3, 2.6, 0, materials.emissiveAmber)
+      // 烘干炉改空心隧道：两侧保温壁在皮带机架外侧，顶板远高于工件，两端敞口让车身自由通过
+      const ovenLength = line.length * 0.2
+      const ovenX = line.length / 2 - ovenLength / 2 - 1.5
+      const tunnelHalfZ = 4.9
+      addBatchedBox(booth, ovenLength, 4.4, 0.24, ovenX, 2.875, -tunnelHalfZ, materials.darkSteel)
+      addBatchedBox(booth, ovenLength, 4.4, 0.24, ovenX, 2.875, tunnelHalfZ, materials.darkSteel)
+      addBatchedBox(booth, ovenLength + 0.4, 0.35, tunnelHalfZ * 2 + 0.5, ovenX, 5.25, 0, materials.darkSteel)
+      // 加热灯管贴侧壁内侧布置（Z=±4.55m，远离皮带与车身），不再横穿输送通道
+      for (const sz of [-1, 1]) {
+        addBatchedBox(booth, ovenLength - 1.6, 0.16, 0.1, ovenX, 2.5, sz * (tunnelHalfZ - 0.28), materials.emissiveAmber)
+        addBatchedBox(booth, ovenLength - 1.6, 0.16, 0.1, ovenX, 3.3, sz * (tunnelHalfZ - 0.28), materials.emissiveAmber)
       }
-      addBatchedBox(booth, 6.0, 2.6, line.width + 3.2, -line.length / 2 + 5, 1.45, 0, materials.metalLight)
-      addBatchedCylinder(booth, 0.55, 0.55, 3.2, -line.length / 2 + 5, 3.3, -line.width / 2 - 1.2, materials.steel)
-      addBatchedBox(booth, 2.2, 2.6, 1.8, line.length / 2 - 4, 1.4, -line.width / 2 - 3.2, materials.rack)
+      // 前处理药剂供给柜移到线侧（原实心箱曾压在皮带首端与工件干涉）
+      addBatchedBox(booth, 5.2, 2.4, 2.4, -line.length / 2 + 12, 1.6, line.width / 2 + 4.8, materials.metalLight)
+      addBatchedCylinder(booth, 0.5, 0.5, 3.0, -line.length / 2 + 10.5, 3.3, line.width / 2 + 4.8, materials.steel)
+      addBatchedBox(booth, 2.2, 2.6, 1.8, line.length / 2 - 12, 1.4, -line.width / 2 - 3.2, materials.rack)
       addBatchedBox(booth, line.length - 4, 0.24, 0.34, 0, 7.9, 0, materials.steel)
     }
 
@@ -1960,18 +2080,289 @@ export function createFactoryScene({
   buildLogisticsRacks()
   buildEnergyPlant()
 
-  // 车间之间的工艺连接通道
-  const addBridge = (x, y, z, w, d) => {
-    addBatchedBox(scene, w, 0.75, d, x, y, z, materials.darkSteel)
-    addBatchedBox(scene, w, 0.12, d * 0.4, x, y + 0.45, z, materials.emissiveCyan)
+  // ===== 线间高联动接驳与跨工艺物流设施（替代原纯装饰天桥） =====
+  const transferRuntime = {
+    shuttles: {},
+    shuttleLabels: {},
+    partMeshes: new Map(),
+    partTemplates: {},
+    rollerSets: [],
+    linkBeltTextures: {},
+    agvVisuals: {},
+    blenderReady: false,
   }
-  addBridge(-105, 6.2, -95, 10, 3.0)
-  addBridge(-105, 6.2, -57, 10, 3.0)
-  addBridge(57.5, 6.2, -95, 15, 3.0)
-  addBridge(57.5, 6.2, -57, 15, 3.0)
-  addBridge(160, 6.2, 0, 3.2, 70)
-  addBatchedBox(scene, 3.0, 6.2, 3.0, 160, 3.1, -34, materials.steel)
-  addBatchedBox(scene, 3.0, 6.2, 3.0, 160, 3.1, 34, materials.steel)
+  const transferPartRoot = new THREE.Group()
+  scene.add(transferPartRoot)
+
+  const isOutdoorPoint = (x, z) => WORKSHOPS.every((w) => (
+    Math.abs(x - w.x) > w.width / 2 + 1.5 || Math.abs(z - w.z) > w.depth / 2 + 1.5
+  ))
+
+  const buildTransferLinks = () => {
+    const rollerGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 10)
+    rollerGeo.rotateZ(Math.PI / 2) // 圆柱轴沿本地 X，按 orientYaw 对齐皮带横向
+
+    for (const cfg of TRANSFER_LINKS) {
+      // 1) 主连廊皮带（沿 flow 直段，带面贴图随 beltMileage 向 flow 方向滚动，与在途物料严格同向）
+      const mainLen = cfg.belt.endMainS - cfg.belt.startMainS
+      const mainMidS = (cfg.belt.startMainS + cfg.belt.endMainS) / 2
+      const mainMid = cfg.pointAtMain(mainMidS)
+      const beltW = cfg.belt.width
+      const linkBeltMap = baseBeltTexture.clone()
+      linkBeltMap.needsUpdate = true
+      linkBeltMap.wrapS = THREE.RepeatWrapping
+      linkBeltMap.wrapT = THREE.RepeatWrapping
+      linkBeltMap.repeat.set(Math.max(2, mainLen / 3.6), 1)
+      const linkBeltMat = new THREE.MeshStandardMaterial({ map: linkBeltMap, color: 0xffffff, roughness: 0.84, metalness: 0.16 })
+      const beltPlane = new THREE.Mesh(new THREE.PlaneGeometry(mainLen, beltW), linkBeltMat)
+      beltPlane.rotation.order = 'YXZ'
+      beltPlane.rotation.x = -Math.PI / 2
+      beltPlane.rotation.y = Math.atan2(-cfg.flow.z, cfg.flow.x) // 本地 +X（UV u 正方向）精确对准连廊流向 flow
+      beltPlane.position.set(mainMid.x, BELT_TOP_Y + 0.002, mainMid.z)
+      scene.add(beltPlane)
+      transferRuntime.linkBeltTextures[cfg.id] = { map: linkBeltMap, length: mainLen }
+      // 侧梁托架（承托带面，位于带面下方不挡面）
+      if (cfg.flow.x !== 0) {
+        addBatchedBox(scene, mainLen, 0.1, beltW, mainMid.x, BELT_TOP_Y - 0.06, mainMid.z, materials.darkSteel)
+        for (const sgn of [-1, 1]) {
+          addBatchedBox(scene, mainLen, 0.22, 0.1, mainMid.x, BELT_TOP_Y - 0.14, mainMid.z + sgn * (beltW / 2 + 0.06), materials.steel)
+        }
+      } else {
+        addBatchedBox(scene, beltW, 0.1, mainLen, mainMid.x, BELT_TOP_Y - 0.06, mainMid.z, materials.darkSteel)
+        for (const sgn of [-1, 1]) {
+          addBatchedBox(scene, 0.1, 0.22, mainLen, mainMid.x + sgn * (beltW / 2 + 0.06), BELT_TOP_Y - 0.14, mainMid.z, materials.steel)
+        }
+      }
+
+      // 2) 横向过渡辊床（Link 3 台车右沿到连廊左沿的固定衔接台）
+      if (cfg.crossTable) {
+        const ct = cfg.crossTable
+        const cw = ct.xEnd - ct.xStart
+        const cd = ct.zMax - ct.zMin
+        const cx = (ct.xStart + ct.xEnd) / 2
+        const cz = (ct.zMin + ct.zMax) / 2
+        addBatchedBox(scene, cw, 0.08, cd, cx, BELT_TOP_Y - 0.04, cz, materials.metalLight)
+        for (const lx of [ct.xStart + 0.12, ct.xEnd - 0.12]) {
+          for (const lz of [ct.zMin + 0.15, ct.zMax - 0.15]) {
+            addBatchedBox(scene, 0.12, 1.2 - FLOOR_Y, 0.12, lx, (1.2 + FLOOR_Y) / 2, lz, materials.darkSteel)
+          }
+        }
+      }
+
+      // 3) 源线尾固定衔接辊道与皮带过桥板（顶面精确 1.405m，不与台车或皮带面重叠）
+      for (const ext of cfg.extByLine) {
+        if (ext.lengthX > 0.15) {
+          addBatchedBox(scene, ext.lengthX, 0.08, ext.width, ext.centerX, BELT_TOP_Y - 0.04, ext.z, materials.metalLight)
+          for (const lx of [ext.xStart + 0.1, ext.xEnd - 0.1]) {
+            for (const lz of [ext.z - ext.width / 2 + 0.12, ext.z + ext.width / 2 - 0.12]) {
+              addBatchedBox(scene, 0.1, 1.2 - FLOOR_Y, 0.1, lx, (1.2 + FLOOR_Y) / 2, lz, materials.darkSteel)
+            }
+          }
+        }
+        const line = LINE_BY_ID[ext.lineId]
+        const bEast = line.x + (line.length - 1.6) / 2
+        const bridgeStart = bEast + 0.05 // 距皮带端面 5cm，避免与皮带平面共面重叠
+        const bridgeEnd = ext.xStart - 0.01
+        if (bridgeEnd > bridgeStart + 0.02) {
+          const bw = bridgeEnd - bridgeStart
+          addBatchedBox(scene, bw, 0.075, 2.0, (bridgeStart + bridgeEnd) / 2, BELT_TOP_Y - 0.0375, ext.z, materials.metalLight)
+        }
+      }
+
+      // 4) 辊筒 InstancedMesh：纯滚动轴 L = Up × rollDir，保证辊筒顶面线速度 = 物料行进方向（v = ω×r）
+      const upVec = new THREE.Vector3(0, 1, 0)
+      const xAxisVec = new THREE.Vector3(1, 0, 0)
+      const makeRollerEntry = (x, y, z, rollDirX, rollDirZ, len) => {
+        const L = new THREE.Vector3().crossVectors(upVec, new THREE.Vector3(rollDirX, 0, rollDirZ).normalize()).normalize()
+        const orient = new THREE.Quaternion().setFromUnitVectors(xAxisVec, L)
+        return { x, y, z, L, orient, len }
+      }
+      const rollerEntries = []
+      for (let s = cfg.belt.startMainS + 0.2; s < cfg.belt.endMainS - 0.2; s += 0.62) {
+        const p = cfg.pointAtMain(s)
+        rollerEntries.push(makeRollerEntry(p.x, BELT_TOP_Y - 0.045, p.z, cfg.flow.x, cfg.flow.z, beltW - 0.06))
+      }
+      for (const ext of cfg.extByLine) {
+        const span = ext.lengthX
+        if (span < 0.25) continue
+        const count = Math.max(1, Math.floor(span / 0.24))
+        for (let i = 0; i < count; i += 1) {
+          const x = ext.xStart + ((i + 0.5) / count) * span
+          rollerEntries.push(makeRollerEntry(x, BELT_TOP_Y - 0.045, ext.z, 1, 0, ext.width - 0.12))
+        }
+      }
+      const instMesh = new THREE.InstancedMesh(rollerGeo, materials.metalLight, rollerEntries.length)
+      instMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+      scene.add(instMesh)
+      transferRuntime.rollerSets.push({ linkId: cfg.id, mesh: instMesh, entries: rollerEntries, radius: 0.045 })
+
+      // 5) 两侧护栏（起点按 belt.guardStartMainS 避开回转/推送包络，终点止于缓存站上游）
+      const guardStart = cfg.belt.guardStartMainS
+      const hoodUpstreamS = cfg.hoodCenterMainS - cfg.hood.flowLength / 2
+      const guardEnd = hoodUpstreamS - 0.35
+      if (guardEnd > guardStart + 1) {
+        const railMidS = (guardStart + guardEnd) / 2
+        const railLen = guardEnd - guardStart
+        const railMid = cfg.pointAtMain(railMidS)
+        const isX = cfg.flow.x !== 0
+        for (const sgn of [-1, 1]) {
+          const off = cfg.belt.guardOffset
+          const px = railMid.x + (isX ? 0 : sgn * off)
+          const pz = railMid.z + (isX ? sgn * off : 0)
+          for (const ry of [BELT_TOP_Y + 0.52, BELT_TOP_Y + 1.0]) {
+            if (isX) addBatchedBox(scene, railLen, 0.08, 0.08, px, ry, pz, materials.safetyYellow)
+            else addBatchedBox(scene, 0.08, 0.08, railLen, px, ry, pz, materials.safetyYellow)
+          }
+          for (let s = guardStart; s <= guardEnd + 0.01; s += 3.8) {
+            const pp = cfg.pointAtMain(s)
+            const gx = pp.x + (isX ? 0 : sgn * off)
+            const gz = pp.z + (isX ? sgn * off : 0)
+            addBatchedBox(scene, 0.1, 1.05, 0.1, gx, BELT_TOP_Y + 0.5, gz, materials.safetyYellow)
+          }
+        }
+      }
+
+      // 6) 室外防雨采光廊架（严格只建在车间包络之外的露天段，立柱避开主干道）
+      let spanStart = null
+      const flushCanopy = (s0, s1) => {
+        if (s0 == null || s1 - s0 < 4) return
+        const mid = cfg.pointAtMain((s0 + s1) / 2)
+        const len = s1 - s0
+        const isX = cfg.flow.x !== 0
+        if (isX) addBatchedBox(scene, len, 0.14, 4.1, mid.x, 4.65, mid.z, materials.metalLight)
+        else addBatchedBox(scene, 4.1, 0.14, len, mid.x, 4.65, mid.z, materials.metalLight)
+        const postSList = [s0 + 0.6, s1 - 0.6]
+        for (let s = s0 + 8; s < s1 - 4; s += 8) postSList.push(s)
+        for (const ps of postSList) {
+          const pp = cfg.pointAtMain(ps)
+          if (Math.abs(pp.z) < 8.8) continue // 主干道范围不落柱
+          for (const sgn of [-1, 1]) {
+            const px = pp.x + (isX ? 0 : sgn * 1.92)
+            const pz = pp.z + (isX ? sgn * 1.92 : 0)
+            addBatchedBox(scene, 0.18, 4.65, 0.18, px, 4.65 / 2, pz, materials.steel)
+          }
+        }
+      }
+      for (let s = cfg.belt.startMainS; s <= cfg.belt.endMainS; s += 1.0) {
+        const p = cfg.pointAtMain(s)
+        if (isOutdoorPoint(p.x, p.z)) {
+          if (spanStart == null) spanStart = s
+        } else if (spanStart != null) {
+          flushCanopy(spanStart, s)
+          spanStart = null
+        }
+      }
+      if (spanStart != null) flushCanopy(spanStart, cfg.belt.endMainS)
+
+      // 7) 台车地面齐平轨道与警示线
+      const zs = cfg.shuttles.map((s) => s.zSrc)
+      const zMinTrack = Math.min(...zs, cfg.zMerge) - 1.6
+      const zMaxTrack = Math.max(...zs, cfg.zMerge) + 1.6
+      const trackLen = zMaxTrack - zMinTrack
+      const trackMidZ = (zMinTrack + zMaxTrack) / 2
+      for (const sgn of [-1, 1]) {
+        addBatchedBox(scene, 0.14, 0.06, trackLen, cfg.xTrack + sgn * 1.0, FLOOR_Y - 0.03, trackMidZ, materials.steel)
+        addBatchedBox(scene, 0.1, 0.018, trackLen, cfg.xTrack + sgn * 1.62, FLOOR_Y + 0.009, trackMidZ, materials.safetyYellow)
+      }
+
+      // 8) 缓存接驳站：空心钣金外罩 + 贯通物料门洞（两侧壁 + 顶盖 + 高门楣 + 侧立柱，物料与皮带全程不穿壁）
+      const h = cfg.hood
+      const isXHood = h.flowAxis === 'x'
+      const alongH = h.flowLength
+      const crossH = h.crossWidth
+      const wallT = h.wallThickness
+      const hoodBox = (wAlong, hY, dCross, cxAlong, cyWorld, czCross, mat) => {
+        if (isXHood) addBatchedBox(scene, wAlong, hY, dCross, h.center.x + cxAlong, cyWorld, h.center.z + czCross, mat)
+        else addBatchedBox(scene, dCross, hY, wAlong, h.center.x + czCross, cyWorld, h.center.z + cxAlong, mat)
+      }
+      for (const sgn of [-1, 1]) {
+        hoodBox(alongH, h.height, wallT, 0, FLOOR_Y + h.height / 2, sgn * (crossH / 2 - wallT / 2), materials.steel)
+      }
+      hoodBox(alongH + 0.2, 0.25, crossH + 0.2, 0, FLOOR_Y + h.height + 0.125, 0, materials.metalLight)
+      // 顶部散热百叶与联动状态灯带
+      hoodBox(1.8, 0.4, 2.4, -0.6, FLOOR_Y + h.height + 0.45, 0, materials.darkSteel)
+      hoodBox(alongH * 0.55, 0.12, 0.18, 0, FLOOR_Y + h.height + 0.3, crossH / 2 + 0.05, materials.emissiveCyan)
+      // 两端高门楣与侧立柱（隧道净宽 ≥ 3.2m、净高 ≥ 4.4m，物料与皮带自由通过）
+      const partHalfCross = PART_MODEL_DIMS[cfg.partKey].halfZ
+      const openHalfLat = partHalfCross + 0.72
+      const headerBottomY = 4.4
+      const headerTopY = FLOOR_Y + h.height
+      const headerRealH = Math.max(0.25, headerTopY - headerBottomY)
+      const colH = headerBottomY - FLOOR_Y
+      for (const sgn of [-1, 1]) {
+        const posAlong = sgn * (alongH / 2 - 0.15)
+        hoodBox(0.3, headerRealH, crossH - wallT * 2, posAlong, (headerBottomY + headerTopY) / 2, 0, materials.darkSteel)
+        for (const ls of [-1, 1]) {
+          const colLat = ls * (openHalfLat + 0.18)
+          if (Math.abs(colLat) + 0.16 < crossH / 2 - wallT) {
+            hoodBox(0.3, colH, 0.3, posAlong, (headerBottomY + FLOOR_Y) / 2, colLat, materials.safetyYellow)
+          }
+        }
+      }
+
+      // 9) 门洞黄黑门框线（贴在墙内外表面，不侵入净开口）与门楣警示灯
+      for (const dw of cfg.doorways) {
+        const isEastWest = dw.side === 'east' || dw.side === 'west'
+        const faceOffsets = [-0.48, 0.48]
+        for (const fo of faceOffsets) {
+          for (const sgn of [-1, 1]) {
+            const edge = dw.center + sgn * (dw.width / 2 + 0.08)
+            if (isEastWest) addBatchedBox(scene, 0.06, dw.topY - FLOOR_Y, 0.16, dw.wallCoordinate + fo, (dw.topY + FLOOR_Y) / 2, edge, materials.safetyYellow)
+            else addBatchedBox(scene, 0.16, dw.topY - FLOOR_Y, 0.06, edge, (dw.topY + FLOOR_Y) / 2, dw.wallCoordinate + fo, materials.safetyYellow)
+          }
+          if (isEastWest) addBatchedBox(scene, 0.06, 0.24, dw.width + 0.3, dw.wallCoordinate + fo, dw.topY + 0.15, dw.center, materials.emissiveCyan)
+          else addBatchedBox(scene, dw.width + 0.3, 0.24, 0.06, dw.center, dw.topY + 0.15, dw.wallCoordinate + fo, materials.emissiveCyan)
+        }
+      }
+
+      // 10) RGV 台车实例（先放承载底托，GLB 到达后升级为 shuttle_rgv 高精度原型并绑定 Turntable）
+      for (const shCfg of cfg.shuttles) {
+        const group = new THREE.Group()
+        group.position.set(cfg.xTrack, FLOOR_Y, shCfg.zSrc)
+        scene.add(group)
+        // 占位低台（GLB 升级时移除）
+        const placeholder = new THREE.Mesh(boxGeometry(2.2, 0.6, 2.8), materials.safetyYellow)
+        placeholder.position.y = 0.4
+        group.add(placeholder)
+        const label = makeLabel(
+          'ft-label--device ft-label--shuttle',
+          group,
+          new THREE.Vector3(0, 3.4, 0),
+          `<b>${escapeHtml(shCfg.name)}</b><span data-kpi></span>`,
+        )
+        transferRuntime.shuttles[shCfg.id] = { group, turntable: null, placeholder, linkCfg: cfg, sourceLineId: shCfg.sourceLineId }
+        transferRuntime.shuttleLabels[shCfg.id] = { el: label.el, object: label.object, kpi: label.el.querySelector('[data-kpi]'), cfg, sourceLineId: shCfg.sourceLineId }
+      }
+    }
+
+    // 室外 AGV 导引发光轨迹（Three.js TubeGeometry 闭环管线）
+    for (const loop of AGV_LOOPS) {
+      const pts = []
+      for (let i = 0; i < 120; i += 1) {
+        const p = loop.pointAt((i / 120) * loop.totalLength)
+        pts.push(new THREE.Vector3(p.x, 0.1, p.z))
+      }
+      const curve = new THREE.CatmullRomCurve3(pts, true)
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 240, 0.055, 6, true),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.55 }),
+      )
+      scene.add(tube)
+    }
+
+    // 4 台室外物流 AGV（GLB 加载后同步升级原型）
+    for (const agv of AGV_FLEET) {
+      const group = new THREE.Group()
+      group.position.set(0, 0.06, 0)
+      scene.add(group)
+      const body = new THREE.Mesh(boxGeometry(3.4, 0.8, 1.9), materials.safetyYellow)
+      body.position.y = 0.7
+      group.add(body)
+      transferRuntime.agvVisuals[agv.id] = { group, body }
+    }
+  }
+
+  buildTransferLinks()
 
   // 智能中枢：厂区中心的低多边形控制塔，作为数字孪生视觉锚点
   const hub = new THREE.Group()
@@ -1999,6 +2390,7 @@ export function createFactoryScene({
       if (disposedFlag) return
       const result = applyBlenderToScene({
         templates: pack.templates,
+        toolLengths: pack.toolLengths,
         deviceVisuals,
         lineWorkpieces,
         lineGroups,
@@ -2006,12 +2398,33 @@ export function createFactoryScene({
         devices: DEVICES,
         lines: LINES,
       })
+      // 升级 6 台 RGV 台车为 Blender shuttle_rgv 原型并绑定回转台面
+      for (const shv of Object.values(transferRuntime.shuttles)) {
+        const inst = instantiateBlender(pack.templates.shuttle_rgv, materials)
+        shv.group.remove(shv.placeholder)
+        shv.group.add(inst)
+        shv.turntable = inst.getObjectByName('Turntable') || null
+        shv.upgraded = true
+      }
+      // 缓存工件模板与 AGV 原型模板（实例克隆共享几何，不重复占用 GPU 资源）
+      transferRuntime.partTemplates = pack.templates
+      transferRuntime.materialsRef = materials
+      transferRuntime.blenderReady = true
+      for (const av of Object.values(transferRuntime.agvVisuals)) {
+        const inst = instantiateBlender(pack.templates.agv_carrier, materials)
+        if (av.body) av.group.remove(av.body)
+        av.group.add(inst)
+        av.upgraded = true
+      }
       blenderStatus = {
         loaded: true,
         loading: false,
         devices: result.devicesUpgraded,
         workpieces: result.workpiecesUpgraded,
+        shuttles: Object.values(transferRuntime.shuttles).filter((s) => s.upgraded).length,
+        agvs: Object.values(transferRuntime.agvVisuals).filter((a) => a.upgraded).length,
         assetCounts: result.assetCounts,
+        toolLengths: pack.toolLengths || null,
         error: '',
       }
       onStats?.({
@@ -2151,9 +2564,18 @@ export function createFactoryScene({
       const maxX = workshop.x + workshop.width / 2 - 10
       const minZ = workshop.z - workshop.depth / 2 + 8
       const maxZ = workshop.z + workshop.depth / 2 - 8
+      const sidePref = line.z >= workshop.z ? 1 : -1
+      // 冲压线专用低位走廊视角：机桥顶冠下沿世界 Y≈7.58m，镜头置于 6.6m 高从两台压力机间隙顺向望入，避免顶冠遮屏
+      if (line.stage === 'stamping') {
+        const camX = Math.max(minX, Math.min(maxX, line.x - line.length * 0.46))
+        const camZ = Math.max(minZ, Math.min(maxZ, line.z + sidePref * 7.6))
+        return {
+          position: new THREE.Vector3(camX, 7.2, camZ),
+          target: new THREE.Vector3(line.x - line.length * 0.02, 2.4, line.z),
+        }
+      }
       // 产线取景：沿产线长度方向斜俯拍，保证目标产线完整入画且不被前排产线/立柱遮挡
       const zSpan = Math.max(26, Math.min(line.length * 0.32, 40))
-      const sidePref = line.z >= workshop.z ? 1 : -1
       const cameraZ = Math.max(minZ, Math.min(maxZ, line.z + sidePref * zSpan * 0.62))
       const cameraX = Math.max(minX, Math.min(maxX, line.x - line.length * 0.12))
       const cameraHeight = Math.max(10, Math.min(workshop.height - 2.5, 12.5))
@@ -2176,20 +2598,22 @@ export function createFactoryScene({
         // 同时避开机器人本体背面遮挡与安全围栏横梁；其余设备采用对角全景机位避免机架贴脸。
         const lineZ = line ? line.z : device.z
         const viewMap = {
-          press: { dx: 16, dz: 19, height: 13.5, targetY: 5.0 },
+          press: { dx: 21, dz: 24, height: 15.5, targetY: 5.4 },
           feeder: { dx: 9, dz: 11, height: 7.2, targetY: 2.4 },
           agv: { dx: 7, dz: 8, height: 5.2, targetY: 1.6 },
           crane: { dx: 15, dz: 17, height: 13.0, targetY: 5.0 },
           cooling: { dx: 13, dz: 14, height: 9.5, targetY: 3.5 },
         }
         if (device.kind === 'robot') {
+          // 以机器人与产线中线的工作区中点为目标（落点在画面中央偏右、避开左侧 HUD），从产线对侧斜望机械臂作业面
+          const midZ = (lineZ + device.z) / 2
           return {
             position: new THREE.Vector3(
-              Math.max(minX, Math.min(maxX, device.x + 10.5)),
-              5.4,
-              Math.max(minZ, Math.min(maxZ, lineZ + side * 0.8)),
+              Math.max(minX, Math.min(maxX, device.x + 8.6)),
+              6.4,
+              Math.max(minZ, Math.min(maxZ, lineZ - side * 6.4)),
             ),
-            target: new THREE.Vector3(device.x + 0.6, 2.6, lineZ + side * 2.6),
+            target: new THREE.Vector3(device.x - 0.6, 2.5, midZ + side * 0.4),
           }
         }
         const v = viewMap[device.kind] || { dx: 11, dz: 12, height: 8, targetY: 3.0 }
@@ -2326,7 +2750,93 @@ export function createFactoryScene({
     controls.update()
   }
 
+  // 线间接驳与跨工艺连廊逐帧渲染同步（数据全部来自同一仿真器）
+  const _tmpPos = new THREE.Vector3()
+  const _tmpQuat = new THREE.Quaternion()
+  const _tmpQuatY = new THREE.Quaternion()
+  const _tmpQuatX = new THREE.Quaternion()
+  const _tmpScale = new THREE.Vector3(1, 1, 1)
+  const _tmpMat4 = new THREE.Matrix4()
+  const _axisX = new THREE.Vector3(1, 0, 0)
+  const _axisY = new THREE.Vector3(0, 1, 0)
+  let transferPartsLiveRef = []
+
+  const updateTransferVisuals = (renderState) => {
+    const linkMap = Object.fromEntries((renderState.transferLinks || []).map((l) => [l.id, l]))
+
+    // 1. 辊筒纯滚动：绕世界横向轴 L = Up × flow 旋转 mileage/r 角，顶部母线线速度严格等于物料流速方向
+    for (const rs of transferRuntime.rollerSets) {
+      const ls = linkMap[rs.linkId]
+      const angle = ls ? (ls.beltMileage || 0) / rs.radius : 0
+      for (let i = 0; i < rs.entries.length; i += 1) {
+        const e = rs.entries[i]
+        _tmpPos.set(e.x, e.y, e.z)
+        _tmpQuat.setFromAxisAngle(e.L, angle)
+        _tmpQuat.multiply(e.orient)
+        _tmpScale.set(1, 1, e.len)
+        _tmpMat4.compose(_tmpPos, _tmpQuat, _tmpScale)
+        rs.mesh.setMatrixAt(i, _tmpMat4)
+      }
+      rs.mesh.instanceMatrix.needsUpdate = true
+      // 连廊带面贴图按累计里程向 flow 方向滚动（UV u 沿 flow 正向 → offset 取负，包裹到 [0,1)）
+      const bt = transferRuntime.linkBeltTextures[rs.linkId]
+      if (bt && ls) {
+        const off = -(ls.beltMileage / bt.length)
+        bt.map.offset.x = off - Math.floor(off)
+      }
+    }
+
+    // 2. RGV 台车与回转台面
+    for (const sh of renderState.shuttles || []) {
+      const shv = transferRuntime.shuttles[sh.id]
+      if (!shv) continue
+      shv.group.position.set(sh.xTrack, FLOOR_Y, sh.z)
+      if (shv.turntable) shv.turntable.rotation.y = sh.yaw
+    }
+
+    // 3. 台车与连廊上的在途物料（与仿真坐标/航向 1:1）
+    const activeIds = new Set()
+    const liveParts = renderState.transferParts || []
+    transferPartsLiveRef = liveParts
+    if (transferRuntime.blenderReady && transferRuntime.partTemplates) {
+      for (const p of liveParts) {
+        activeIds.add(p.id)
+        let mesh = transferRuntime.partMeshes.get(p.id)
+        if (!mesh) {
+          const tpl = transferRuntime.partTemplates[p.partKey]
+          if (!tpl) continue
+          const overrides = {}
+          if (p.partKey === 'car_shell') {
+            const palette = [transferRuntime.materialsRef.carBody, transferRuntime.materialsRef.blue, transferRuntime.materialsRef.white]
+            overrides.CarBody = palette[Math.abs(p.id.split('').reduce((s, ch) => s + ch.charCodeAt(0), 0)) % palette.length]
+          }
+          mesh = instantiateBlender(tpl, transferRuntime.materialsRef, overrides)
+          transferRuntime.partMeshes.set(p.id, mesh)
+          transferPartRoot.add(mesh)
+        }
+        mesh.position.set(p.x, BELT_TOP_Y, p.z) // 原型底面本地 y=0 → 精确贴台面/皮带面 1.405m
+        mesh.rotation.y = p.yaw
+        mesh.visible = state.statusVisible || true
+      }
+      for (const [id, mesh] of transferRuntime.partMeshes) {
+        if (!activeIds.has(id)) {
+          transferPartRoot.remove(mesh)
+          transferRuntime.partMeshes.delete(id)
+        }
+      }
+    }
+
+    // 4. 室外物流 AGV
+    for (const a of renderState.agvs || []) {
+      const av = transferRuntime.agvVisuals[a.id]
+      if (!av) continue
+      av.group.position.set(a.x, 0.06, a.z)
+      av.group.rotation.y = a.yaw
+    }
+  }
+
   const updateVisuals = (renderState) => {
+    state.lastRenderShuttles = renderState.shuttles || []
     const time = renderState.time
     const deviceMap = renderState.deviceMap
     const lineMap = renderState.lineMap
@@ -2346,8 +2856,17 @@ export function createFactoryScene({
           : 1.4
 
       if (visual.kind === 'robot') {
-        // 二连杆逆运动学：工具尖端沿工序相位精确抵达工件作业位 / 抬升收回，故障时相位冻结姿态随之冻结
-        const pose = solveRobotPoseForPhase(live.phase, visual.poseKind || 'spot', visual.sideOffset || 5.6)
+        // 实测工具长度 + 工件实测半宽的逆运动学：焊枪/旋杯精确停在工件包络外侧作业，大小臂远离车身与皮带
+        const deviceDef = DEVICES.find((item) => item.id === device.id)
+        const lineDef = deviceDef?.lineId ? LINE_BY_ID[deviceDef.lineId] : null
+        const carHalf = STAGE_CAR_HALF_WIDTH[lineDef?.stage] ?? 0.95
+        const pose = solveRobotPoseForPhase(
+          live.phase,
+          visual.poseKind || 'spot',
+          visual.sideOffset || 5.6,
+          carHalf,
+          visual.toolLength || TOOL_LENGTH_M,
+        )
         visual.joints.shoulder.rotation.x = pose.shoulder
         visual.joints.elbow.rotation.x = pose.elbow
         visual.joints.wrist.rotation.x = pose.wrist
@@ -2369,7 +2888,7 @@ export function createFactoryScene({
       } else if (visual.kind === 'press') {
         const phase = live.phase * Math.PI * 2
         const press = live.status === 'fault' ? 0 : Math.max(0, Math.sin(phase))
-        visual.ram.position.y = visual.baseRamY - press * 1.15
+        visual.ram.position.y = visual.baseRamY - press * PRESS_STROKE_M
       } else if (visual.kind === 'crane') {
         visual.hook.position.y = visual.baseHookY + Math.sin(time * 0.8 + device.index) * 1.1
         visual.hook.position.x = Math.sin(time * 0.45 + device.index) * 2.2
@@ -2403,8 +2922,11 @@ export function createFactoryScene({
       }
       const beltMap = lineBeltTextures[line.id]
       if (beltMap) {
-        const speedFactor = line.targetJph > 0 ? live.actualJph / line.targetJph : 0.8
-        beltMap.offset.x = (time * 0.05 * speedFactor) % 1
+        // 皮带贴图 UV u 沿世界 +X（物料流向）：offset.x 减小使纹理特征向 +X 移动。
+        // 由 live.phase 直接驱动 → 带面位移 = (L-18)*Δphase，与工件线位移严格相等（零滑移、暂停即停、倍速同步）。
+        const beltPlaneLen = line.length - 1.6
+        const raw = -(live.phase * (line.length - 18)) / beltPlaneLen
+        beltMap.offset.x = raw - Math.floor(raw)
       }
       const pieces = lineWorkpieces[line.id] || []
       pieces.forEach((piece, index) => {
@@ -2418,6 +2940,8 @@ export function createFactoryScene({
         piece.position.y = (piece.userData.baseY ?? 1.4) + (piece.userData.snapToBelt ? 0 : Math.sin(time * 1.6 + index) * 0.012)
       })
     }
+
+    updateTransferVisuals(renderState)
 
     for (const workshop of WORKSHOPS) {
       const outline = buildingOutlines[workshop.id]
@@ -2434,6 +2958,7 @@ export function createFactoryScene({
       for (const ref of Object.values(labelRefs.workshops)) ref.object.visible = false
       for (const ref of Object.values(lineLabels)) ref.object.visible = false
       for (const ref of Object.values(deviceLabels)) ref.object.visible = false
+      for (const ref of Object.values(transferRuntime.shuttleLabels)) ref.object.visible = false
       return
     }
     const en = state.en
@@ -2492,6 +3017,24 @@ export function createFactoryScene({
         ref.kpi.textContent = `${en ? 'Health' : '健康'} ${live.health} · ${statusLabel(live.status, en)}`
       }
       ref.el.classList.toggle('is-selected', state.deviceId === device.id)
+    }
+
+    // 线间 RGV 台车实时标签：车间级显示本车间台车，产线级显示该源线台车
+    const liveShuttles = state.lastRenderShuttles || []
+    for (const sh of liveShuttles) {
+      const ref = transferRuntime.shuttleLabels[sh.id]
+      if (!ref) continue
+      const line = LINE_BY_ID[sh.sourceLineId]
+      const visible = (state.level === 'workshop' && line && state.workshopId === line.workshopId)
+        || (state.level === 'line' && state.lineId === sh.sourceLineId)
+        || (state.level === 'global' && mode === 'full' && false) // 全局保持干净，不堆 6 个台车标签
+      ref.object.visible = visible
+      if (!visible) continue
+      const title = ref.el.querySelector('b')
+      if (title) title.textContent = en ? sh.nameEn : sh.name
+      const stLabel = SHUTTLE_STATE_LABEL[sh.state] || SHUTTLE_STATE_LABEL.loading
+      const holdText = sh.interlockHold ? (en ? ' · interlock' : ' · 联锁待位') : ''
+      ref.kpi.textContent = `${en ? stLabel.en : stLabel.zh}${en ? holdText.replace(' · interlock', ' · IL') : holdText} · ${en ? 'cycles' : '转运'} ${sh.cycles}`
     }
   }
 
@@ -2589,6 +3132,46 @@ export function createFactoryScene({
   return {
     setLevel,
     resetView,
+    scanWorldBoxes(cx, cy, cz, radius = 10) {
+      const center = new THREE.Vector3(cx, cy, cz)
+      const box = new THREE.Box3()
+      const out = []
+      scene.updateMatrixWorld(true)
+      scene.traverse((obj) => {
+        if (!obj.isMesh || !obj.visible || obj.material === pickMaterial) return
+        box.setFromObject(obj)
+        if (box.distanceToPoint(center) <= radius) {
+          out.push({
+            name: obj.name || obj.type,
+            parent: obj.parent?.name || obj.parent?.type,
+            color: obj.material?.color ? `#${obj.material.color.getHexString()}` : null,
+            min: box.min.toArray().map((v) => Math.round(v * 10) / 10),
+            max: box.max.toArray().map((v) => Math.round(v * 10) / 10),
+            isInstanced: !!obj.isInstancedMesh,
+          })
+        }
+      })
+      return out
+    },
+    pickScreenNormalized(nx, ny) {
+      const rc = new THREE.Raycaster()
+      rc.setFromCamera(new THREE.Vector2(nx, ny), camera)
+      const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible && h.object.type !== 'Line' && !h.object.isLineSegments)
+      return hits.slice(0, 5).map((h) => ({
+        name: h.object.name || h.object.type,
+        parentName: h.object.parent?.name || h.object.parent?.type,
+        materialColor: h.object.material?.color ? `#${h.object.material.color.getHexString()}` : null,
+        point: h.point.toArray().map((v) => Math.round(v * 100) / 100),
+        geometryType: h.object.geometry?.type,
+      }))
+    },
+    focusOn(position, target) {
+      camera.position.set(position[0], position[1], position[2])
+      controls.target.set(target[0], target[1], target[2])
+      state.cameraTween = null
+      controls.enabled = true
+      controls.update()
+    },
     update,
     resize,
     dispose,
@@ -2617,12 +3200,33 @@ export function createFactoryScene({
         target: controls.target.toArray().map((v) => Math.round(v * 100) / 100),
       }
     },
+    getBeltMotionSample() {
+      // 供 E2E 验证：带面特征在 UV 上的移动方向换算成世界位移方向，与工件 X 位移方向对比
+      const sample = {}
+      for (const line of LINES) {
+        const beltMap = lineBeltTextures[line.id]
+        const piece0 = lineWorkpieces[line.id]?.[0]
+        const len = line.length - 1.6
+        sample[line.id] = {
+          // 带面特征世界位移（米，与 UV offset 导数符号相反）
+          surfaceWorldX: beltMap ? -beltMap.offset.x * len : 0,
+          workpieceX: piece0 ? piece0.position.x : 0,
+          flowX: 1,
+        }
+      }
+      return sample
+    },
     getStats() {
       return {
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         geometries: renderer.info.memory.geometries,
         blender: { ...blenderStatus },
+        transfer: {
+          partMeshes: transferRuntime.partMeshes.size,
+          upgradedShuttles: Object.values(transferRuntime.shuttles).filter((s) => s.upgraded).length,
+          rollerInstances: transferRuntime.rollerSets.reduce((s, r) => s + r.entries.length, 0),
+        },
       }
     },
   }

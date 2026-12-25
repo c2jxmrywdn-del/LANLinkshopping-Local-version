@@ -349,7 +349,8 @@ const stampingDevices = LINES.filter((line) => line.workshopId === 'stamping').f
       typeLabel: '开卷落料',
       typeLabelEn: 'Coil feeder',
       kind: 'feeder',
-      x: base + 9,
+      // 开卷落料机布置在线首皮带机架西端外侧（顺向 +X 送料），出料导板与皮带面等高 1.405m，不再骑跨皮带穿模
+      x: base - 2.99,
       z: line.z,
       cycleSec: 28,
       motion: { speed: '18 m/min', width: '1850 mm', thickness: '0.8-2.5 mm', repeatability: '±0.15 mm' },

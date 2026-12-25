@@ -22,6 +22,8 @@ export function resolveBlenderMaterial(matName, materials, overrides = {}) {
     LightWhite: materials.emissiveWhite,
     LightRed: materials.emissiveRed,
     Yellow: materials.safetyYellow,
+    Orange: materials.safetyOrange || materials.orange || materials.safetyYellow,
+    Green: materials.emissiveGreen || materials.green,
     Cargo: materials.cargo,
     Concrete: materials.concreteLight,
     Blue: materials.blue,
@@ -62,6 +64,7 @@ function clearChildrenExcept(group, keep) {
 
 export function applyBlenderToScene({
   templates,
+  toolLengths = { spot: 1.85, spray: 1.855, assembly: 1.85 },
   deviceVisuals,
   lineWorkpieces,
   lineGroups,
@@ -98,16 +101,16 @@ export function applyBlenderToScene({
         const toolNode = inst.getObjectByName(nodeName)
         if (toolNode) toolNode.visible = kind === poseKind
       }
-      // 火花与雾效挂到对应工具的末端节点下，跟随腕部真实运动
+      // 火花与雾效精确挂到实测工具尖端节点处（Tool 原点距腕部 0.56m，故局部 y = toolLength - 0.56）
       const spotTool = inst.getObjectByName('ToolSpot')
       const sprayTool = inst.getObjectByName('ToolSpray')
       if (visual.spark) {
         spotTool?.add(visual.spark)
-        visual.spark.position.set(0, 1.4, 0)
+        visual.spark.position.set(0, (toolLengths.spot || 1.85) - 0.56 - 0.03, 0)
       }
       if (visual.mist) {
         sprayTool?.add(visual.mist)
-        visual.mist.position.set(0, 1.62, 0)
+        visual.mist.position.set(0, (toolLengths.spray || 1.855) - 0.56 + 0.1, 0)
       }
       const shoulder = inst.getObjectByName('Shoulder')
       const elbow = inst.getObjectByName('Elbow')
@@ -115,9 +118,24 @@ export function applyBlenderToScene({
       if (shoulder && elbow && wrist) {
         clearChildrenExcept(visual.group, [visual.led])
         visual.group.add(inst)
-        if (visual.led && !visual.led.parent) visual.group.add(visual.led)
+        if (visual.led && visual.group.parent) {
+          // 状态灯移到机器人侧后方固定信号杆顶（不随肩关节旋转、不悬浮在大臂旁）
+          const lineGroup = visual.group.parent
+          const sideSign = Math.sign(visual.group.position.z) || 1
+          const px = visual.group.position.x - 1.85
+          const pz = visual.group.position.z + sideSign * 1.85
+          const pole = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.3, 0.1), materials.darkSteel)
+          pole.position.set(px, 2.3 / 2, pz)
+          lineGroup.add(pole)
+          lineGroup.add(visual.led)
+          visual.led.scale.setScalar(0.65)
+          visual.led.position.set(px, 2.45, pz)
+        } else if (visual.led && !visual.led.parent) {
+          visual.group.add(visual.led)
+        }
         visual.joints = { shoulder, elbow, wrist }
         visual.poseKind = poseKind
+        visual.toolLength = toolLengths[poseKind] || toolLengths.spot || 1.85
         visual.sideOffset = Math.abs(visual.group.position.z) || 5.6
         visual.blender = true
         devicesUpgraded += 1

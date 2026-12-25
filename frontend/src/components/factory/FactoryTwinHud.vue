@@ -47,6 +47,24 @@
       </div>
 
       <div class="ft-section-head">
+        <h3>{{ L('跨工艺连廊联动', 'Cross-shop linkages') }}</h3>
+        <span>{{ L('在途', 'In transit') }} {{ plant.inTransitTotal || 0 }} · AGV {{ (snapshot.agvs || []).length }}</span>
+      </div>
+      <div class="ft-line-list">
+        <div v-for="tl in transferLinks" :key="tl.id" class="ft-line-card ft-link-card">
+          <div class="ft-line-top">
+            <span class="ft-status-dot" :class="tl.status"></span>
+            <b>{{ L(tl.name, tl.nameEn) }}</b>
+            <em class="ft-link-speed">{{ tl.beltSpeed }} m/s</em>
+          </div>
+          <div class="ft-link-metrics">
+            <span>{{ L('在途接驳', 'In transit') }} <b>{{ tl.inTransitCount }}</b></span>
+            <span>{{ L('已转运', 'Transferred') }} <b>{{ tl.completedTransfers }}</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ft-section-head">
         <h3>{{ L('车间分布', 'Workshops') }}</h3>
         <span>{{ workshops.length }} {{ L('个区域', 'areas') }}</span>
       </div>
@@ -155,6 +173,25 @@
           </div>
         </button>
       </div>
+
+      <template v-if="workshopShuttles.length">
+        <div class="ft-section-head">
+          <h3>{{ L('线间移载接驳台车', 'Cross-line shuttles') }}</h3>
+          <span>{{ workshopShuttles.length }} {{ L('台联动', 'linked') }}</span>
+        </div>
+        <div class="ft-line-list">
+          <div v-for="s in workshopShuttles" :key="s.id" class="ft-line-card ft-link-card">
+            <div class="ft-line-top">
+              <span class="ft-status-dot" :class="s.status"></span>
+              <b>{{ L(s.name, s.nameEn) }}</b>
+            </div>
+            <div class="ft-link-metrics">
+              <span>{{ shuttleStateText(s) }}</span>
+              <span>{{ L('循环', 'Cycles') }} {{ s.cycles }}</span>
+            </div>
+          </div>
+        </div>
+      </template>
 
       <div v-if="workshop.exceptions.length" class="ft-alert-box">
         <div class="ft-section-head">
@@ -348,6 +385,22 @@ const workshopLines = computed(() => (props.snapshot?.lines || []).filter((line)
 const line = computed(() => (props.snapshot?.lines || []).find((item) => item.id === props.selectedId) || null)
 const lineDevices = computed(() => (props.snapshot?.devices || []).filter((item) => item.lineId === line.value?.id))
 const device = computed(() => (props.snapshot?.devices || []).find((item) => item.id === props.selectedId) || null)
+const transferLinks = computed(() => props.snapshot?.transferLinks || [])
+const workshopShuttles = computed(() => {
+  const ids = workshop.value?.shuttleIds || []
+  return (props.snapshot?.shuttles || []).filter((s) => ids.includes(s.id))
+})
+const shuttleStateText = (s) => {
+  const map = {
+    loading: L('装料接驳', 'Loading'),
+    moving: L('横移转运', 'Moving'),
+    unloading: props.isEn ? 'Rotating/Unloading' : (s.id.includes('paint') ? '回转/卸料' : '推料交接'),
+    returning: L('空车返回', 'Returning'),
+    standby: L('源线故障停靠', 'Fault standby'),
+  }
+  const base = map[s.state] || L('运行', 'Running')
+  return s.interlockHold ? `${base} · ${L('联锁待位', 'Interlock wait')}` : base
+}
 
 const healthRingStyle = computed(() => {
   const health = Math.max(0, Math.min(100, Number(device.value?.health) || 0))
@@ -508,6 +561,10 @@ const formatClock = (seconds) => {
 .ft-workshop-card .ft-bar { margin-top: 8px; }
 .ft-line-card { padding: 10px 11px; }
 .ft-line-jph { color: #7dd3fc; font-size: 11px; font-weight: 700; }
+.ft-link-card { cursor: default; }
+.ft-link-speed { color: #7dd3fc; font-size: 11px; font-style: normal; font-weight: 650; }
+.ft-link-metrics { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; color: #cbd5e1; font-size: 10.5px; }
+.ft-link-metrics b { color: #f1f5f9; font-weight: 700; }
 .ft-line-card .ft-bar { margin: 7px 0 6px; }
 
 .ft-status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #64748b; box-shadow: 0 0 0 3px rgba(100, 116, 139, .14); }

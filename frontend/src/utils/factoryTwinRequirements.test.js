@@ -37,8 +37,8 @@ const ROBOT_BASE_RADIUS_M = 1.55
 const CONVEYOR_FRAME_HEIGHT_M = 1.5
 
 describe('需求 1：Blender 1:1 原型建模与面数优化', () => {
-  it('8 类原型全部存在 GLB 资产与 manifest 记录，单位为米制（1:1）', () => {
-    expect(BLENDER_PROTOTYPE_KEYS).toHaveLength(8)
+  it('9 类原型全部存在 GLB 资产与 manifest 记录，单位为米制（1:1）', () => {
+    expect(BLENDER_PROTOTYPE_KEYS).toHaveLength(9)
     expect(manifest.units).toBe('meters')
     expect(manifest.coordinateSpace).toBe('threejs-yup')
     expect(manifest.generator).toContain('Blender')
@@ -66,6 +66,7 @@ describe('需求 1：Blender 1:1 原型建模与面数优化', () => {
       car_vehicle: { x: [4.5, 5.0], y: [1.5, 2.0] },
       car_shell: { x: [4.5, 5.0], y: [1.2, 1.7] },
       agv_carrier: { x: [3.6, 4.4], y: [2.0, 2.6] },
+      shuttle_rgv: { x: [2.2, 3.2], y: [0.6, 1.0] },
     }
     for (const key of BLENDER_PROTOTYPE_KEYS) {
       const info = manifest.assets[key]

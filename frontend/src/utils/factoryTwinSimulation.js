@@ -8,8 +8,23 @@ import {
   WORKSHOP_BY_ID,
   LINE_BY_ID,
 } from '../data/factoryTwinModel.js'
+import {
+  TRANSFER_LINKS,
+  TRANSFER_LINK_BY_ID,
+  AGV_LOOPS,
+  AGV_FLEET,
+  FLOOR_Y,
+  BELT_TOP_Y,
+  PART_MODEL_DIMS,
+  SHUTTLE_DIMS,
+} from '../data/factoryTransferLayout.js'
+import { obb3dOverlaps } from './geometryCollision.js'
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+const smoothstep = (t) => {
+  const u = clamp(t, 0, 1)
+  return u * u * (3 - 2 * u)
+}
 const round = (value, digits = 1) => {
   const factor = 10 ** digits
   return Math.round(value * factor) / factor
@@ -90,6 +105,8 @@ export class FactoryTwinSimulator {
     }
 
     this.refreshLineMetrics()
+    this.initTransfers()
+    this.initAgvs()
 
     const warmupSeconds = Math.max(0, warmupHours * 3600)
     let remaining = warmupSeconds
@@ -150,6 +167,391 @@ export class FactoryTwinSimulator {
     }
 
     this.advanceFlow(dt)
+    this.advanceTransfers(dt)
+    this.advanceAgvs(dt)
+  }
+
+  // ==================== 线间/跨工艺高联动接驳仿真（互锁状态机 + 连续积分） ====================
+
+  initTransfers() {
+    this.shuttles = []
+    this.transferLinks = []
+    this.transferParts = []
+    this._nextTransferPartId = 1
+    for (const cfg of TRANSFER_LINKS) {
+      const linkState = {
+        id: cfg.id,
+        cfg,
+        beltSpeed: cfg.baseBeltSpeed,
+        beltMileage: 0,
+        inTransitCount: 0,
+        beltPartCount: 0,
+        deckPartCount: 0,
+        completedTransfers: 0,
+        absorbedCount: 0,
+        interlockWaits: 0,
+        status: 'running',
+      }
+      const targetYaw = cfg.flow.x === 1 ? 0 : -Math.PI / 2
+      const shuttleStates = cfg.shuttles.map((s, idx) => ({
+        id: s.id,
+        linkId: cfg.id,
+        name: s.name,
+        nameEn: s.nameEn,
+        sourceLineId: s.sourceLineId,
+        xTrack: cfg.xTrack,
+        zSrc: s.zSrc,
+        zMerge: s.zMerge,
+        z: s.zSrc,
+        yaw: 0,
+        returnFromYaw: 0,
+        state: 'loading',
+        timer: idx * 0.9,
+        pushS: 0,
+        pushStarted: false,
+        carryingPartId: null,
+        interlockHold: false,
+        cycles: 0,
+        status: 'running',
+      }))
+      linkState.mergeTokenShuttleId = null
+      linkState.shuttleStates = shuttleStates
+      this.shuttles.push(...shuttleStates)
+      this.transferLinks.push(linkState)
+    }
+  }
+
+  initAgvs() {
+    this.agvs = AGV_FLEET.map((a) => {
+      const loop = AGV_LOOPS.find((l) => l.id === a.loopId)
+      const s = a.offsetS * loop.totalLength
+      const p = loop.pointAt(s)
+      return {
+        id: a.id,
+        loopId: a.loopId,
+        name: a.name,
+        nameEn: a.nameEn,
+        s,
+        x: p.x,
+        z: p.z,
+        yaw: p.yaw,
+        speed: 4.2,
+        status: 'running',
+      }
+    })
+  }
+
+  getShuttleLinkConfig(shuttle) {
+    return TRANSFER_LINK_BY_ID[shuttle.linkId]
+  }
+
+  advanceAgvs(dt) {
+    if (!(dt > 0)) return
+    for (const agv of this.agvs) {
+      const loop = AGV_LOOPS.find((l) => l.id === agv.loopId)
+      if (!loop) continue
+      // 配送车速随全厂生产负荷联动（负荷越足配送越积极）
+      const avgLoad = this.lines.reduce((s, l) => s + l.actualJph / l.targetJph, 0) / this.lines.length
+      agv.speed = 4.6 * clamp(avgLoad, 0.5, 1.1)
+      agv.s = (agv.s + agv.speed * dt) % loop.totalLength
+      const p = loop.pointAt(agv.s)
+      agv.x = p.x
+      agv.z = p.z
+      // 航向最短角插值平滑（避免半圆接缝抖动）
+      let dyaw = p.yaw - agv.yaw
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2
+      agv.yaw += dyaw * Math.min(1, dt * 10)
+    }
+  }
+
+  advanceTransfers(dt) {
+    if (!(dt > 0)) return
+    for (const ls of this.transferLinks) {
+      const cfg = ls.cfg
+      const sourceLines = cfg.shuttles.map((s) => this.lineMap[s.sourceLineId]).filter(Boolean)
+      const targetWs = WORKSHOP_BY_ID[cfg.toWorkshopId]
+      const targetLines = targetWs ? targetWs.lineIds.map((id) => this.lineMap[id]).filter(Boolean) : []
+      const upLoad = sourceLines.length ? sourceLines.reduce((s, l) => s + l.actualJph / l.targetJph, 0) / sourceLines.length : 1
+      const downLoad = targetLines.length ? targetLines.reduce((s, l) => s + l.actualJph / l.targetJph, 0) / targetLines.length : 1
+      // 拉式生产联动：连廊带速同时受上游供给与下游接收负荷约束
+      const flowFactor = clamp(Math.min(upLoad, downLoad), 0.3, 1.06)
+      ls.beltSpeed = cfg.baseBeltSpeed * flowFactor
+      ls.beltMileage += ls.beltSpeed * dt
+      ls.status = sourceLines.some((l) => l.status === 'fault') ? 'warning' : 'running'
+
+      for (const sh of ls.shuttleStates) {
+        this.advanceShuttle(sh, cfg, ls, dt)
+      }
+
+      // 连廊皮带上的物料以与推料完全相同的瞬时带速前进：同向同速 → 间距严格不变，永不追尾穿模
+      const survivors = []
+      for (const part of this.transferParts) {
+        if (part.linkId !== cfg.id) {
+          survivors.push(part)
+          continue
+        }
+        if (part.mode === 'belt') {
+          part.s += ls.beltSpeed * dt
+          const pos = cfg.pointAtPushS(part.s)
+          part.x = pos.x
+          part.z = pos.z
+          part.y = BELT_TOP_Y
+          part.yaw = pos.yaw
+          // 物料完全进入终点缓存站内部（到达外罩中心，四周均留 ≥1.1m 包络余量）后由下游接收
+          if (part.s >= cfg.sHide) {
+            ls.absorbedCount += 1
+            continue
+          }
+        }
+        survivors.push(part)
+      }
+      this.transferParts = survivors
+
+      const linkParts = this.transferParts.filter((p) => p.linkId === cfg.id)
+      ls.beltPartCount = linkParts.filter((p) => p.mode === 'belt').length
+      ls.deckPartCount = linkParts.filter((p) => p.mode === 'shuttle').length
+      ls.inTransitCount = ls.beltPartCount + ls.deckPartCount
+    }
+  }
+
+  transferPointAt(cfg, s) {
+    return cfg.pointAtPushS(s)
+  }
+
+  advanceShuttle(sh, cfg, ls, dt) {
+    const T_SLIDE = 1.8
+    const T_LOAD = 4.2
+    const T_MOVE = 5.0
+    const T_ROT = cfg.needsTurn ? 2.4 : 0.6
+    const T_RETURN = 4.4
+    const MIN_SHUTTLE_GAP = 5.2 // 台车中心最小互锁安全间距（保证回转扫掠包络也不相交）
+
+    const line = this.lineMap[sh.sourceLineId]
+    const sourceFault = Boolean(line && line.status === 'fault')
+    const others = ls.shuttleStates.filter((o) => o.id !== sh.id)
+
+    const findCarriedPart = () => this.transferParts.find((p) => p.id === sh.carryingPartId) || null
+    const placePartOnShuttle = (part, x, z, yaw) => {
+      if (!part) return
+      part.mode = 'shuttle'
+      part.shuttleId = sh.id
+      part.x = x
+      part.z = z
+      part.y = BELT_TOP_Y
+      part.yaw = yaw
+      part.s = 0
+    }
+
+    // 防死锁优先级互锁：皮带/正在推送的物料永不等待台车（保持畅行）；
+    // 台车携料移动（滑入/横移/回转）前检查候选位与所有其他物料 OBB ≥0.25m、与其他台车本体 ≥0.15m，不满足则原地保持。
+    // 由于皮带物料始终向前移动且不被台车阻挡，等待时间必有界，故不会死锁。
+    const canPlaceCarriedPart = (x, z, yaw) => {
+      const dims = PART_MODEL_DIMS[cfg.partKey]
+      const box = {
+        x, z,
+        halfX: dims.maxAbsX, halfZ: dims.halfZ,
+        minY: BELT_TOP_Y, maxY: BELT_TOP_Y + dims.height,
+        yaw,
+      }
+      for (const p of this.transferParts) {
+        if (p.linkId !== cfg.id) continue
+        if (sh.carryingPartId && p.id === sh.carryingPartId) continue
+        const pd = PART_MODEL_DIMS[p.partKey]
+        const pb = { x: p.x, z: p.z, halfX: pd.maxAbsX, halfZ: pd.halfZ, minY: p.y, maxY: p.y + pd.height, yaw: p.yaw }
+        if (obb3dOverlaps(box, pb, 0.25)) return false
+      }
+      for (const o of others) {
+        const sb = { x: o.xTrack, z: o.z, halfX: SHUTTLE_DIMS.halfX, halfZ: SHUTTLE_DIMS.halfZ, minY: FLOOR_Y, maxY: BELT_TOP_Y + 0.02, yaw: 0 }
+        if (obb3dOverlaps(box, sb, 0.15)) return false
+      }
+      return true
+    }
+
+    if (sh.state === 'standby') {
+      sh.z = sh.zSrc
+      sh.yaw = 0
+      sh.timer = 0
+      sh.status = 'idle'
+      sh.interlockHold = false
+      if (!sourceFault) {
+        sh.state = 'loading'
+        sh.status = 'running'
+      }
+      return
+    }
+
+    if (sh.state === 'loading') {
+      if (sourceFault) {
+        // 源线故障联锁：正在等待装料的台车安全停靠在源线侧专属车位，不带料进入合流区
+        sh.state = 'standby'
+        sh.timer = 0
+        sh.status = 'idle'
+        return
+      }
+      sh.status = 'running'
+      if (!sh.carryingPartId) {
+        const part = {
+          id: `tp-${this._nextTransferPartId++}`,
+          linkId: cfg.id,
+          partKey: cfg.partKey,
+          mode: 'shuttle',
+          shuttleId: sh.id,
+          s: 0,
+          x: sh.xTrack,
+          y: BELT_TOP_Y,
+          z: sh.zSrc,
+          yaw: 0,
+        }
+        this.transferParts.push(part)
+        sh.carryingPartId = part.id
+      }
+      sh.z = sh.zSrc
+      sh.yaw = 0
+      const nextLoadTimer = Math.min(T_LOAD, sh.timer + dt)
+      const ext = cfg.extByLine.find((e) => e.lineId === sh.sourceLineId)
+      const startX = ext ? ext.pickupStartX : sh.xTrack - 1.4
+      const pxNext = startX + (sh.xTrack - startX) * smoothstep(nextLoadTimer / T_SLIDE)
+      if (canPlaceCarriedPart(pxNext, sh.zSrc, 0)) {
+        sh.timer = nextLoadTimer
+        placePartOnShuttle(findCarriedPart(), pxNext, sh.z, 0)
+        sh.interlockHold = false
+      } else {
+        const holdU = smoothstep(sh.timer / T_SLIDE)
+        placePartOnShuttle(findCarriedPart(), startX + (sh.xTrack - startX) * holdU, sh.z, 0)
+        sh.interlockHold = true
+      }
+      if (sh.timer >= T_LOAD) {
+        // 合流位令牌互斥：同一时刻仅一台台车持有令牌进入 zMerge 合流区，根除双向对称互顶死锁
+        const tokenFree = ls.mergeTokenShuttleId == null || ls.mergeTokenShuttleId === sh.id
+        if (tokenFree) {
+          ls.mergeTokenShuttleId = sh.id
+          sh.state = 'moving'
+          sh.timer = 0
+          sh.interlockHold = false
+        } else {
+          sh.interlockHold = true
+          ls.interlockWaits += 1
+        }
+      }
+      return
+    }
+
+    if (sh.state === 'moving') {
+      sh.status = 'running'
+      const nextTimer = Math.min(T_MOVE, sh.timer + dt)
+      const zNext = sh.zSrc + (sh.zMerge - sh.zSrc) * smoothstep(nextTimer / T_MOVE)
+      const clear = others.every((o) => Math.abs(o.z - zNext) >= MIN_SHUTTLE_GAP) && canPlaceCarriedPart(sh.xTrack, zNext, 0)
+      if (clear) {
+        sh.timer = nextTimer
+        sh.z = zNext
+        sh.interlockHold = false
+      } else {
+        sh.interlockHold = true
+        ls.interlockWaits += 1
+      }
+      sh.yaw = 0
+      placePartOnShuttle(findCarriedPart(), sh.xTrack, sh.z, 0)
+      if (sh.timer >= T_MOVE && !sh.interlockHold) {
+        sh.state = 'unloading'
+        sh.timer = 0
+        sh.pushS = 0
+        sh.pushStarted = false
+      }
+      return
+    }
+
+    if (sh.state === 'unloading') {
+      sh.status = 'running'
+      sh.z = sh.zMerge
+      const part = findCarriedPart()
+      if (sh.timer < T_ROT) {
+        const targetYaw = cfg.targetYaw
+        const nextTimer = Math.min(T_ROT, sh.timer + dt)
+        const yawNext = cfg.needsTurn ? targetYaw * smoothstep(nextTimer / T_ROT) : 0
+        if (canPlaceCarriedPart(sh.xTrack, sh.zMerge, yawNext)) {
+          sh.timer = nextTimer
+          sh.yaw = yawNext
+          sh.interlockHold = false
+        } else {
+          sh.interlockHold = true
+          ls.interlockWaits += 1
+        }
+        placePartOnShuttle(part, sh.xTrack, sh.zMerge, sh.yaw)
+        return
+      }
+      // 推料段：台车台面回转已完成（yaw = targetYaw），物料沿统一推送路径坐标 s 以连廊带速前进
+      sh.yaw = cfg.targetYaw
+      if (!sh.pushStarted) {
+        // 互锁不变量：皮带上所有物料的 s 坐标均已越过安全阈值，且另一台车未处于推料中。
+        // 此后新旧物料在推送/皮带段速度恒等（同为 ls.beltSpeed），s 间距守恒 → 永不追尾穿模。
+        const safetyClearS = cfg.pushDist + cfg.partHalfFlowLen * 2 + 3.0
+        const entryBusy = this.transferParts.some((p) => p.linkId === cfg.id && p.mode === 'belt' && p.s < safetyClearS)
+        const otherPushing = others.some((o) => o.state === 'unloading' && o.pushStarted)
+        if (entryBusy || otherPushing) {
+          sh.interlockHold = true
+          ls.interlockWaits += 1
+          placePartOnShuttle(part, sh.xTrack, sh.zMerge, sh.yaw)
+          return
+        }
+        sh.pushStarted = true
+        sh.interlockHold = false
+      }
+      sh.pushS += ls.beltSpeed * dt
+      const pos = cfg.pointAtPushS(sh.pushS)
+      if (part) {
+        part.mode = 'shuttle'
+        part.s = sh.pushS
+        part.x = pos.x
+        part.z = pos.z
+        part.y = BELT_TOP_Y
+        part.yaw = pos.yaw
+      }
+      if (sh.pushS >= cfg.sLeave) {
+        // 物料已完全脱离台车并落在固定承载面（皮带/过渡辊床）上：移交皮带模式（位置与速度完全连续）
+        if (part) {
+          part.mode = 'belt'
+          part.shuttleId = null
+          part.s = sh.pushS
+        }
+        sh.carryingPartId = null
+        sh.state = 'returning'
+        sh.timer = 0
+        sh.returnFromYaw = sh.yaw
+        ls.completedTransfers += 1
+      }
+      return
+    }
+
+    if (sh.state === 'returning') {
+      sh.status = 'running'
+      const nextTimer = Math.min(T_RETURN, sh.timer + dt)
+      const zNext = sh.zMerge + (sh.zSrc - sh.zMerge) * smoothstep(nextTimer / T_RETURN)
+      // 返回源位不会与正在远离对方的车冲突；若另一车恰好贴近则短暂互锁等待
+      const clear = others.every((o) => Math.abs(o.z - zNext) >= MIN_SHUTTLE_GAP)
+      if (clear) {
+        sh.timer = nextTimer
+        sh.z = zNext
+        sh.interlockHold = false
+      } else {
+        sh.interlockHold = true
+        ls.interlockWaits += 1
+      }
+      const baseYaw = sh.returnFromYaw ?? (cfg.needsTurn ? cfg.targetYaw : 0)
+      sh.yaw = baseYaw * (1 - smoothstep(sh.timer / T_RETURN))
+      if (sh.timer >= T_RETURN && !sh.interlockHold) {
+        if (ls.mergeTokenShuttleId === sh.id) ls.mergeTokenShuttleId = null
+        sh.yaw = 0
+        sh.timer = 0
+        sh.cycles += 1
+        if (sourceFault) {
+          sh.state = 'standby'
+          sh.status = 'idle'
+        } else {
+          sh.state = 'loading'
+        }
+      }
+    }
   }
 
   advanceFlow(dt) {
@@ -300,6 +702,10 @@ export class FactoryTwinSimulator {
       lineMap: this.lineMap,
       devices: this.devices,
       deviceMap: this.deviceMap,
+      shuttles: this.shuttles,
+      transferLinks: this.transferLinks,
+      transferParts: this.transferParts,
+      agvs: this.agvs,
     }
   }
 
@@ -469,7 +875,86 @@ export class FactoryTwinSimulator {
       deviceCount: DEVICES.length,
     }
 
-    return { plant, workshops, lines, devices }
+    const transferLinks = this.transferLinks.map((ls) => ({
+      id: ls.id,
+      name: ls.cfg.name,
+      nameEn: ls.cfg.nameEn,
+      fromStage: ls.cfg.fromStage,
+      toStage: ls.cfg.toStage,
+      fromWorkshopId: ls.cfg.fromWorkshopId,
+      toWorkshopId: ls.cfg.toWorkshopId,
+      beltSpeed: round(ls.beltSpeed, 2),
+      beltMileage: round(ls.beltMileage, 2),
+      inTransitCount: ls.inTransitCount,
+      beltPartCount: ls.beltPartCount,
+      deckPartCount: ls.deckPartCount,
+      completedTransfers: ls.completedTransfers,
+      absorbedCount: ls.absorbedCount,
+      status: ls.status,
+    }))
+
+    const shuttles = this.shuttles.map((sh) => ({
+      id: sh.id,
+      linkId: sh.linkId,
+      sourceLineId: sh.sourceLineId,
+      name: sh.name,
+      nameEn: sh.nameEn,
+      state: sh.state,
+      status: sh.status,
+      z: round(sh.z, 3),
+      xTrack: sh.xTrack,
+      yaw: round(sh.yaw, 4),
+      carrying: Boolean(sh.carryingPartId),
+      interlockHold: Boolean(sh.interlockHold),
+      cycles: sh.cycles,
+    }))
+
+    const agvs = this.agvs.map((a) => ({
+      id: a.id,
+      loopId: a.loopId,
+      name: a.name,
+      nameEn: a.nameEn,
+      x: round(a.x, 3),
+      z: round(a.z, 3),
+      yaw: round(a.yaw, 4),
+      speed: round(a.speed, 2),
+      status: a.status,
+    }))
+
+    // 线间协同联动率：上下游流量守恒 × 台车/连廊运行效率（全部互锁无冲突运行时为 100%）
+    const shuttleRunRatio = shuttles.length
+      ? shuttles.filter((s) => s.status === 'running').length / shuttles.length
+      : 1
+    const linkCoordination = {
+      linkCount: transferLinks.length,
+      runningLinkCount: transferLinks.filter((l) => l.status === 'running').length,
+      shuttleCount: shuttles.length,
+      activeShuttles: shuttles.filter((s) => s.status === 'running').length,
+      inTransitTotal: transferLinks.reduce((s, l) => s + l.inTransitCount, 0),
+      agvCount: agvs.length,
+      coordinationRate: round(plant.flowIntegrity * 100, 1),
+      shuttleRunRatio: round(shuttleRunRatio * 100, 1),
+    }
+    plant.linkCoordinationRate = linkCoordination.coordinationRate
+    plant.inTransitTotal = linkCoordination.inTransitTotal
+    plant.transferLinkCount = transferLinks.length
+    plant.shuttleCount = shuttles.length
+
+    // 车间维度线间接驳信息（供车间级 HUD 展示）
+    for (const ws of workshops) {
+      const inbound = transferLinks.filter((l) => l.toWorkshopId === ws.id)
+      const outbound = transferLinks.filter((l) => l.fromWorkshopId === ws.id)
+      const wsShuttles = shuttles.filter((sh) => {
+        const l = LINE_BY_ID[sh.sourceLineId]
+        return l && l.workshopId === ws.id
+      })
+      ws.inboundLinks = inbound.map((l) => l.id)
+      ws.outboundLinks = outbound.map((l) => l.id)
+      ws.shuttleIds = wsShuttles.map((s) => s.id)
+      ws.inTransitCount = outbound.reduce((s, l) => s + l.inTransitCount, 0) + inbound.reduce((s, l) => s + l.inTransitCount, 0)
+    }
+
+    return { plant, workshops, lines, devices, shuttles, transferLinks, agvs, linkCoordination }
   }
 }
 

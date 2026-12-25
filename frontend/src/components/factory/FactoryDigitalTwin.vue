@@ -582,6 +582,10 @@ onMounted(async () => {
         getSnapshot: () => simulator?.getSnapshot() || null,
         getSceneStats: () => sceneApi?.getStats() || null,
         getCameraPose: () => sceneApi?.getCameraPose() || null,
+        getBeltMotionSample: () => sceneApi?.getBeltMotionSample?.() || null,
+        focusOn: (position, target) => sceneApi?.focusOn?.(position, target),
+        pickScreen: (nx, ny) => sceneApi?.pickScreenNormalized?.(nx, ny) || [],
+        scanWorldBoxes: (x, y, z, r) => sceneApi?.scanWorldBoxes?.(x, y, z, r) || [],
         // 按真实渲染帧（RAF）采集镜头轨迹：避免 CDP 轮询在同一帧间隙批量读取造成“零位移”假象
         sampleCameraFrames: (durationMs = 2600, maxFrames = 240) => new Promise((resolve) => {
           const frames = []
