@@ -3079,10 +3079,10 @@ export function createFactoryScene({
       const beltMap = lineBeltTextures[line.id]
       if (beltMap) {
         // 皮带贴图 UV u 沿世界 +X（物料流向），Three.js 采样 uTex = u*repeat.x + offset.x：
-        // 带面纹理世界位移 = -Δoffset.x * beltPlaneLen / repeat.x，必须乘以 repeat.x 才与工件 Δphase*spanX 严格相等。
+        // 使用不回绕的累计相位 beltPhaseTotal（而非 %1 的 live.phase），既保证速率与工件零滑移，又消除每圈 1→0 回绕时的条纹瞬移。
         const beltPlaneLen = line.length - 1.6
         const wp = lineWrapPathX(line)
-        beltMap.offset.x = beltTextureOffsetForPhase(live.phase, wp.end - wp.start, beltPlaneLen, beltMap.repeat?.x || 1)
+        beltMap.offset.x = beltTextureOffsetForPhase(live.beltPhaseTotal ?? live.phase, wp.end - wp.start, beltPlaneLen, beltMap.repeat?.x || 1)
       }
       const pieces = lineWorkpieces[line.id] || []
       pieces.forEach((piece, index) => {

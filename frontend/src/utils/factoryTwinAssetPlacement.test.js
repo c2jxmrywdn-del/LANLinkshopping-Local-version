@@ -93,8 +93,8 @@ describe('超精细 Blender 原型节点与安装契约', () => {
         expect(pb.maxX).toBeLessThan(line.x + line.length / 2)
       }
       const cartInnerZ = line.width / 2 + 1.6
-      const sideBlueOuterZ = 7.35
-      expect(sideBlueOuterZ).toBeLessThan(cartInnerZ)
+      const sideOuterZ = pressAsset.maxThree[2] // manifest 实测最大 Z 外沿（含顶盘 7.47m）
+      expect(sideOuterZ).toBeLessThan(cartInnerZ)
     }
   })
 })
@@ -334,27 +334,40 @@ describe('手动产能边界、非对称守恒与跨班次稳定性', () => {
     expect(d.phase).not.toBe(phD0)
   })
 
-  it('极端非对称手动产能（上工序 60 JPH、涂装 5 JPH）连续运行 14 仿真小时（跨 8h 班次翻转）零丢件且 flowIntegrity 保持', () => {
+  it('极端非对称手动产能连续运行 14 仿真小时：cumTotals 跨班次守恒为 1，且班次翻转时当班 dailyOutput/progress 正常归零', () => {
     const sim = new FactoryTwinSimulator({ warmupHours: 0.5 })
     for (const id of ['stamping-a', 'stamping-b', 'welding-a', 'welding-b']) sim.setLineCapacityJph(id, 60)
     for (const id of ['paint-a', 'paint-b']) sim.setLineCapacityJph(id, 5)
     const totalSec = 14 * 3600
     const dt = 2
     const errors = []
+    let rollovers = 0
+    let prevShiftElapsed = sim.shiftElapsed
     for (let t = 0; t < totalSec; t += dt) {
       sim.advance(dt)
-      // 循环内纯算术逐步全检（避免每步 9 次 expect 的开销导致全量并发超时）
-      if (Math.abs((sim.totals.stamped - sim.totals.welded) - sim.buffers.stampingOut) > 1e-6) errors.push(`stampingOut diff t=${t}`)
-      if (Math.abs((sim.totals.welded - sim.totals.painted) - sim.buffers.weldingOut) > 1e-6) errors.push(`weldingOut diff t=${t}`)
-      if (Math.abs((sim.totals.painted - sim.totals.assembled) - sim.buffers.paintOut) > 1e-6) errors.push(`paintOut diff t=${t}`)
+      // 守恒用 cumTotals 差值恒等于 buffers（跨班次永不破坏）
+      if (Math.abs((sim.cumTotals.stamped - sim.cumTotals.welded) - sim.buffers.stampingOut) > 1e-6) errors.push(`stampingOut diff t=${t}`)
+      if (Math.abs((sim.cumTotals.welded - sim.cumTotals.painted) - sim.buffers.weldingOut) > 1e-6) errors.push(`weldingOut diff t=${t}`)
+      if (Math.abs((sim.cumTotals.painted - sim.cumTotals.assembled) - sim.buffers.paintOut) > 1e-6) errors.push(`paintOut diff t=${t}`)
       for (const k of ['stampingOut', 'weldingOut', 'paintOut']) {
         if (sim.buffers[k] < -1e-9 || sim.buffers[k] > 180 + 1e-9) errors.push(`${k} out of bounds ${sim.buffers[k]} t=${t}`)
       }
+      // 班次翻转检测：shiftElapsed 回绕时，当班 totals 与 finishedToday 同步清零（显示计数归零、守恒 cumTotals 不清零）
+      if (sim.shiftElapsed < prevShiftElapsed - 1e-6) {
+        rollovers += 1
+        if (sim.totals.assembled !== 0 || sim.finishedToday !== 0 || sim.totals.stamped !== 0) errors.push(`rollover 当班计数未清零 t=${t}`)
+      }
+      prevShiftElapsed = sim.shiftElapsed
       if (errors.length > 20) break
     }
+    expect(rollovers).toBeGreaterThanOrEqual(1) // 确认确实跨越了班次边界（非空泛验证）
     expect(errors).toEqual([])
     expect(sim.flowIntegrity()).toBeGreaterThanOrEqual(0.999)
-    expect(sim.getSnapshot().plant.flowIntegrity).toBeGreaterThanOrEqual(0.999)
+    const snapEnd = sim.getSnapshot()
+    expect(snapEnd.plant.flowIntegrity).toBeGreaterThanOrEqual(0.999)
+    expect(snapEnd.plant.dailyOutput).toBe(Math.round(sim.totals.assembled))
+    // 当班进度与当班产量一致（不会钉在 100%）
+    expect(snapEnd.plant.progress).toBeLessThan(100)
     for (const id of ['stamping-a', 'welding-b']) expect(sim.lineMap[id].actualJph).toBe(60)
     for (const id of ['paint-a', 'paint-b']) expect(sim.lineMap[id].actualJph).toBe(5)
   }, 20000)
@@ -401,5 +414,41 @@ describe('首轮相位错峰精度与接驳节拍随手动产能联动', () => {
     low.forEach((rate, i) => {
       expect(nominal[i]).toBeGreaterThan(rate * 3)
     })
+  })
+})
+
+describe('主线皮带跨圈回绕零瞬移（beltPhaseTotal）', () => {
+  it('连续跨越 ≥2 次 line.phase 1→0 回绕时，纹理特征单帧位移严格等于理论步长（而旧取模 phase 在同点出现 >0.2m 跳变）', () => {
+    const wrap = (d, span) => { let r = ((d % span) + span) % span; if (r > span / 2) r -= span; return r }
+    const sim = new FactoryTwinSimulator({ warmupHours: 0 })
+    const line = sim.lineMap['stamping-a']
+    const beltPlaneLen = line.length - 1.6
+    const repeatX = Math.max(2, line.length / 4.2)
+    const texPeriodLen = beltPlaneLen / repeatX
+    const spanX = line.length - 0.9
+    let prevTotal = line.beltPhaseTotal
+    let prevWrapped = line.phase
+    let prevSurfUnwrapped = beltTextureSurfaceWorldX(beltTextureOffsetForPhase(prevTotal, spanX, beltPlaneLen, repeatX), repeatX, beltPlaneLen)
+    let prevSurfOld = beltTextureSurfaceWorldX(beltTextureOffsetForPhase(prevWrapped, spanX, beltPlaneLen, repeatX), repeatX, beltPlaneLen)
+    let wraps = 0
+    let maxErrUnwrapped = 0
+    let maxJumpOld = 0
+    const dt = 0.25
+    for (let i = 0; i < Math.ceil(300 / dt); i += 1) {
+      sim.advance(dt)
+      if (line.phase < prevWrapped) wraps += 1
+      const surfNew = beltTextureSurfaceWorldX(beltTextureOffsetForPhase(line.beltPhaseTotal, spanX, beltPlaneLen, repeatX), repeatX, beltPlaneLen)
+      const surfOld = beltTextureSurfaceWorldX(beltTextureOffsetForPhase(line.phase, spanX, beltPlaneLen, repeatX), repeatX, beltPlaneLen)
+      const expectedStep = (dt / line.cycleSec) * spanX
+      maxErrUnwrapped = Math.max(maxErrUnwrapped, Math.abs(wrap(surfNew - prevSurfUnwrapped, texPeriodLen) - expectedStep))
+      maxJumpOld = Math.max(maxJumpOld, Math.abs(wrap(surfOld - prevSurfOld, texPeriodLen) - expectedStep))
+      prevTotal = line.beltPhaseTotal
+      prevWrapped = line.phase
+      prevSurfUnwrapped = surfNew
+      prevSurfOld = surfOld
+    }
+    expect(wraps).toBeGreaterThanOrEqual(2) // 确实跨过相位回绕点（非空泛）
+    expect(maxErrUnwrapped).toBeLessThan(1e-9) // beltPhaseTotal 全程无瞬移
+    expect(maxJumpOld).toBeGreaterThan(0.2) // 旧取模公式在回绕帧确有 >0.2m 跳变（证伪对照）
   })
 })

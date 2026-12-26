@@ -65,7 +65,8 @@ export class FactoryTwinSimulator {
     this.paused = false
 
     this.buffers = { stampingOut: 0, weldingOut: 0, paintOut: 0 }
-    this.totals = { stamped: 0, welded: 0, painted: 0, assembled: 0 }
+    this.totals = { stamped: 0, welded: 0, painted: 0, assembled: 0 } // 当班显示计数（班次翻转清零，驱动 dailyOutput/outputToday/progress）
+    this.cumTotals = { stamped: 0, welded: 0, painted: 0, assembled: 0 } // 全周期守恒计数（班次翻转永不清零，与 buffers 恒等）
     this.finishedToday = 0
     this.finishedHistory = []
     this.trend = []
@@ -74,6 +75,7 @@ export class FactoryTwinSimulator {
     this.lines = LINES.map((line, index) => ({
       ...line,
       phase: (0.08 + index * 0.11) % 1,
+      beltPhaseTotal: (0.08 + index * 0.11) % 1, // 不取模累计线相位：驱动皮带纹理避免每圈 1→0 回绕时的条纹瞬移
       oee: 0,
       actualJph: 0,
       actualTaktSec: 0,
@@ -226,7 +228,9 @@ export class FactoryTwinSimulator {
     for (const line of this.lines) {
       if (line.status === 'fault' || line.actualJph <= 0) continue // 0 产能防御：工件/皮带与设备同步冻结
       // cycleSec 已由手动产能计算（3600/actualJph），相位推进速率与设定产能精确成正比
-      line.phase = (line.phase + dt / line.cycleSec) % 1
+      const dPhase = dt / line.cycleSec
+      line.beltPhaseTotal += dPhase
+      line.phase = (line.phase + dPhase) % 1
     }
 
     this.advanceFlow(dt)
@@ -677,6 +681,7 @@ export class FactoryTwinSimulator {
     ))
     this.buffers.stampingOut += stamped
     this.totals.stamped += stamped
+    this.cumTotals.stamped += stamped
 
     const welded = Math.max(0, Math.min(
       rates.welding * hours,
@@ -686,6 +691,7 @@ export class FactoryTwinSimulator {
     this.buffers.stampingOut -= welded
     this.buffers.weldingOut += welded
     this.totals.welded += welded
+    this.cumTotals.welded += welded
 
     const painted = Math.max(0, Math.min(
       rates.paint * hours,
@@ -695,10 +701,12 @@ export class FactoryTwinSimulator {
     this.buffers.weldingOut -= painted
     this.buffers.paintOut += painted
     this.totals.painted += painted
+    this.cumTotals.painted += painted
 
     const assembled = Math.max(0, Math.min(rates.assembly * hours, this.buffers.paintOut))
     this.buffers.paintOut -= assembled
     this.totals.assembled += assembled
+    this.cumTotals.assembled += assembled
     this.finishedToday += assembled
 
     this.finishedHistory.push({ t: this.simTime, units: assembled })
@@ -714,9 +722,11 @@ export class FactoryTwinSimulator {
     }
 
     if (this.shiftElapsed >= this.shiftLength) {
-      // 班次时钟回绕只重置班次计时与短时趋势窗口：累计 totals 与 buffers 必须保持守恒关系（totals 差值 === 缓冲库存），
-      // 否则跨班次后 totals.welded - totals.painted 与 buffers.weldingOut 立即失衡、flowIntegrity 跌到 0。
+      // 班次翻转：清零当班显示计数（totals/finishedToday → dailyOutput/progress 随班次归零），
+      // 守恒计数 cumTotals 与 buffers 永不清零（cumTotals 差值 === 缓冲库存，flowIntegrity 跨班次始终为 1）。
       this.shiftElapsed -= this.shiftLength
+      this.totals = { stamped: 0, welded: 0, painted: 0, assembled: 0 }
+      this.finishedToday = 0
       this.finishedHistory = []
       this.trend = []
       this.lastTrendAt = this.simTime
@@ -784,7 +794,8 @@ export class FactoryTwinSimulator {
   }
 
   flowIntegrity() {
-    const values = [this.totals.stamped, this.totals.welded, this.totals.painted, this.totals.assembled]
+    // 使用永不清零的全周期守恒计数 cumTotals，跨班次仍满足 values[i-1]-values[i] === buffers
+    const values = [this.cumTotals.stamped, this.cumTotals.welded, this.cumTotals.painted, this.cumTotals.assembled]
     const nonNegative = Object.values(this.buffers).every((value) => value >= -1e-6)
     const monotonic = values.every((value, index) => index === 0 || value <= values[index - 1] + 1e-6)
     if (!nonNegative || !monotonic) return 0
@@ -975,7 +986,7 @@ export class FactoryTwinSimulator {
       // 全厂手动设定目标（全局手动控件绑定此值，单线微调时不自行跳动）与全线是否等于手动均摊状态（驱动预设高亮）
       manualTargetJph: round(this.plantManualJph ?? PLANT.designJph, 1),
       capacityUniform: this.lines.every((l) => Math.abs(l.manualJph - round((this.plantManualJph ?? PLANT.designJph) / 2, 2)) < 1e-6),
-      targetJph: round(plantJph, 1),
+      targetJph: round(this.plantManualJph ?? PLANT.designJph, 1), // 与 manualTargetJph 口径统一为全厂手动设定目标（HUD 瓶颈展示用 actualJph）
       actualJph: round(plantJph, 1),
       dailyOutput: Math.round(this.finishedToday),
       dailyPlan,
