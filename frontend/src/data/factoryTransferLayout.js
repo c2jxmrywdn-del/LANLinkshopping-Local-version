@@ -321,3 +321,91 @@ export const AGV_FLEET = Object.freeze([
 ])
 
 export { LINES, WORKSHOPS }
+
+// ==================== 端头上下料棚 / 设备安装 / 皮带贴图共用纯几何契约（场景与测试同源） ====================
+
+/**
+ * 线首（isTail=false）/ 线尾（isTail=true）上下料棚构件盒列表（lineGroup 局部坐标，cy 为相对地坪参考的世界 Y）。
+ * 约束：
+ *  - 内侧开口与线首/线尾裁剪面精确对齐，使回绕工件 100% 处于被裁掉区域；
+ *  - 侧墙内面严格在线体侧梁/胶条/灯带外侧，涂装线尾棚额外避让烘干炉顶板与侧壁；
+ *  - 侧墙底面贴地坪 FLOOR_Y，顶盖底面高于线体附件（涂装线尾棚高于烘干炉顶板 5.425m）；
+ *  - 防撞立柱位于侧墙外侧且纵向位于朝向线内的棚口之外，不碰侧墙/侧梁/胶条/控制柜。
+ */
+export function endHoodBoxes(line, isTail) {
+  const half = line.length / 2
+  const xMin = isTail ? half - 5.2 : -half - 1.0
+  const xMax = isTail ? half - 0.5 : -half + 5.0 // 内侧开口对齐裁剪面：线首棚内口 -L/2+5.0（xMax），线尾棚内口 +L/2-5.2（xMin）
+  const lenH = xMax - xMin
+  const cxH = (xMin + xMax) / 2
+  const wallTh = 0.24
+  const mouthX = isTail ? xMin : xMax // 朝向线内可见工件来向的开口端
+
+  // 涂装线尾棚与烘干炉 X 范围 [half - L*0.2 - 1.7, half - 1.3] 相交时，外扩到炉顶板外侧并抬高顶盖至炉顶之上
+  const ovenLen = line.length * 0.2
+  const ovenMinX = half - ovenLen - 1.7
+  const ovenMaxX = half - 1.3
+  const overlapsOvenX = line.stage === 'paint' && xMax > ovenMinX && xMin < ovenMaxX
+
+  const innerHalfZ = overlapsOvenX ? Math.max(line.width * 0.32 + 0.3, 5.3) : line.width * 0.32 + 0.3
+  const wallH = overlapsOvenX ? 5.0 : 4.8 // FLOOR_Y+wallH 为顶盖下沿（涂装避让时 5.675 > 炉顶 5.425）
+
+  const boxes = [
+    { kind: 'sideWall', side: -1, w: lenH, h: wallH, d: wallTh, cx: cxH, cy: FLOOR_Y + wallH / 2, cz: -(innerHalfZ + wallTh / 2) },
+    { kind: 'sideWall', side: 1, w: lenH, h: wallH, d: wallTh, cx: cxH, cy: FLOOR_Y + wallH / 2, cz: innerHalfZ + wallTh / 2 },
+    { kind: 'roof', w: lenH, h: 0.24, d: (innerHalfZ + wallTh) * 2, cx: cxH, cy: FLOOR_Y + wallH + 0.12, cz: 0 },
+    { kind: 'roofStrip', w: lenH * 0.6, h: 0.08, d: 0.12, cx: cxH, cy: FLOOR_Y + wallH + 0.24 + 0.04, cz: innerHalfZ },
+  ]
+  // 立柱朝向线内方向（线首朝 +X，线尾朝 -X），位于侧墙纵向范围之外 5cm、横向位于侧墙外表面之外 5cm
+  const dirIn = isTail ? -1 : 1
+  for (const sz of [-1, 1]) {
+    boxes.push({
+      kind: 'bollard',
+      side: sz,
+      w: 0.22,
+      h: 3.9,
+      d: 0.22,
+      cx: mouthX + dirIn * 0.16,
+      cy: FLOOR_Y + 1.95,
+      cz: sz * (innerHalfZ + wallTh + 0.16),
+    })
+  }
+  return boxes.map((b) => ({
+    ...b,
+    minX: b.cx - b.w / 2, maxX: b.cx + b.w / 2,
+    minY: b.cy - b.h / 2, maxY: b.cy + b.h / 2,
+    minZ: b.cz - b.d / 2, maxZ: b.cz + b.d / 2,
+  }))
+}
+
+/**
+ * 非机器人线边/跨线设备安装高度与偏航（场景与测试同源）：
+ *  - feeder：落地 FLOOR_Y（0.675m），出料导板本地 0.73m → 世界 1.405m 与皮带面精确等高；偏航 0（无旋转侵入机架）。
+ *  - press：跨皮带门式压力机偏航固定 0，避免混凝土底座旋转后侵入机架主箱与侧梁。
+ */
+export function deviceMountTransform(device) {
+  const baseRot = (device.index % 5) * 0.16 - 0.25
+  if (device.kind === 'feeder') return { floorY: FLOOR_Y, rotationY: 0 }
+  if (device.kind === 'press') return { floorY: FLOOR_Y, rotationY: 0 }
+  if (device.kind === 'cooling') return { floorY: 0.65, rotationY: baseRot }
+  return { floorY: FLOOR_Y, rotationY: baseRot }
+}
+
+/** 主线皮带贴图 offset.x（含 repeat.x，保证带面纹理世界位移 = Δphase * spanX） */
+export function beltTextureOffsetForPhase(phase, spanX, beltPlaneLen, repeatX) {
+  const rx = repeatX || 1
+  const raw = -(phase * spanX * rx) / beltPlaneLen
+  return raw - Math.floor(raw)
+}
+
+/** 连廊皮带贴图 offset.x（含 repeat.x，保证带面纹理世界位移 = ΔbeltMileage） */
+export function beltTextureOffsetForMileage(mileage, beltPlaneLen, repeatX) {
+  const rx = repeatX || 1
+  const raw = -(mileage * rx) / beltPlaneLen
+  return raw - Math.floor(raw)
+}
+
+/** 从渲染中的 offset.x 反算带面纹理特征世界位置（对纹理周期 texPeriodLen = beltPlaneLen/repeatX 取模意义下精确） */
+export function beltTextureSurfaceWorldX(offsetX, repeatX, beltPlaneLen) {
+  return -(offsetX / (repeatX || 1)) * beltPlaneLen
+}

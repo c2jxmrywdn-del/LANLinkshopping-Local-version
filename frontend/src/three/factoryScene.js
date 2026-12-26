@@ -27,6 +27,11 @@ import {
   wallSegmentsForOpenings,
   FLOOR_Y,
   BELT_TOP_Y,
+  endHoodBoxes,
+  deviceMountTransform,
+  beltTextureOffsetForPhase,
+  beltTextureOffsetForMileage,
+  beltTextureSurfaceWorldX,
 } from '../data/factoryTransferLayout.js'
 
 const PRESS_STROKE_M = 0.95 // 冲压滑块行程：配合实测 Ram 底面 -1.0m 与基准 3.15m，最低点仍高于冲压件顶面 ≥0.15m
@@ -1755,26 +1760,16 @@ export function createFactoryScene({
       new THREE.Plane(new THREE.Vector3(1, 0, 0), -(line.x + (-line.length / 2 + 5.0))), // 保留 x >= 线首棚口
       new THREE.Plane(new THREE.Vector3(-1, 0, 0), line.x + (line.length / 2 - 5.2)), // 保留 x <= 线尾棚口
     ]
-    const buildEndHood = (xOut, xIn) => {
-      const lenH = xIn - xOut
-      const cxH = (xIn + xOut) / 2
-      const wallTh = 0.24
-      const innerHalfZ = line.width * 0.31 + 0.38 // 侧墙内面在机架侧梁之外 ≥0.35m
-      const wallH = 4.8
-      const cyW = FLOOR_Y + wallH / 2
-      for (const sz of [-1, 1]) {
-        addBatchedBox(lineGroup, lenH, wallH, wallTh, cxH, cyW, sz * (innerHalfZ + wallTh / 2), materials.darkSteel)
-      }
-      addBatchedBox(lineGroup, lenH + 0.2, 0.24, (innerHalfZ + wallTh) * 2, cxH, FLOOR_Y + wallH + 0.12, 0, materials.darkSteel)
-      // 棚顶青色状态灯带标识上下料接驳段
-      addBatchedBox(lineGroup, lenH * 0.6, 0.08, 0.12, cxH, FLOOR_Y + wallH + 0.28, innerHalfZ + wallTh + 0.05, materials.emissiveCyan)
-      // 棚口两侧防撞立柱（在侧墙内端外侧，不侵入工件与皮带通道）
-      for (const sz of [-1, 1]) {
-        addBatchedBox(lineGroup, 0.22, 3.9, 0.22, xIn + (xOut < 0 ? 0.15 : -0.15), FLOOR_Y + 1.95, sz * (innerHalfZ - 0.12), materials.safetyYellow)
+    // 线首/线尾上下料棚：几何盒由纯函数 endHoodBoxes 统一推导（与静态防穿模测试同源），
+    // 侧墙避让侧梁/胶条/灯带，涂装线尾棚侧墙避让烘干炉侧壁且顶盖高于炉顶板，立柱位于侧墙外与棚口外。
+    const hoodMatByKind = { sideWall: materials.darkSteel, roof: materials.darkSteel, roofStrip: materials.emissiveCyan, bollard: materials.safetyYellow }
+    const buildEndHood = (isTail) => {
+      for (const b of endHoodBoxes(line, isTail)) {
+        addBatchedBox(lineGroup, b.w, b.h, b.d, b.cx, b.cy, b.cz, hoodMatByKind[b.kind] || materials.darkSteel)
       }
     }
-    buildEndHood(wPath.start - 0.7, -line.length / 2 + 5.2) // 线首上料棚（下沿口对齐裁剪面）
-    buildEndHood(line.length / 2 - 5.2, wPath.end + 0.7)      // 线尾下料接驳棚（上沿口对齐裁剪面）
+    buildEndHood(false) // 线首上料棚（内侧开口精确对齐线首裁剪面 -L/2+5.0）
+    buildEndHood(true)  // 线尾下料接驳棚（内侧开口精确对齐线尾裁剪面 +L/2-5.2）
     for (const p of workpieces) applyLineClipping(p, line.id)
 
     if (line.stage === 'stamping') {
@@ -1970,7 +1965,8 @@ export function createFactoryScene({
       const visual = createDeviceVisual(device)
       const localX = device.x - line.x
       const localZ = device.z - line.z
-      const deviceFloorY = device.kind === 'feeder' ? 0.52 : device.kind === 'cooling' ? 0.65 : 0.675
+      const mount = deviceMountTransform(device)
+      const deviceFloorY = mount.floorY
       visual.group.position.set(localX, deviceFloorY, localZ)
       visual.baseY = deviceFloorY
       if (device.kind === 'robot') {
@@ -1979,7 +1975,8 @@ export function createFactoryScene({
         visual.group.rotation.y = side > 0 ? Math.PI : 0
         visual.sideOffset = Math.abs(localZ) || 5.6
       } else {
-        visual.group.rotation.y = (device.index % 5) * 0.16 - 0.25
+        // 开卷机/压力机等跨皮带设备安装位姿由 deviceMountTransform 统一给定（feeder/press 偏航恒 0，无旋转侵入）
+        visual.group.rotation.y = mount.rotationY
       }
       visual.group.userData.deviceId = device.id
       lineGroup.add(visual.group)
@@ -2895,6 +2892,7 @@ export function createFactoryScene({
   const _axisX = new THREE.Vector3(1, 0, 0)
   const _axisY = new THREE.Vector3(0, 1, 0)
   let transferPartsLiveRef = []
+  let transferLinksLiveRef = []
 
   const updateTransferVisuals = (renderState) => {
     const linkMap = Object.fromEntries((renderState.transferLinks || []).map((l) => [l.id, l]))
@@ -2923,8 +2921,8 @@ export function createFactoryScene({
       // 连廊带面贴图按累计里程向 flow 方向滚动（UV u 沿 flow 正向 → offset 取负，包裹到 [0,1)）
       const bt = transferRuntime.linkBeltTextures[rs.linkId]
       if (bt && ls) {
-        const off = -(ls.beltMileage / bt.length)
-        bt.map.offset.x = off - Math.floor(off)
+        // 同样计入 map.repeat.x：带面纹理沿 flow 的世界位移精确等于累计里程 beltMileage（与在途物料同速零滑移）
+        bt.map.offset.x = beltTextureOffsetForMileage(ls.beltMileage, bt.length, bt.map.repeat?.x || 1)
       }
     }
 
@@ -2940,6 +2938,7 @@ export function createFactoryScene({
     const activeIds = new Set()
     const liveParts = renderState.transferParts || []
     transferPartsLiveRef = liveParts
+    transferLinksLiveRef = renderState.transferLinks || []
     if (transferRuntime.blenderReady && transferRuntime.partTemplates) {
       for (const p of liveParts) {
         activeIds.add(p.id)
@@ -3079,12 +3078,11 @@ export function createFactoryScene({
       }
       const beltMap = lineBeltTextures[line.id]
       if (beltMap) {
-        // 皮带贴图 UV u 沿世界 +X（物料流向）：offset.x 减小使纹理特征向 +X 移动。
-        // 由 live.phase 直接驱动 → 带面位移 = (L-18)*Δphase，与工件线位移严格相等（零滑移、暂停即停、倍速同步）。
+        // 皮带贴图 UV u 沿世界 +X（物料流向），Three.js 采样 uTex = u*repeat.x + offset.x：
+        // 带面纹理世界位移 = -Δoffset.x * beltPlaneLen / repeat.x，必须乘以 repeat.x 才与工件 Δphase*spanX 严格相等。
         const beltPlaneLen = line.length - 1.6
         const wp = lineWrapPathX(line)
-        const raw = -(live.phase * (wp.end - wp.start)) / beltPlaneLen
-        beltMap.offset.x = raw - Math.floor(raw)
+        beltMap.offset.x = beltTextureOffsetForPhase(live.phase, wp.end - wp.start, beltPlaneLen, beltMap.repeat?.x || 1)
       }
       const pieces = lineWorkpieces[line.id] || []
       pieces.forEach((piece, index) => {
@@ -3360,19 +3358,37 @@ export function createFactoryScene({
       }
     },
     getBeltMotionSample() {
-      // 供 E2E 验证：带面特征在 UV 上的移动方向换算成世界位移方向，与工件 X 位移方向对比
-      const sample = {}
+      // 供 E2E 验证：真实带面纹理特征世界位置（对纹理周期 texPeriodLen 取模）与工件/接驳件实际位置同帧采样对比
+      const sample = { links: {} }
       for (const line of LINES) {
         const beltMap = lineBeltTextures[line.id]
         const piece0 = lineWorkpieces[line.id]?.[0]
         const len = line.length - 1.6
+        const rx = beltMap?.repeat?.x || 1
         sample[line.id] = {
-          // 带面特征世界位移（米，与 UV offset 导数符号相反）
-          surfaceWorldX: beltMap ? -beltMap.offset.x * len : 0,
+          // 纹理特征世界 X 位置（单位：米，模 texPeriodLen = len/rx 后对应真实世界位移）
+          surfaceWorldX: beltMap ? beltTextureSurfaceWorldX(beltMap.offset.x, rx, len) : 0,
+          texPeriodLen: len / rx,
+          repeatX: rx,
           workpieceX: piece0 ? piece0.position.x : 0,
           spanX: lineWrapPathX(line).end - lineWrapPathX(line).start,
           beltLen: len,
           flowX: 1,
+        }
+      }
+      for (const cfg of TRANSFER_LINKS) {
+        const bt = transferRuntime.linkBeltTextures[cfg.id]
+        const ls = transferLinksLiveRef.find((l) => l.id === cfg.id)
+        const rx = bt?.map?.repeat?.x || 1
+        const firstBeltPart = transferPartsLiveRef.find((p) => p.linkId === cfg.id && p.mode === 'belt')
+        sample.links[cfg.id] = {
+          surfaceWorldS: bt ? beltTextureSurfaceWorldX(bt.map.offset.x, rx, bt.length) : 0,
+          texPeriodLen: bt ? bt.length / rx : 1,
+          beltMileage: ls ? ls.beltMileage : 0,
+          beltSpeed: ls ? ls.beltSpeed : 0,
+          firstBeltPartId: firstBeltPart ? firstBeltPart.id : null,
+          firstBeltPartS: firstBeltPart ? firstBeltPart.s : null,
+          pushDist: cfg.pushDist,
         }
       }
       return sample

@@ -44,13 +44,13 @@
           <em>{{ L('手动恒定', 'Manual hold') }}</em>
         </div>
         <div class="ft-capacity-row">
-          <b class="ft-capacity-val">{{ plant.actualJph }} <small>JPH</small></b>
+          <b class="ft-capacity-val">{{ manualTargetVal }} <small>JPH</small></b>
           <div class="ft-capacity-presets">
             <button
               v-for="pct in [50, 75, 100, 120]"
               :key="pct"
               type="button"
-              :class="{ active: Math.abs(plant.actualJph - (designJph * pct / 100)) < 0.15 }"
+              :class="{ active: Math.abs(manualTargetVal - (designJph * pct / 100)) < 0.15 && plantCapacityUniform }"
               @click="$emit('set-plant-capacity', Number((designJph * pct / 100).toFixed(1)))"
             >{{ pct }}%</button>
           </div>
@@ -61,11 +61,12 @@
           min="15"
           max="90"
           step="1"
-          :value="plant.actualJph"
+          :value="manualTargetVal"
           aria-label="Plant manual capacity JPH"
           @input="$emit('set-plant-capacity', Number($event.target.value))"
         />
-        <small class="ft-capacity-note">{{ L('设定后不自动漂移，设备/皮带/接驳同步响应', 'Fixed until adjusted; devices & logistics follow') }}</small>
+        <small v-if="Math.abs(plant.actualJph - manualTargetVal) >= 0.05" class="ft-capacity-bottleneck">{{ L('瓶颈实时', 'Bottleneck live') }} {{ plant.actualJph }} JPH</small>
+        <small class="ft-capacity-note">{{ L('设定值不自动漂移，设备/皮带/台车节拍同步响应', 'Setpoint holds steady; takt, belts & shuttles follow') }}</small>
       </div>
 
       <div class="ft-shift">
@@ -183,17 +184,18 @@
       <div v-if="workshop.kind === 'production'" class="ft-capacity-panel">
         <div class="ft-capacity-head">
           <span>{{ L('全厂产能手动调节', 'Plant manual capacity') }}</span>
-          <em>{{ plant.actualJph }} JPH</em>
+          <em>{{ manualTargetVal }} JPH</em>
         </div>
         <div class="ft-capacity-presets is-wide">
           <button
             v-for="pct in [50, 75, 100, 120]"
             :key="pct"
             type="button"
-            :class="{ active: Math.abs(plant.actualJph - (designJph * pct / 100)) < 0.15 }"
+            :class="{ active: Math.abs(manualTargetVal - (designJph * pct / 100)) < 0.15 && plantCapacityUniform }"
             @click="$emit('set-plant-capacity', Number((designJph * pct / 100).toFixed(1)))"
           >{{ pct }}% · {{ designJph * pct / 100 }} JPH</button>
         </div>
+        <small v-if="Math.abs(plant.actualJph - manualTargetVal) >= 0.05" class="ft-capacity-note">{{ L('当前瓶颈实时', 'Live bottleneck') }} {{ plant.actualJph }} JPH</small>
       </div>
 
       <div v-if="workshop.kind === 'production'" class="ft-section-head">
@@ -305,7 +307,7 @@
           class="ft-capacity-range"
           type="range"
           min="5"
-          max="60"
+          max="90"
           step="1"
           :value="line.actualJph"
           aria-label="Line manual capacity JPH"
@@ -462,6 +464,9 @@ const L = (zh, en) => (props.isEn ? (en || zh) : zh)
 
 const plant = computed(() => props.snapshot?.plant || {})
 const designJph = computed(() => plant.value.designJph || 60)
+// 手动面板绑定“手动设定目标值”（单线微调时不自行跳动）；plant.actualJph 为瓶颈实时值单独展示
+const manualTargetVal = computed(() => plant.value.manualTargetJph ?? plant.value.targetJph ?? plant.value.actualJph ?? 60)
+const plantCapacityUniform = computed(() => plant.value.capacityUniform !== false)
 const workshops = computed(() => props.snapshot?.workshops || [])
 const workshop = computed(() => workshops.value.find((item) => item.id === props.selectedId) || null)
 const workshopLines = computed(() => (props.snapshot?.lines || []).filter((line) => line.workshopId === workshop.value?.id))
@@ -671,6 +676,7 @@ const formatClock = (seconds) => {
 .ft-capacity-presets.is-wide button { padding: 4px 2px; font-size: 10px; }
 .ft-capacity-range { width: 100%; accent-color: #38bdf8; height: 18px; cursor: pointer; margin: 2px 0; }
 .ft-capacity-note { display: block; color: #94a3b8; font-size: 9.5px; line-height: 1.4; margin-top: 4px; }
+.ft-capacity-bottleneck { display: block; color: #fbbf24; font-size: 10px; font-weight: 650; margin-top: 5px; }
 .ft-jph-stepper { display: inline-flex; gap: 2px; margin-left: auto; }
 .ft-jph-stepper button { padding: 1px 5px; font-size: 11px; line-height: 1.2; }
 .ft-link-card { cursor: default; }

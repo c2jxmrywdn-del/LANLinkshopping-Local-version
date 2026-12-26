@@ -227,8 +227,13 @@ describe('需求 3 与 5：全链路联动与真实工艺流程匹配度 ≥ 99%
     const orderScore = PRODUCTION_STAGES.map((s) => s.id).join('>') === 'stamping>welding>paint>assembly' ? 1 : 0
     // 2) 物料守恒匹配：缓存守恒与单调性（flowIntegrity）
     const conservationScore = sim.flowIntegrity()
-    // 3) 手动产能设定与实际产出一致比例（手动模式下 actualJph 恒等于设定 targetJph）
-    const oeeMatchCount = sim.lines.filter((l) => Math.abs(l.actualJph - l.targetJph) < 1e-9).length
+    // 3) 手动产能与节拍/OEE 契约同时成立（非 actual===target 恒等式：校验 manualJph 绑定、cycleSec=3600/manualJph 与固定基准 OEE）
+    const oeeMatchCount = sim.lines.filter((l) => (
+      Math.abs(l.actualJph - l.manualJph) < 1e-9
+      && Math.abs(l.targetJph - l.manualJph) < 1e-9
+      && Math.abs(l.cycleSec - 3600 / l.manualJph) < 1e-9
+      && Math.abs(l.oee - l.baseOeeRatio) < 1e-12
+    )).length
     const oeeScore = oeeMatchCount / sim.lines.length
     // 4) 设备步骤与相位同步比例
     const snap = sim.getSnapshot()
