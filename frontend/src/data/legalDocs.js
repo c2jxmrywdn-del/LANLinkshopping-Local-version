@@ -1,3 +1,5 @@
+import { PLATFORM_TERMS_DOC } from './legalTermsFull.js'
+
 // LANLinkshopping 法律文档中心数据源（中英双语）
 // 结构：每个文档 { key, title, updated, sections: [{ h, paras: [p], bullets: [b] }] }
 // 每个 h/paras/b 元素均为 { zh, en }；LegalCenter.vue 按当前语言渲染
@@ -18,60 +20,7 @@ const P = (zh, en) => ({ p: { zh, en } })
 const B = (zh, en) => ({ b: { zh, en } })
 
 export const LEGAL_DOCS = [
-  doc('terms', '用户服务协议', 'Terms of Service', '2026-11-07', [
-    S('一、协议的接受与效力', '1. Acceptance and Effect',
-      P('欢迎使用 LANLinkshopping（以下简称"本平台"）本协议是您与本平台运营方之间关于使用本平台全部服务（包括商城交易、企业账期、营销活动、直播、智能客服等）的法律约定您注册账户、点击同意或实际使用本平台服务，即视为已阅读并同意本协议全部内容',
-        'Welcome to LANLinkshopping (the "Platform"). These Terms constitute the legal agreement between you and the Platform operator regarding all services (marketplace transactions, enterprise credit terms, campaigns, live commerce, AI assistant, etc.). Registering an account, clicking "agree", or actually using the Platform means you have read and accepted these Terms in full.'),
-      P('本平台为专为工业大宗集采、供应链协同与数字化交易打造的 B2B 全栈综合服务中台平台：平台内的演示或测试数据不影响生产级合规条款的法律效力，支付与账期结算根据平台公布规则严格执行',
-        'The Platform is an industrial B2B integrated service mid-platform. Demo and testing environments do not compromise the legal validity of compliance provisions, and settlement strictly adheres to published rules.')),
-    S('二、账户注册与企业实名', '2. Registration and Enterprise Verification',
-      P('您应以真实、准确、完整的信息注册，并确保在信息变更时及时更新采购商与商户均需完成企业实名认证后，方可使用询价、下单、账期、直播带货等企业级功能',
-        'You shall register with truthful, accurate and complete information and keep it updated. Both buyers and merchants must complete enterprise verification before using enterprise features such as quotation, ordering, credit terms and live commerce.'),
-      B('每位用户仅可注册一个主账户，不得出借、转让或与他人共用账户；', 'Each user may register only one primary account; lending, transferring or sharing accounts is prohibited;'),
-      B('平台有权对认证材料进行核验，并对存疑账户采取限制、暂停或注销措施；', 'The Platform may verify verification materials and restrict, suspend or cancel suspicious accounts;'),
-      B('账户注销后，平台将依照《隐私政策》对个人信息进行删除或匿名化处理', 'After account cancellation, personal information will be deleted or anonymized in accordance with the Privacy Policy.')),
-    S('三、商品与交易规则', '3. Products and Transactions',
-      P('平台上的商品由入驻商户发布并对其信息的真实性、合法性负责；平台提供交易撮合、订单管理、物流信息聚合与售后协调服务您应基于企业采购需求审慎下单，确认规格、价格、账期与发票安排后再提交订单',
-        'Products on the Platform are published by merchants who are responsible for their authenticity and legality; the Platform provides matching, order management, logistics aggregation and after-sales coordination. You should place orders prudently based on enterprise procurement needs, confirming specifications, prices, credit terms and invoicing before submitting.'),
-      P('订单成立、付款、发货、验收与退换货按订单页与商户店铺公示的规则执行；平台规则与商户承诺不一致时，以对您更有利者为准',
-        'Order formation, payment, delivery, acceptance and returns follow the rules published on order pages and merchant stores; where Platform rules conflict with merchant commitments, the more favorable one to you prevails.')),
-    S('四、支付、企业账期与资金安全', '4. Payment, Credit Terms and Fund Safety',
-      P('平台支持余额、在线支付、对公转账与企业账期等多种结算方式申请账期授信时，您授权平台在必要范围内收集并核验企业资质与经营信息；授信额度、账期天数与还款计划以平台审批结果与账单页面展示为准',
-        'The Platform supports balance, online payment, corporate transfer and enterprise credit terms. When applying for credit, you authorize the Platform to collect and verify enterprise qualifications to the necessary extent; approved limits, term days and repayment plans follow platform approval and bill pages.'),
-      P('您应按时清偿账期款项；逾期自到期次日起按每日万分之五计收违约金，并记入平台信用记录及限制全平台新订单结算',
-        'You shall repay credit terms on time; overdue balances incur daily 0.05% penalty fees, impair credit scores, and freeze new checkout operations.')),
-    S('五、商户入驻资质、实缴资本与经营规范', '5. Merchant Eligibility, Capital and Operations',
-      P('商户申请入驻本平台，其实缴资本须达到人民币十万元及以上（实缴资本 ≥ 100,000 元），且须依法提交真实有效的营业执照、银行验资入资证明与稳定纳税记录严禁虚假出资、抽逃出资或伪造资质材料商户入驻后须严格遵守《商户入驻及经营合规准则》',
-        'Merchants applying to enter the Platform must possess paid-in capital of no less than RMB 100,000, and submit verifiable business licenses, capital verification proofs, and tax records. Falsifying capital or credentials is strictly prohibited. Merchants must abide by the Merchant Onboarding and Operating Agreement.'),
-      B('商户应保证商品来源合法、参数真实，工业品须符合国家强制标准，严禁发布假冒、侵权或违禁工业设备；',
-        'Merchants shall ensure lawful sourcing and authentic specifications; industrial goods must meet mandatory national standards; counterfeit, infringing, or illegal products are banned;'),
-      B('直播带货应遵守法律法规与公序良俗，严禁虚假宣传、诱导私下转账或展示违规推流内容；',
-        'Live streaming must comply with laws and public order; false claims, off-platform payment diversion, or unapproved streams are prohibited;'),
-      B('平台对商户实行违规年度 12 分记分制，有权采取警告整改、商品强制下架、搜索降权、限制发品、冻结结算资金直至全网清退闭店等阶梯惩戒措施，并保留法律追责权利',
-        'The Platform operates an annual 12-point violation deduction system, with progressive sanctions including warnings, product delisting, traffic throttling, fund freezes, and permanent store expulsion.')),
-    S('六、AI 智能服务的使用', '6. AI-Powered Services',
-      P('平台提供 AI 客服、知识库问答、价格情报解读、AI 工业品标题润色等智能服务AI 生成内容可能存在滞后或模型局限，仅供参考，不构成平台对事实的确认或法律承诺；涉及交易、资金、特许资质的重要决策，请以平台页面公示信息与人工客服确认为准',
-        'The Platform provides AI support, knowledge retrieval, market pulse insights, and title polishing. AI content is for reference only and does not constitute statutory confirmation or commitment.'),
-      P('默认情况下，智能服务优先使用本地部署模型处理；当您主动开启联网搜索或外部模型兜底等功能时，必要的问题上下文才会传输至对应服务，详见《隐私政策》',
-        'By default, AI services are processed by locally deployed models; only when you actively enable web search or external-model fallback will necessary question context be transmitted, as detailed in the Privacy Policy.')),
-    S('七、买家用户行为规范与违规处罚', '7. Buyer Conduct and Penalties',
-      P('买家使用平台各项功能须严格遵循诚实守信原则与《买家交易规范与违规处罚规则》，严禁从事任何破坏平台交易秩序或损害各方权益的行为',
-        'Buyers using Platform features must strictly adhere to good faith principles and the Buyer Conduct and Penalty Rules, refraining from any disruptive or fraudulent conduct.'),
-      B('不得利用平台从事违法违规活动，不得以脚本高频刷单、爬取未授权数据或攻击系统安全；',
-        'Do not engage in unlawful acts, automated bot ordering, unauthorized data crawling, or system attacks;'),
-      B('不得恶意下单、恶意拒收、利用仅退款规则恶意套利，严禁以恶意差评敲诈勒索商户；',
-        'Malicious ordering, bad-faith freight rejections, refund arbitrage, and review extortion are strictly forbidden;'),
-      B('申请并使用企业白条账期（T+30/60/90）的用户，须在到期日前按时全额还款，逾期将产生违约金并面临授信冻结；',
-        'Buyers utilizing credit terms must repay balances in full by the due date; delinquencies incur penalty interest and credit suspension;'),
-      B('对发生违规行为的买家，平台有权采取合规警告、扣减积分、单日下单限额、冻结/注销企业白条额度乃至账号永久封禁并列入全网失信黑名单的联合惩戒',
-        'For violations, the Platform enforces warnings, point deductions, ordering limits, credit term freezes, and permanent account bans with public blacklisting.')),
-    S('八、协议的变更与终止', '8. Amendments and Termination',
-      P('平台可根据业务与法规变化修订本协议，并在本页面公告修订内容；重大变更将以站内消息等方式提示您继续使用服务视为接受修订；如不同意，可停止使用并申请注销账户',
-        'The Platform may revise these Terms as business and regulations evolve and will announce changes on this page; material changes will be notified via in-site messages. Continued use means acceptance; otherwise you may stop using the Platform and request account cancellation.')),
-    S('九、法律适用与争议解决', '9. Governing Law and Disputes',
-      P('本协议适用中华人民共和国法律因本协议产生的争议，双方应友好协商；协商不成的，任何一方可向平台运营方所在地有管辖权的人民法院提起诉讼',
-        'These Terms are governed by the laws of the People\'s Republic of China. Disputes shall be resolved through friendly negotiation first; failing that, either party may bring suit before a competent court where the Platform operator is located.'))
-  ]),
+  PLATFORM_TERMS_DOC,
 
   doc('privacy', '隐私政策', 'Privacy Policy', '2026-10-29', [
     S('一、我们收集的信息', '1. Information We Collect',

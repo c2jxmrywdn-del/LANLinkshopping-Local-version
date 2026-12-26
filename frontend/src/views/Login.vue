@@ -194,7 +194,7 @@
     <a-modal v-model:open="agreementOpen" centered :width="720" :footer="null" class="login-agreement-modal">
       <template #title><span data-testid="agreement-modal-title" data-no-translate>{{ activeAgreementTitle }}</span></template>
       <div class="login-agreement-modal__wrap" data-no-translate>
-        <div ref="agreementBodyRef" :key="activeAgreementKey" class="login-agreement-modal__body" data-testid="agreement-modal-body" data-no-translate>
+        <div ref="agreementBodyRef" :key="activeAgreementKey" class="login-agreement-modal__body" data-testid="agreement-modal-body" data-no-translate data-keep-fullstop>
           <template v-if="activeAgreementDoc">
             <!-- data-no-translate 跳过 DOM 词典翻译，标签随 langKey 自译，中文态文本仍为「最后更新：」 -->
             <p class="login-agreement-modal__updated"><span>{{ langKey === 'en' ? 'Last updated: ' : '最后更新：' }}</span>{{ activeAgreementDoc.updated }}</p>

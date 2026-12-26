@@ -29,7 +29,7 @@
         </button>
       </aside>
 
-      <article class="legal-article">
+      <article class="legal-article" data-keep-fullstop>
         <p class="doc-updated">最后更新：{{ doc.updated }}</p>
         <section
           v-for="(s, i) in doc.sections" :key="i"
@@ -43,8 +43,8 @@
           </ul>
         </section>
         <div class="legal-footnote">
-          <span>本页面内容与《用户服务协议》《隐私政策》等其他文档相互补充；如单一文档表述不一致，以更符合法律法规要求者为准</span>
-          <button type="button" class="foot-link" @click="$router.push({ name: 'about' })">了解平台与联系我们</button>
+          <span data-no-translate>{{ langKey === 'en' ? 'This document complements the Platform User Agreement, Privacy Policy, Platform AI Plan and other Platform documents. Where a single document conflicts with others, the interpretation that better conforms to applicable laws and regulations shall prevail.' : '本页面内容与《平台用户协议》《隐私政策》《平台AI计划》等其他文档相互补充；如单一文档表述不一致，以更符合法律法规要求者为准。' }}</span>
+          <button type="button" class="foot-link" data-no-translate @click="$router.push({ name: 'about' })">{{ langKey === 'en' ? 'About the Platform & Contact' : '了解平台与联系我们' }}</button>
         </div>
       </article>
     </div>

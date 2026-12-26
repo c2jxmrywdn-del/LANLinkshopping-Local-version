@@ -908,7 +908,7 @@ const _attrSources = new WeakMap()
 let _observer = null
 let _domApplying = false
 
-/** 页面文案不使用中文句号；输入框、文本域和可编辑区域里的用户原文保留 */
+/** 页面文案不使用中文句号；输入框、文本域和可编辑区域里的用户原文保留；标记 [data-keep-fullstop] 的法律合同正文保留句号 */
 const _IDEOGRAPHIC_FULL_STOP = '\u3002'
 
 function _withoutIdeographicFullStop(value) {
@@ -924,8 +924,14 @@ function _isUserEnteredText(node) {
   return Boolean(el.isContentEditable)
 }
 
+function _isInFullStopPreservedSubtree(node) {
+  const el = node && node.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement
+  return Boolean(el && el.closest && el.closest('[data-keep-fullstop]'))
+}
+
 function _stripIdeographicFullStops(root) {
   if (!root) return
+  if (_isInFullStopPreservedSubtree(root)) return
   if (root.nodeType === Node.TEXT_NODE) {
     if (_isUserEnteredText(root)) return
     const next = _withoutIdeographicFullStop(root.nodeValue || '')
@@ -935,7 +941,7 @@ function _stripIdeographicFullStops(root) {
   if (typeof document === 'undefined' || !document.createTreeWalker) return
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
-      if (_isUserEnteredText(node)) return NodeFilter.FILTER_REJECT
+      if (_isUserEnteredText(node) || _isInFullStopPreservedSubtree(node)) return NodeFilter.FILTER_REJECT
       return node.nodeValue && node.nodeValue.includes(_IDEOGRAPHIC_FULL_STOP)
         ? NodeFilter.FILTER_ACCEPT
         : NodeFilter.FILTER_SKIP
@@ -949,7 +955,7 @@ function _stripIdeographicFullStops(root) {
   if (root.nodeType === Node.ELEMENT_NODE) elements.push(root)
   root.querySelectorAll?.('*').forEach((el) => elements.push(el))
   for (const el of elements) {
-    if (!el.hasAttribute) continue
+    if (!el.hasAttribute || _isInFullStopPreservedSubtree(el)) continue
     for (const attr of attrs) {
       if (!el.hasAttribute(attr)) continue
       const current = el.getAttribute(attr)
