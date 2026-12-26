@@ -25,10 +25,10 @@ export const SHUTTLE_DIMS = Object.freeze({
 
 // 与 Blender manifest.json 实测包围盒一致（单元测试逐一比对）
 export const PART_MODEL_DIMS = Object.freeze({
-  stamped_panel: { halfX: 1.2, halfZ: 0.93, height: 0.298, maxAbsX: 1.2 },
+  stamped_panel: { halfX: 1.2, halfZ: 0.93, height: 0.297, maxAbsX: 1.2 },
   weld_frame: { halfX: 2.125, halfZ: 0.94, height: 1.585, maxAbsX: 2.125 },
-  car_shell: { halfX: 2.37, halfZ: 0.967, height: 1.502, maxAbsX: 2.38 },
-  car_vehicle: { halfX: 2.403, halfZ: 1.155, height: 1.581, maxAbsX: 2.4051 },
+  car_shell: { halfX: 2.38, halfZ: 0.972, height: 1.502, maxAbsX: 2.38 },
+  car_vehicle: { halfX: 2.4, halfZ: 1.155, height: 1.581, maxAbsX: 2.4 },
 })
 
 export function lineBeltXBounds(line) {

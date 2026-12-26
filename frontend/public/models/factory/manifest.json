@@ -9,43 +9,42 @@
     "toolOriginLocalY": 0.56,
     "toolTipsFromWrist": {
       "spot": 1.85,
-      "spray": 1.855,
+      "spray": 1.85,
       "assembly": 1.85
     },
     "pressRamBaseY": 3.15,
     "pressRamBottomOffsetY": -1.0,
-    "pressRamHalfX": 2.62,
+    "pressRamHalfX": 2.6,
     "pressRamHalfZ": 1.88,
     "pressColumnX": 3.2,
     "pressColumnZ": 4.95,
     "pressColumnRadius": 0.52,
     "shuttleDeckTopLocalY": 0.73,
-    "shuttleTurntableHalfX": 1.44,
+    "shuttleTurntableHalfX": 1.2,
     "shuttleTurntableHalfZ": 1.5
   },
   "assets": {
     "robot_arm": {
       "sizeMeters": [
-        3.1,
-        9.325,
-        3.1
+        2.96,
+        9.32,
+        2.96
       ],
       "minThree": [
-        -1.55,
+        -1.48,
         -0.0,
-        -1.55
+        -1.48
       ],
       "maxThree": [
-        1.55,
-        9.325,
-        1.55
+        1.48,
+        9.32,
+        1.48
       ],
-      "triangles": 5776,
-      "meshObjects": 31,
+      "triangles": 5184,
+      "meshObjects": 30,
       "nodes": [
         "RobotArmRoot",
         "RobotBase_DarkSteel",
-        "RobotBase_Green",
         "RobotBase_MetalLight",
         "RobotBase_RobotBody",
         "RobotBase_Rubber",
@@ -57,9 +56,7 @@
         "RobotForearm_RobotBody",
         "RobotForearm_Rubber",
         "Wrist",
-        "RobotWrist_DarkSteel",
-        "RobotWrist_MetalLight",
-        "RobotWrist_Steel",
+        "J6Flange",
         "ToolAssembly",
         "ToolAssembly_Blue",
         "ToolAssembly_DarkSteel",
@@ -72,36 +69,39 @@
         "ToolSpot_Steel",
         "ToolSpray",
         "ToolSpray_Blue",
+        "ToolSpray_Copper",
         "ToolSpray_DarkSteel",
         "ToolSpray_MetalLight",
         "ToolSpray_Rubber",
+        "RobotWrist_Copper",
+        "RobotWrist_DarkSteel",
+        "RobotWrist_MetalLight",
         "RobotUpperArm_DarkSteel",
         "RobotUpperArm_MetalLight",
         "RobotUpperArm_RobotBody",
         "RobotUpperArm_Rubber",
-        "RobotUpperArm_Steel",
         "RobotUpperArm_Yellow"
       ],
-      "fileSizeKB": 221.9
+      "fileSizeKB": 194.1
     },
     "servo_press": {
       "sizeMeters": [
-        9.025,
-        11.175,
-        13.975
+        8.8,
+        11.82,
+        13.27
       ],
       "minThree": [
-        -4.6,
+        -4.4,
         0.0,
-        -5.825
+        -5.8
       ],
       "maxThree": [
-        4.425,
-        11.175,
-        8.15
+        4.4,
+        11.82,
+        7.47
       ],
-      "triangles": 3436,
-      "meshObjects": 13,
+      "triangles": 5112,
+      "meshObjects": 14,
       "nodes": [
         "ServoPressRoot",
         "PressStatic_Blue",
@@ -117,30 +117,36 @@
         "Ram",
         "PressRam_DarkSteel",
         "PressRam_MetalLight",
-        "PressRam_RobotBody"
+        "PressRam_RobotBody",
+        "PressRam_Steel"
       ],
-      "fileSizeKB": 140.5
+      "fileSizeKB": 198.0
     },
     "coil_feeder": {
       "sizeMeters": [
-        6.837,
+        6.89,
         3.72,
-        4.7
+        4.58
       ],
       "minThree": [
-        -3.897,
+        -3.5,
         0.0,
-        -2.5
+        -2.29
       ],
       "maxThree": [
-        2.94,
+        3.39,
         3.72,
-        2.2
+        2.29
       ],
-      "triangles": 2780,
-      "meshObjects": 6,
+      "triangles": 5424,
+      "meshObjects": 10,
       "nodes": [
         "CoilFeederRoot",
+        "Coil",
+        "Coil_DarkSteel",
+        "Coil_MetalLight",
+        "Coil_Steel",
+        "Coil_Yellow",
         "CoilFeeder_Blue",
         "CoilFeeder_DarkSteel",
         "CoilFeeder_MetalLight",
@@ -148,30 +154,31 @@
         "CoilFeeder_Steel",
         "CoilFeeder_Yellow"
       ],
-      "fileSizeKB": 98.2
+      "fileSizeKB": 197.6
     },
     "agv_carrier": {
       "sizeMeters": [
-        3.9,
-        2.245,
-        2.29
+        4.0,
+        2.39,
+        2.206
       ],
       "minThree": [
-        -1.95,
+        -2.0,
         -0.0,
-        -1.145
+        -1.103
       ],
       "maxThree": [
-        1.95,
-        2.245,
-        1.145
+        2.0,
+        2.39,
+        1.103
       ],
-      "triangles": 2424,
-      "meshObjects": 14,
+      "triangles": 4132,
+      "meshObjects": 15,
       "nodes": [
         "AgvRoot",
         "AGV_Blue",
         "AGV_Cargo",
+        "AGV_Copper",
         "AGV_DarkSteel",
         "AGV_Glass",
         "AGV_Green",
@@ -185,30 +192,33 @@
         "AGV_Tire",
         "AGV_Yellow"
       ],
-      "fileSizeKB": 100.4
+      "fileSizeKB": 167.2
     },
     "shuttle_rgv": {
       "sizeMeters": [
-        2.885,
+        2.76,
         0.73,
-        3.02
+        3.0
       ],
       "minThree": [
-        -1.4425,
+        -1.38,
         -0.0,
-        -1.51
+        -1.5
       ],
       "maxThree": [
-        1.4425,
+        1.38,
         0.73,
-        1.51
+        1.5
       ],
-      "triangles": 1664,
-      "meshObjects": 10,
+      "triangles": 2888,
+      "meshObjects": 13,
       "nodes": [
         "ShuttleRoot",
         "ShuttleChassis_Blue",
         "ShuttleChassis_DarkSteel",
+        "ShuttleChassis_Glass",
+        "ShuttleChassis_Green",
+        "ShuttleChassis_LightRed",
         "ShuttleChassis_Orange",
         "ShuttleChassis_Rubber",
         "ShuttleChassis_Steel",
@@ -216,28 +226,28 @@
         "Turntable",
         "ShuttleTurntable_DarkSteel",
         "ShuttleTurntable_MetalLight",
-        "ShuttleTurntable_Orange",
+        "ShuttleTurntable_Steel",
         "ShuttleTurntable_Yellow"
       ],
-      "fileSizeKB": 64.3
+      "fileSizeKB": 120.6
     },
     "car_vehicle": {
       "sizeMeters": [
-        4.8077,
+        4.8,
         1.581,
-        2.31
+        2.3
       ],
       "minThree": [
-        -2.4051,
+        -2.4,
         0.0,
-        -1.155
+        -1.15
       ],
       "maxThree": [
-        2.4027,
+        2.4,
         1.581,
-        1.155
+        1.15
       ],
-      "triangles": 3812,
+      "triangles": 5768,
       "meshObjects": 9,
       "nodes": [
         "CarVehicleRoot",
@@ -251,34 +261,33 @@
         "CarVehicle_Rim",
         "CarVehicle_Tire"
       ],
-      "fileSizeKB": 141.4
+      "fileSizeKB": 196.2
     },
     "car_shell": {
       "sizeMeters": [
         4.74,
-        1.5019,
-        1.934
+        1.502,
+        1.9432
       ],
       "minThree": [
         -2.36,
         0.0,
-        -0.967
+        -0.9716
       ],
       "maxThree": [
         2.38,
-        1.5019,
-        0.967
+        1.502,
+        0.9716
       ],
-      "triangles": 1360,
-      "meshObjects": 4,
+      "triangles": 2960,
+      "meshObjects": 3,
       "nodes": [
         "CarShellRoot",
         "CarShell_CarBody",
         "CarShell_DarkSteel",
-        "CarShell_MetalLight",
         "CarShell_Steel"
       ],
-      "fileSizeKB": 58.5
+      "fileSizeKB": 88.2
     },
     "weld_frame": {
       "sizeMeters": [
@@ -296,7 +305,7 @@
         1.585,
         0.94
       ],
-      "triangles": 948,
+      "triangles": 3440,
       "meshObjects": 3,
       "nodes": [
         "WeldFrameRoot",
@@ -304,12 +313,12 @@
         "WeldFrame_MetalLight",
         "WeldFrame_Steel"
       ],
-      "fileSizeKB": 44.2
+      "fileSizeKB": 129.5
     },
     "stamped_panel": {
       "sizeMeters": [
         2.4,
-        0.298,
+        0.297,
         1.86
       ],
       "minThree": [
@@ -319,17 +328,16 @@
       ],
       "maxThree": [
         1.2,
-        0.298,
+        0.297,
         0.93
       ],
-      "triangles": 296,
-      "meshObjects": 2,
+      "triangles": 1352,
+      "meshObjects": 1,
       "nodes": [
         "StampedPanelRoot",
-        "StampedPanel_MetalLight",
-        "StampedPanel_Steel"
+        "StampedPanel_MetalLight"
       ],
-      "fileSizeKB": 12.4
+      "fileSizeKB": 28.5
     }
   }
 }

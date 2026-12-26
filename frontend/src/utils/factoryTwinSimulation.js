@@ -102,7 +102,11 @@ export class FactoryTwinSimulator {
 
     for (const line of this.lines) {
       line.devices = line.deviceIds.map((id) => this.deviceMap[id]).filter(Boolean)
+      // 手动产能契约：ratedJph 为设计额定（30 JPH），manualJph 为用户手动设定值（默认等于额定，不自动漂移）
+      line.ratedJph = line.targetJph
+      line.manualJph = line.targetJph
     }
+    this.capacityMode = 'manual'
 
     this.refreshLineMetrics()
     this.initTransfers()
@@ -132,6 +136,56 @@ export class FactoryTwinSimulator {
     return this.paused
   }
 
+  /**
+   * 手动产能调节：设定全厂目标产能（JPH，两线并行均摊到 8 条产线，每条线 targetJph = JPH/2）。
+   * 设定后产能指标严格恒定，仅在再次手动调用时改变，绝不随仿真时间自动起伏。
+   */
+  setPlantCapacityJph(jph) {
+    const value = clamp(Number(jph) || PLANT.designJph, 10, PLANT.designJph * 1.5)
+    const perLine = round(value / 2, 2)
+    for (const line of this.lines) {
+      line.manualJph = perLine
+      line.targetJph = perLine
+    }
+    this.applyManualCapacity()
+    return this.getPlantManualTargetJph()
+  }
+
+  setCapacityMultiplier(multiplier) {
+    const m = clamp(Number(multiplier) || 1, 0.15, 1.5)
+    return this.setPlantCapacityJph(round(PLANT.designJph * m, 1))
+  }
+
+  /** 单独手动调节某条产线的目标产能（JPH），其余产线保持原设定不变 */
+  setLineCapacityJph(lineId, jph) {
+    const line = this.lineMap[lineId]
+    if (!line) return null
+    const value = round(clamp(Number(jph) || 0, 0, PLANT.designJph * 1.5), 2)
+    line.manualJph = value
+    line.targetJph = value
+    this.applyManualCapacity()
+    return line.actualJph
+  }
+
+  getLineCapacityJph(lineId) {
+    return this.lineMap[lineId]?.actualJph ?? null
+  }
+
+  applyManualCapacity() {
+    for (const line of this.lines) {
+      line.targetJph = line.manualJph
+      line.actualJph = line.manualJph
+      line.cycleSec = line.actualJph > 0 ? 3600 / line.actualJph : 3600
+      line.actualTaktSec = 3600 / Math.max(line.actualJph, 0.01)
+      if (line.baseOeeRatio != null) line.oee = line.baseOeeRatio
+    }
+  }
+
+  getPlantManualTargetJph() {
+    const production = this.lines.filter((l) => l.stage === 'assembly')
+    return round(production.reduce((s, l) => s + l.actualJph, 0), 1)
+  }
+
   tick(dtSeconds) {
     if (this.paused) return
     const dt = Math.max(0, Math.min(Number(dtSeconds) || 0, 0.25))
@@ -146,7 +200,8 @@ export class FactoryTwinSimulator {
 
     for (const device of this.devices) {
       const line = device.lineId ? this.lineMap[device.lineId] : null
-      const lineFactor = line ? clamp(line.actualJph / line.targetJph, 0.2, 1.05) : 1
+      // 设备动作速率与手动产能设定同步：以额定 30 JPH 为基准按比例缩放，非自动波动
+      const lineFactor = line ? clamp(line.actualJph / Math.max(line.ratedJph || 30, 1), 0, 3) : 1
       if (device.status !== 'fault') {
         const slowFactor = device.status === 'warning' ? 0.82 : 1
         device.phase = (device.phase + (dt / device.cycleSec) * lineFactor * slowFactor) % 1
@@ -162,8 +217,8 @@ export class FactoryTwinSimulator {
 
     for (const line of this.lines) {
       if (line.status === 'fault') continue
-      const factor = clamp(line.actualJph / line.targetJph, 0.2, 1.05)
-      line.phase = (line.phase + (dt / line.cycleSec) * factor) % 1
+      // cycleSec 已由手动产能计算（3600/actualJph），相位推进速率与设定产能精确成正比
+      line.phase = (line.phase + dt / line.cycleSec) % 1
     }
 
     this.advanceFlow(dt)
@@ -192,7 +247,8 @@ export class FactoryTwinSimulator {
         interlockWaits: 0,
         status: 'running',
       }
-      const targetYaw = cfg.flow.x === 1 ? 0 : -Math.PI / 2
+      // 标称单周期（与 advanceShuttle 内 T_LOAD/T_MOVE/T_ROT/T_RETURN 常量一致 + 推料段时长估算），用于首轮相位错峰
+      const nominalCycleSec = 4.2 + 5.0 + (cfg.needsTurn ? 2.4 : 0.6) + cfg.sLeave / (cfg.baseBeltSpeed || 1.55) + 4.4
       const shuttleStates = cfg.shuttles.map((s, idx) => ({
         id: s.id,
         linkId: cfg.id,
@@ -206,13 +262,18 @@ export class FactoryTwinSimulator {
         yaw: 0,
         returnFromYaw: 0,
         state: 'loading',
-        timer: idx * 0.9,
+        timer: 0,
+        // 首轮装料启动延时：按布局 phaseOffset（A=0、B=0.5）错开半个标称周期，使双车交替合流而非同步抢令牌
+        startDelayRemaining: round((s.phaseOffset ?? (idx * 0.5)) * nominalCycleSec, 3),
         pushS: 0,
         pushStarted: false,
         carryingPartId: null,
         interlockHold: false,
         cycles: 0,
+        loadedCount: 0,
+        unloadedCount: 0,
         status: 'running',
+        handshake: 'READY',
       }))
       linkState.mergeTokenShuttleId = null
       linkState.shuttleStates = shuttleStates
@@ -251,8 +312,8 @@ export class FactoryTwinSimulator {
       const loop = AGV_LOOPS.find((l) => l.id === agv.loopId)
       if (!loop) continue
       // 配送车速随全厂生产负荷联动（负荷越足配送越积极）
-      const avgLoad = this.lines.reduce((s, l) => s + l.actualJph / l.targetJph, 0) / this.lines.length
-      agv.speed = 4.6 * clamp(avgLoad, 0.5, 1.1)
+      const avgLoad = this.lines.reduce((s, l) => s + l.actualJph / (l.ratedJph || 30), 0) / this.lines.length
+      agv.speed = 4.6 * clamp(avgLoad, 0.3, 1.6)
       agv.s = (agv.s + agv.speed * dt) % loop.totalLength
       const p = loop.pointAt(agv.s)
       agv.x = p.x
@@ -272,10 +333,10 @@ export class FactoryTwinSimulator {
       const sourceLines = cfg.shuttles.map((s) => this.lineMap[s.sourceLineId]).filter(Boolean)
       const targetWs = WORKSHOP_BY_ID[cfg.toWorkshopId]
       const targetLines = targetWs ? targetWs.lineIds.map((id) => this.lineMap[id]).filter(Boolean) : []
-      const upLoad = sourceLines.length ? sourceLines.reduce((s, l) => s + l.actualJph / l.targetJph, 0) / sourceLines.length : 1
-      const downLoad = targetLines.length ? targetLines.reduce((s, l) => s + l.actualJph / l.targetJph, 0) / targetLines.length : 1
-      // 拉式生产联动：连廊带速同时受上游供给与下游接收负荷约束
-      const flowFactor = clamp(Math.min(upLoad, downLoad), 0.3, 1.06)
+      const upLoad = sourceLines.length ? sourceLines.reduce((s, l) => s + l.actualJph / (l.ratedJph || 30), 0) / sourceLines.length : 1
+      const downLoad = targetLines.length ? targetLines.reduce((s, l) => s + l.actualJph / (l.ratedJph || 30), 0) / targetLines.length : 1
+      // 连廊带速按手动产能设定比例联动（设定不变则带速恒定）
+      const flowFactor = clamp(Math.min(upLoad, downLoad), 0.2, 1.6)
       ls.beltSpeed = cfg.baseBeltSpeed * flowFactor
       ls.beltMileage += ls.beltSpeed * dt
       ls.status = sourceLines.some((l) => l.status === 'fault') ? 'warning' : 'running'
@@ -312,6 +373,23 @@ export class FactoryTwinSimulator {
       ls.beltPartCount = linkParts.filter((p) => p.mode === 'belt').length
       ls.deckPartCount = linkParts.filter((p) => p.mode === 'shuttle').length
       ls.inTransitCount = ls.beltPartCount + ls.deckPartCount
+      ls.totalLoadedCount = ls.shuttleStates.reduce((s, sh) => s + sh.loadedCount, 0)
+
+      // 设备间握手状态（直接驱动 3D 三色/四色信号灯塔与 HUD 展示）
+      for (const sh of ls.shuttleStates) {
+        const line = this.lineMap[sh.sourceLineId]
+        const srcFault = Boolean(line && line.status === 'fault')
+        sh.handshake = srcFault || sh.state === 'standby'
+          ? 'STANDBY_FAULT'
+          : sh.interlockHold
+            ? 'HOLD_INTERLOCK'
+            : (sh.state === 'moving' || sh.state === 'unloading') ? 'TRANSFERRING' : 'READY'
+      }
+      ls.handshake = ls.shuttleStates.every((sh) => sh.handshake === 'STANDBY_FAULT')
+        ? 'STANDBY_FAULT'
+        : ls.shuttleStates.some((sh) => sh.handshake === 'HOLD_INTERLOCK')
+          ? 'HOLD_INTERLOCK'
+          : ls.shuttleStates.some((sh) => sh.handshake === 'TRANSFERRING') ? 'TRANSFERRING' : 'READY'
     }
   }
 
@@ -382,15 +460,20 @@ export class FactoryTwinSimulator {
     }
 
     if (sh.state === 'loading') {
-      if (sourceFault) {
-        // 源线故障联锁：正在等待装料的台车安全停靠在源线侧专属车位，不带料进入合流区
-        sh.state = 'standby'
+      // 首轮相位错峰延时：仅首轮生效（递减至 0 后不再触发），延时期间空台停靠源位、不生成物料、timer=0，
+      // 因此 loadedCount - unloadedCount === 0 === (carryingPartId ? 1 : 0) 严格成立，且不改变任何台车路径/OBB 轨迹。
+      if ((sh.startDelayRemaining || 0) > 0 && !sourceFault) {
+        sh.startDelayRemaining = Math.max(0, sh.startDelayRemaining - dt)
         sh.timer = 0
-        sh.status = 'idle'
+        sh.z = sh.zSrc
+        sh.yaw = 0
+        sh.status = 'running'
+        sh.interlockHold = false
         return
       }
-      sh.status = 'running'
-      if (!sh.carryingPartId) {
+      // 若故障发生在装料已开始后，不丢弃已挂接物料：允许滑入段收拢到台面中心后停靠待命，保持 loaded/unloaded 守恒
+      const maxTimerAllowed = sourceFault ? T_SLIDE : T_LOAD
+      if (!sh.carryingPartId && !sourceFault) {
         const part = {
           id: `tp-${this._nextTransferPartId++}`,
           linkId: cfg.id,
@@ -405,10 +488,12 @@ export class FactoryTwinSimulator {
         }
         this.transferParts.push(part)
         sh.carryingPartId = part.id
+        sh.loadedCount += 1
       }
+      sh.status = sourceFault ? 'idle' : 'running'
       sh.z = sh.zSrc
       sh.yaw = 0
-      const nextLoadTimer = Math.min(T_LOAD, sh.timer + dt)
+      const nextLoadTimer = Math.min(maxTimerAllowed, sh.timer + dt)
       const ext = cfg.extByLine.find((e) => e.lineId === sh.sourceLineId)
       const startX = ext ? ext.pickupStartX : sh.xTrack - 1.4
       const pxNext = startX + (sh.xTrack - startX) * smoothstep(nextLoadTimer / T_SLIDE)
@@ -419,8 +504,9 @@ export class FactoryTwinSimulator {
       } else {
         const holdU = smoothstep(sh.timer / T_SLIDE)
         placePartOnShuttle(findCarriedPart(), startX + (sh.xTrack - startX) * holdU, sh.z, 0)
-        sh.interlockHold = true
+        sh.interlockHold = !sourceFault
       }
+      if (sourceFault) return // 源线故障：台面停靠等待（已载物料稳贴台面），不进入合流区
       if (sh.timer >= T_LOAD) {
         // 合流位令牌互斥：同一时刻仅一台台车持有令牌进入 zMerge 合流区，根除双向对称互顶死锁
         const tokenFree = ls.mergeTokenShuttleId == null || ls.mergeTokenShuttleId === sh.id
@@ -515,6 +601,7 @@ export class FactoryTwinSimulator {
           part.s = sh.pushS
         }
         sh.carryingPartId = null
+        sh.unloadedCount += 1
         sh.state = 'returning'
         sh.timer = 0
         sh.returnFromYaw = sh.yaw
@@ -616,8 +703,10 @@ export class FactoryTwinSimulator {
       line.availability = availability
       line.performance = performance
       line.quality = quality
-      line.oee = availability * performance * quality
-      line.actualJph = line.targetJph * line.oee
+      // 基准 OEE 作为固定设备效率参考显示；实际产能严格取手动设定 manualJph（不自动变化）
+      line.baseOeeRatio = availability * performance * quality
+      line.oee = line.baseOeeRatio
+      line.actualJph = line.manualJph != null ? line.manualJph : line.targetJph
       line.actualTaktSec = 3600 / Math.max(line.actualJph, 0.01)
       const faults = line.devices.filter((device) => device.status === 'fault')
       const warnings = line.devices.filter((device) => device.status === 'warning')
@@ -653,7 +742,8 @@ export class FactoryTwinSimulator {
   /** 产线输送带上的实时在制品数（整数件），与 3D 线上可见工件数量一一对应。 */
   lineConveyorWip(line) {
     const slots = LINE_WIP_SLOTS[line.stage] || 4
-    const ratio = line.targetJph > 0 ? Math.min(1, Math.max(0.35, line.actualJph / line.targetJph)) : 1
+    // 线上工件密度随手动产能相对额定值的比例变化（产能降低线上工件变稀，暂停时静态数不变）
+    const ratio = line.ratedJph > 0 ? Math.min(1, Math.max(0.35, line.actualJph / line.ratedJph)) : 1
     return Math.max(1, Math.min(slots, Math.round(slots * ratio)))
   }
 
@@ -710,7 +800,6 @@ export class FactoryTwinSimulator {
   }
 
   getSnapshot() {
-    const plantJph = this.currentJph()
     const productionWorkshops = WORKSHOPS.filter((workshop) => workshop.kind === 'production')
 
     const workshops = WORKSHOPS.map((workshop) => {
@@ -776,10 +865,10 @@ export class FactoryTwinSimulator {
         z: line.z,
         length: line.length,
         width: line.width,
-        targetJph: line.targetJph,
+        targetJph: round(line.targetJph, 2),
         actualJph: round(line.actualJph, 1),
         actualTaktSec: round(line.actualTaktSec, 1),
-        targetTaktSec: round(line.cycleSec, 1),
+        targetTaktSec: round(3600 / Math.max(line.actualJph, 0.01), 1),
         oee: round(line.oee * 100, 1),
         phase: round(line.phase, 4),
         progress: round(line.phase * 100, 1),
@@ -844,11 +933,17 @@ export class FactoryTwinSimulator {
         workshopName: workshop.name,
       })))
     const dailyPlan = PLANT.designJph * this.shiftHours
+    // 手动产能模式下全厂实时产能取瓶颈工艺段的设定产能之和（各车间产能为用户设定值，恒定不自动漂移）
+    const plantJph = workshops.filter((w) => w.kind === 'production').length
+      ? Math.min(...workshops.filter((w) => w.kind === 'production').map((w) => w.actualJph))
+      : 0
     const plant = {
       id: PLANT.id,
       name: PLANT.name,
       nameEn: PLANT.nameEn,
       designJph: PLANT.designJph,
+      capacityMode: this.capacityMode,
+      targetJph: round(plantJph, 1),
       actualJph: round(plantJph, 1),
       dailyOutput: Math.round(this.finishedToday),
       dailyPlan,
@@ -890,6 +985,8 @@ export class FactoryTwinSimulator {
       deckPartCount: ls.deckPartCount,
       completedTransfers: ls.completedTransfers,
       absorbedCount: ls.absorbedCount,
+      totalLoadedCount: ls.totalLoadedCount || 0,
+      handshake: ls.handshake || 'READY',
       status: ls.status,
     }))
 
@@ -901,10 +998,13 @@ export class FactoryTwinSimulator {
       nameEn: sh.nameEn,
       state: sh.state,
       status: sh.status,
+      handshake: sh.handshake || 'READY',
       z: round(sh.z, 3),
       xTrack: sh.xTrack,
       yaw: round(sh.yaw, 4),
       carrying: Boolean(sh.carryingPartId),
+      loadedCount: sh.loadedCount,
+      unloadedCount: sh.unloadedCount,
       interlockHold: Boolean(sh.interlockHold),
       cycles: sh.cycles,
     }))

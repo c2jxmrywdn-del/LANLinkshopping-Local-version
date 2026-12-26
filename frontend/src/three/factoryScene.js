@@ -103,6 +103,7 @@ export function createFactoryScene({
   // 厂区体量大、静态网格多，实时阴影贴图会把 draw call 翻倍；用建筑接触阴影替代，
   // 把算力留给机器人动作与工件流转，保证卡片与全屏都能流畅交互。
   renderer.shadowMap.enabled = false
+  renderer.localClippingEnabled = true // 产线两端上下料棚口裁剪平面：工件平滑进出棚体，循环回绕零瞬移
   renderer.domElement.className = 'ft-canvas'
   renderer.domElement.style.display = 'block'
   renderer.domElement.style.width = '100%'
@@ -877,6 +878,35 @@ export function createFactoryScene({
   const lineWorkpieces = {}
   const lineBoothMaterials = {}
   const lineBoothRoofGroups = {}
+  const lineClipPlanes = {}
+  const lineClipMatCache = {}
+
+  // 产线工件裁剪材质（按线缓存基础材质克隆，挂载棚口双裁剪面，不修改共享基础材质供其它对象正常使用）
+  const applyLineClipping = (rootObj, lineId) => {
+    const planes = lineClipPlanes[lineId]
+    if (!planes) return
+    if (!lineClipMatCache[lineId]) lineClipMatCache[lineId] = new Map()
+    const cache = lineClipMatCache[lineId]
+    rootObj.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return
+      const base = Array.isArray(obj.material) ? obj.material[0] : obj.material
+      if (!base || base.userData?.isLineClipped) return
+      if (!cache.has(base.uuid)) {
+        const cloned = base.clone()
+        cloned.clippingPlanes = planes
+        cloned.clipShadows = false
+        cloned.userData = { ...cloned.userData, isLineClipped: true }
+        cache.set(base.uuid, cloned)
+      }
+      obj.material = cache.get(base.uuid)
+    })
+  }
+
+  // 产线工件循环路径端点（隐藏于线首/线尾棚内部，由裁剪面在棚口精确裁切）
+  const lineWrapPathX = (line) => ({
+    start: -line.length / 2 - 0.3,
+    end: line.length / 2 - 1.2,
+  })
   const deviceVisuals = {}
   const labelRefs = { workshops: {}, lines: {}, devices: {} }
   const buildingOutlines = {}
@@ -1719,6 +1749,34 @@ export function createFactoryScene({
     }
     lineWorkpieces[line.id] = workpieces
 
+    // 线首上料棚 / 线尾下料接驳棚（外置侧墙+顶盖，侧墙落在机架外侧地面，不碰皮带与附件；与裁剪面配合隐藏回绕）
+    const wPath = lineWrapPathX(line)
+    lineClipPlanes[line.id] = [
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), -(line.x + (-line.length / 2 + 5.0))), // 保留 x >= 线首棚口
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), line.x + (line.length / 2 - 5.2)), // 保留 x <= 线尾棚口
+    ]
+    const buildEndHood = (xOut, xIn) => {
+      const lenH = xIn - xOut
+      const cxH = (xIn + xOut) / 2
+      const wallTh = 0.24
+      const innerHalfZ = line.width * 0.31 + 0.38 // 侧墙内面在机架侧梁之外 ≥0.35m
+      const wallH = 4.8
+      const cyW = FLOOR_Y + wallH / 2
+      for (const sz of [-1, 1]) {
+        addBatchedBox(lineGroup, lenH, wallH, wallTh, cxH, cyW, sz * (innerHalfZ + wallTh / 2), materials.darkSteel)
+      }
+      addBatchedBox(lineGroup, lenH + 0.2, 0.24, (innerHalfZ + wallTh) * 2, cxH, FLOOR_Y + wallH + 0.12, 0, materials.darkSteel)
+      // 棚顶青色状态灯带标识上下料接驳段
+      addBatchedBox(lineGroup, lenH * 0.6, 0.08, 0.12, cxH, FLOOR_Y + wallH + 0.28, innerHalfZ + wallTh + 0.05, materials.emissiveCyan)
+      // 棚口两侧防撞立柱（在侧墙内端外侧，不侵入工件与皮带通道）
+      for (const sz of [-1, 1]) {
+        addBatchedBox(lineGroup, 0.22, 3.9, 0.22, xIn + (xOut < 0 ? 0.15 : -0.15), FLOOR_Y + 1.95, sz * (innerHalfZ - 0.12), materials.safetyYellow)
+      }
+    }
+    buildEndHood(wPath.start - 0.7, -line.length / 2 + 5.2) // 线首上料棚（下沿口对齐裁剪面）
+    buildEndHood(line.length / 2 - 5.2, wPath.end + 0.7)      // 线尾下料接驳棚（上沿口对齐裁剪面）
+    for (const p of workpieces) applyLineClipping(p, line.id)
+
     if (line.stage === 'stamping') {
       // 冲压线：上料台与板料垛放在线侧料车上（不压在皮带机架上），取消横跨皮带端墙的整圈围栏
       const half = line.length / 2
@@ -1732,6 +1790,13 @@ export function createFactoryScene({
       addBatchedBox(lineGroup, 4.6, 0.7, 2.8, -half + 4, 0.9, -line.width / 2 - 3.0, materials.steel)
       addBatchedBox(lineGroup, 0.5, 0.5, 3.4, -half + 2, 0.75, -line.width / 2 - 3.0, materials.darkSteel)
       addBatchedBox(lineGroup, 0.5, 0.5, 3.4, -half + 6, 0.75, -line.width / 2 - 3.0, materials.darkSteel)
+      // 线首开卷机出料口到皮带西端的无缝衔接桥板（底面高于机架主箱顶面 1.31m 不穿插，顶面精确 1.405m 与皮带面平齐）
+      const beltWestLocal = -half + 0.8
+      const bridgeStartX = -half - 0.04
+      const bridgeEndX = beltWestLocal - 0.03
+      if (bridgeEndX > bridgeStartX + 0.02) {
+        addBatchedBox(lineGroup, bridgeEndX - bridgeStartX, 0.07, 2.0, (bridgeStartX + bridgeEndX) / 2, BELT_TOP_Y - 0.035, 0, materials.metalLight)
+      }
       for (const side of [-1, 1]) {
         addBatchedBox(lineGroup, line.length - 8, 0.55, 0.55, 0, 9.4, side * (line.width / 2 + 3.2), materials.steel)
       }
@@ -2087,6 +2152,7 @@ export function createFactoryScene({
     partMeshes: new Map(),
     partTemplates: {},
     rollerSets: [],
+    stackLights: [],
     linkBeltTextures: {},
     agvVisuals: {},
     blenderReady: false,
@@ -2097,6 +2163,39 @@ export function createFactoryScene({
   const isOutdoorPoint = (x, z) => WORKSHOPS.every((w) => (
     Math.abs(x - w.x) > w.width / 2 + 1.5 || Math.abs(z - w.z) > w.depth / 2 + 1.5
   ))
+
+  const makeStackLightTower = (x, baseY, z) => {
+    const group = new THREE.Group()
+    group.position.set(x, baseY, z)
+    scene.add(group)
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), materials.darkSteel)
+    pole.position.y = 0.25
+    group.add(pole)
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.2), materials.darkSteel)
+    box.position.y = 0.53
+    group.add(box)
+    // 自下而上：绿 READY、青 TRANSFERRING、琥珀 HOLD_INTERLOCK、红 STANDBY_FAULT
+    const colors = [0x22c55e, 0x38bdf8, 0xfbbf24, 0xef4444]
+    const mats = colors.map((hex, idx) => {
+      const m = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.05, roughness: 0.35, metalness: 0.1 })
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.14, 12), m)
+      lens.position.y = 0.66 + idx * 0.15
+      group.add(lens)
+      return m
+    })
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.2), materials.darkSteel)
+    cap.position.y = 1.27
+    group.add(cap)
+    return mats
+  }
+
+  const HANDSHAKE_INDEX = { READY: 0, TRANSFERRING: 1, HOLD_INTERLOCK: 2, STANDBY_FAULT: 3 }
+  const applyStackLightState = (mats, handshake) => {
+    const active = HANDSHAKE_INDEX[handshake] ?? 0
+    for (let i = 0; i < mats.length; i += 1) {
+      mats[i].emissiveIntensity = i === active ? 2.4 : 0.05
+    }
+  }
 
   const buildTransferLinks = () => {
     const rollerGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 10)
@@ -2276,7 +2375,22 @@ export function createFactoryScene({
         else addBatchedBox(scene, dCross, hY, wAlong, h.center.x + czCross, cyWorld, h.center.z + cxAlong, mat)
       }
       for (const sgn of [-1, 1]) {
-        hoodBox(alongH, h.height, wallT, 0, FLOOR_Y + h.height / 2, sgn * (crossH / 2 - wallT / 2), materials.steel)
+        // 侧壁三段拼合（下裙板 0.6m + 透明观察窗 0.6~3.95m + 上横梁至 h.height），总外包围盒与原整板严格一致：
+        // 既能清晰看到工件连续穿过缓存外罩的全过程，又保持侧壁外包络与门洞净空不变。
+        const skirtH = 0.6
+        const glassTopRel = 3.95
+        const glassH = glassTopRel - skirtH
+        const topBandH = h.height - glassTopRel
+        const wallCz = sgn * (crossH / 2 - wallT / 2)
+        hoodBox(alongH, skirtH, wallT, 0, FLOOR_Y + skirtH / 2, wallCz, materials.steel)
+        hoodBox(alongH - 0.2, glassH, wallT * 0.6, 0, FLOOR_Y + skirtH + glassH / 2, wallCz, materials.glassBlue)
+        hoodBox(alongH, topBandH, wallT, 0, FLOOR_Y + glassTopRel + topBandH / 2, wallCz, materials.steel)
+        // 玻璃窗竖向钢窗棂（位于原侧壁厚度包络内，不侵入内部净空）
+        const mullionCount = Math.max(2, Math.floor(alongH / 3.2))
+        for (let m = 1; m < mullionCount; m += 1) {
+          const mOff = -alongH / 2 + (m / mullionCount) * alongH
+          hoodBox(0.08, glassH, wallT, mOff, FLOOR_Y + skirtH + glassH / 2, wallCz, materials.steel)
+        }
       }
       hoodBox(alongH + 0.2, 0.25, crossH + 0.2, 0, FLOOR_Y + h.height + 0.125, 0, materials.metalLight)
       // 顶部散热百叶与联动状态灯带
@@ -2332,7 +2446,24 @@ export function createFactoryScene({
         )
         transferRuntime.shuttles[shCfg.id] = { group, turntable: null, placeholder, linkCfg: cfg, sourceLineId: shCfg.sourceLineId }
         transferRuntime.shuttleLabels[shCfg.id] = { el: label.el, object: label.object, kpi: label.el.querySelector('[data-kpi]'), cfg, sourceLineId: shCfg.sourceLineId }
+
+        // 台车轨道端点固定挡车器 + 握手信号灯塔（位于台车停靠位外侧，台车停稳间距 ≥0.3m 不碰）
+        const outSign = Math.sign(shCfg.zSrc - cfg.zMerge) || -1
+        const bumperZ = shCfg.zSrc + outSign * 1.95
+        addBatchedBox(scene, 0.56, 0.42, 0.22, cfg.xTrack, FLOOR_Y + 0.21, bumperZ, materials.safetyYellow)
+        addBatchedBox(scene, 0.5, 0.12, 0.06, cfg.xTrack, FLOOR_Y + 0.38, bumperZ - outSign * 0.13, materials.darkSteel)
+        const towerZ = bumperZ + outSign * 0.34
+        const mats = makeStackLightTower(cfg.xTrack - 0.35, FLOOR_Y, towerZ)
+        transferRuntime.stackLights.push({ type: 'shuttle', id: shCfg.id, mats })
       }
+      // 连廊终点缓存站顶联动信号灯塔（反映整段连廊握手状态）
+      const hoodTopY = FLOOR_Y + cfg.hood.height + 0.25
+      const linkTowerMats = makeStackLightTower(
+        cfg.hood.center.x + (cfg.hood.flowAxis === 'x' ? -(cfg.hood.flowLength / 2 - 0.55) : 1.2),
+        hoodTopY,
+        cfg.hood.center.z + (cfg.hood.flowAxis === 'x' ? 1.2 : -(cfg.hood.flowLength / 2 - 0.55)),
+      )
+      transferRuntime.stackLights.push({ type: 'link', id: cfg.id, mats: linkTowerMats })
     }
 
     // 室外 AGV 导引发光轨迹（Three.js TubeGeometry 闭环管线）
@@ -2405,6 +2536,10 @@ export function createFactoryScene({
         shv.group.add(inst)
         shv.turntable = inst.getObjectByName('Turntable') || null
         shv.upgraded = true
+      }
+      // 为替换后的 Blender 工件挂载本线棚口裁剪材质，保证出/入棚平滑裁切无瞬移
+      for (const line of LINES) {
+        for (const p of lineWorkpieces[line.id] || []) applyLineClipping(p, line.id)
       }
       // 缓存工件模板与 AGV 原型模板（实例克隆共享几何，不重复占用 GPU 资源）
       transferRuntime.partTemplates = pack.templates
@@ -2763,6 +2898,13 @@ export function createFactoryScene({
 
   const updateTransferVisuals = (renderState) => {
     const linkMap = Object.fromEntries((renderState.transferLinks || []).map((l) => [l.id, l]))
+    const shuttleMap = Object.fromEntries((renderState.shuttles || []).map((s) => [s.id, s]))
+    for (const sl of transferRuntime.stackLights) {
+      const handshake = sl.type === 'shuttle'
+        ? shuttleMap[sl.id]?.handshake
+        : linkMap[sl.id]?.handshake
+      applyStackLightState(sl.mats, handshake || 'READY')
+    }
 
     // 1. 辊筒纯滚动：绕世界横向轴 L = Up × flow 旋转 mileage/r 角，顶部母线线速度严格等于物料流速方向
     for (const rs of transferRuntime.rollerSets) {
@@ -2870,6 +3012,13 @@ export function createFactoryScene({
         visual.joints.shoulder.rotation.x = pose.shoulder
         visual.joints.elbow.rotation.x = pose.elbow
         visual.joints.wrist.rotation.x = pose.wrist
+        // J6 末端自转（与相位绑定：暂停/故障冻结相位时同步停止；喷涂旋杯连续自转，点焊/装配小幅对位）
+        if (visual.j6Flange) {
+          const pk = visual.poseKind || 'spot'
+          visual.j6Flange.rotation.y = pk === 'spray'
+            ? -live.phase * Math.PI * 12
+            : Math.sin(live.phase * Math.PI * 2) * 0.3
+        }
         if (visual.spark) {
           const welding = live.status !== 'fault' && pose.inWork
           visual.spark.visible = welding
@@ -2889,6 +3038,14 @@ export function createFactoryScene({
         const phase = live.phase * Math.PI * 2
         const press = live.status === 'fault' ? 0 : Math.max(0, Math.sin(phase))
         visual.ram.position.y = visual.baseRamY - press * PRESS_STROKE_M
+      } else if (visual.kind === 'feeder') {
+        // 钢卷放卷自转（Coil 子节点绕卷轴 Z 旋转，角速度随源线相位/手动产能联动；放卷使卷顶向 +X 送料方向转出）
+        if (visual.coilNode) {
+          const devLineId = DEVICES.find((d) => d.id === device.id)?.lineId
+          const feedLine = devLineId ? lineMap[devLineId] : null
+          const fPhase = feedLine ? feedLine.phase : time * 0.02
+          visual.coilNode.rotation.z = -fPhase * Math.PI * 2
+        }
       } else if (visual.kind === 'crane') {
         visual.hook.position.y = visual.baseHookY + Math.sin(time * 0.8 + device.index) * 1.1
         visual.hook.position.x = Math.sin(time * 0.45 + device.index) * 2.2
@@ -2925,7 +3082,8 @@ export function createFactoryScene({
         // 皮带贴图 UV u 沿世界 +X（物料流向）：offset.x 减小使纹理特征向 +X 移动。
         // 由 live.phase 直接驱动 → 带面位移 = (L-18)*Δphase，与工件线位移严格相等（零滑移、暂停即停、倍速同步）。
         const beltPlaneLen = line.length - 1.6
-        const raw = -(live.phase * (line.length - 18)) / beltPlaneLen
+        const wp = lineWrapPathX(line)
+        const raw = -(live.phase * (wp.end - wp.start)) / beltPlaneLen
         beltMap.offset.x = raw - Math.floor(raw)
       }
       const pieces = lineWorkpieces[line.id] || []
@@ -2935,7 +3093,8 @@ export function createFactoryScene({
         if (!piece.visible) return
         const offset = pieces.length ? index / pieces.length : 0
         const progress = (live.phase + offset) % 1
-        piece.position.x = -line.length / 2 + 9 + progress * (line.length - 18)
+        const wp = lineWrapPathX(line)
+        piece.position.x = wp.start + progress * (wp.end - wp.start)
         // Blender 原型工件标记 snapToBelt，底面恒贴皮带面不抖动（防穿模）；旧几何保留微小振动
         piece.position.y = (piece.userData.baseY ?? 1.4) + (piece.userData.snapToBelt ? 0 : Math.sin(time * 1.6 + index) * 0.012)
       })
@@ -3211,6 +3370,8 @@ export function createFactoryScene({
           // 带面特征世界位移（米，与 UV offset 导数符号相反）
           surfaceWorldX: beltMap ? -beltMap.offset.x * len : 0,
           workpieceX: piece0 ? piece0.position.x : 0,
+          spanX: lineWrapPathX(line).end - lineWrapPathX(line).start,
+          beltLen: len,
           flowX: 1,
         }
       }

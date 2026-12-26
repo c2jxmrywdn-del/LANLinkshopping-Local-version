@@ -134,6 +134,8 @@ export function applyBlenderToScene({
           visual.group.add(visual.led)
         }
         visual.joints = { shoulder, elbow, wrist }
+        // J6 腕部法兰旋转节点（新型号含 J6Flange，旧模型回退到腕部末端工具父级或 null）
+        visual.j6Flange = inst.getObjectByName('J6Flange') || null
         visual.poseKind = poseKind
         visual.toolLength = toolLengths[poseKind] || toolLengths.spot || 1.85
         visual.sideOffset = Math.abs(visual.group.position.z) || 5.6
@@ -157,6 +159,7 @@ export function applyBlenderToScene({
       clearChildrenExcept(visual.group, [visual.led])
       visual.group.add(inst)
       if (visual.led && !visual.led.parent) visual.group.add(visual.led)
+      if (key === 'coil_feeder') visual.coilNode = inst.getObjectByName('Coil') || null
       visual.blender = true
       devicesUpgraded += 1
       assetCounts[key] = (assetCounts[key] || 0) + 1

@@ -158,22 +158,50 @@ describe('需求 3 与 5：全链路联动与真实工艺流程匹配度 ≥ 99%
     expect(stamped - welded).toBeCloseTo(sim.buffers.stampingOut, 4)
   })
 
-  it('OEE 与节拍定义符合工业标准：OEE = A×P×Q，实际节拍 = 3600 / 实际 JPH（≥99% 指标匹配）', () => {
+  it('手动产能模式下产能与设定值严格一致且节拍精确，OEE 参考值不自动漂移', () => {
     const sim = new FactoryTwinSimulator({ seed: 20261111 })
     sim.advance(120)
     let matched = 0
-    let total = 0
+    const total = sim.lines.length
+    const oeeBefore = sim.lines.map((l) => l.oee)
     for (const line of sim.lines) {
-      total += 1
-      const oeeCalc = line.availability * line.performance * line.quality
-      const jphCalc = line.targetJph * oeeCalc
-      const taktCalc = 3600 / jphCalc
-      const ok = Math.abs(line.oee - oeeCalc) < 1e-9
-        && Math.abs(line.actualJph - jphCalc) < 1e-9
+      const taktCalc = 3600 / Math.max(line.targetJph, 0.01)
+      const ok = Math.abs(line.actualJph - line.manualJph) < 1e-9
         && Math.abs(line.actualTaktSec - taktCalc) < 1e-6
       if (ok) matched += 1
     }
     expect(matched / total).toBe(1)
+    sim.advance(3600)
+    expect(sim.lines.map((l) => l.oee)).toEqual(oeeBefore)
+    expect(sim.lines.map((l) => l.actualJph)).toEqual(sim.lines.map((l) => l.manualJph))
+  })
+
+  it('手动产能调节接口：全厂设定与单线设定立即生效且长期恒定不自动变化', () => {
+    const sim = new FactoryTwinSimulator({ seed: 20261111, warmupHours: 0.5 })
+    // 默认全厂 60 JPH（8 线 × 30 JPH，瓶颈工艺段 60 JPH）
+    expect(sim.getSnapshot().plant.actualJph).toBe(60)
+    sim.setPlantCapacityJph(72)
+    let snap = sim.getSnapshot()
+    expect(snap.plant.actualJph).toBe(72)
+    expect(snap.lines.every((l) => l.actualJph === 36)).toBe(true)
+    sim.advance(1800) // 推进半小时仿真，产能不得自动漂移
+    snap = sim.getSnapshot()
+    expect(snap.plant.actualJph).toBe(72)
+    expect(snap.lines.every((l) => l.actualJph === 36)).toBe(true)
+
+    // 单独调节焊装 A 线到 20 JPH：焊装车间 = 20 + 36 = 56 JPH，其余产线不变
+    sim.setLineCapacityJph('welding-a', 20)
+    const beforeOther = sim.getSnapshot().lines.find((l) => l.id === 'welding-b').actualJph
+    sim.advance(1200)
+    snap = sim.getSnapshot()
+    const weldA = snap.lines.find((l) => l.id === 'welding-a')
+    const weldWs = snap.workshops.find((w) => w.id === 'welding')
+    expect(weldA.actualJph).toBe(20)
+    expect(weldA.targetJph).toBe(20)
+    expect(snap.lines.find((l) => l.id === 'welding-b').actualJph).toBe(beforeOther)
+    expect(weldWs.actualJph).toBeCloseTo(56, 5) // 20 + 36
+    // 瓶颈变为焊装车间 56 JPH → 全厂产能 56 JPH
+    expect(snap.plant.actualJph).toBe(56)
   })
 
   it('设备工作时序与相位同步：stepIndex/stepName 由同一相位推导，故障设备相位冻结', () => {
@@ -199,8 +227,8 @@ describe('需求 3 与 5：全链路联动与真实工艺流程匹配度 ≥ 99%
     const orderScore = PRODUCTION_STAGES.map((s) => s.id).join('>') === 'stamping>welding>paint>assembly' ? 1 : 0
     // 2) 物料守恒匹配：缓存守恒与单调性（flowIntegrity）
     const conservationScore = sim.flowIntegrity()
-    // 3) 产线节拍/OEE 规则匹配比例
-    const oeeMatchCount = sim.lines.filter((l) => Math.abs(l.actualJph - l.targetJph * l.oee) < 1e-9).length
+    // 3) 手动产能设定与实际产出一致比例（手动模式下 actualJph 恒等于设定 targetJph）
+    const oeeMatchCount = sim.lines.filter((l) => Math.abs(l.actualJph - l.targetJph) < 1e-9).length
     const oeeScore = oeeMatchCount / sim.lines.length
     // 4) 设备步骤与相位同步比例
     const snap = sim.getSnapshot()

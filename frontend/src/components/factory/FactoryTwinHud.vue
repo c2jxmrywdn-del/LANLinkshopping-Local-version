@@ -37,6 +37,37 @@
         </div>
       </div>
 
+      <!-- 全厂手动产能控制（全局层级展示） -->
+      <div class="ft-capacity-panel" data-testid="ft-capacity-panel">
+        <div class="ft-capacity-head">
+          <span>{{ L('产能手动调节', 'Manual capacity') }}</span>
+          <em>{{ L('手动恒定', 'Manual hold') }}</em>
+        </div>
+        <div class="ft-capacity-row">
+          <b class="ft-capacity-val">{{ plant.actualJph }} <small>JPH</small></b>
+          <div class="ft-capacity-presets">
+            <button
+              v-for="pct in [50, 75, 100, 120]"
+              :key="pct"
+              type="button"
+              :class="{ active: Math.abs(plant.actualJph - (designJph * pct / 100)) < 0.15 }"
+              @click="$emit('set-plant-capacity', Number((designJph * pct / 100).toFixed(1)))"
+            >{{ pct }}%</button>
+          </div>
+        </div>
+        <input
+          class="ft-capacity-range"
+          type="range"
+          min="15"
+          max="90"
+          step="1"
+          :value="plant.actualJph"
+          aria-label="Plant manual capacity JPH"
+          @input="$emit('set-plant-capacity', Number($event.target.value))"
+        />
+        <small class="ft-capacity-note">{{ L('设定后不自动漂移，设备/皮带/接驳同步响应', 'Fixed until adjusted; devices & logistics follow') }}</small>
+      </div>
+
       <div class="ft-shift">
         <div class="ft-shift-top">
           <span>{{ L(plant.shiftLabel, 'Day shift 08:00-16:00') }}</span>
@@ -56,6 +87,10 @@
             <span class="ft-status-dot" :class="tl.status"></span>
             <b>{{ L(tl.name, tl.nameEn) }}</b>
             <em class="ft-link-speed">{{ tl.beltSpeed }} m/s</em>
+          </div>
+          <div class="ft-handshake-row">
+            <span class="ft-handshake-tag" :class="hsClass(tl.handshake)">{{ hsText(tl.handshake) }}</span>
+            <span>{{ L('上下游负荷联动', 'Load-linked') }}</span>
           </div>
           <div class="ft-link-metrics">
             <span>{{ L('在途接驳', 'In transit') }} <b>{{ tl.inTransitCount }}</b></span>
@@ -145,6 +180,22 @@
         </div>
       </div>
 
+      <div v-if="workshop.kind === 'production'" class="ft-capacity-panel">
+        <div class="ft-capacity-head">
+          <span>{{ L('全厂产能手动调节', 'Plant manual capacity') }}</span>
+          <em>{{ plant.actualJph }} JPH</em>
+        </div>
+        <div class="ft-capacity-presets is-wide">
+          <button
+            v-for="pct in [50, 75, 100, 120]"
+            :key="pct"
+            type="button"
+            :class="{ active: Math.abs(plant.actualJph - (designJph * pct / 100)) < 0.15 }"
+            @click="$emit('set-plant-capacity', Number((designJph * pct / 100).toFixed(1)))"
+          >{{ pct }}% · {{ designJph * pct / 100 }} JPH</button>
+        </div>
+      </div>
+
       <div v-if="workshop.kind === 'production'" class="ft-section-head">
         <h3>{{ L('产线列表', 'Production lines') }}</h3>
         <span>{{ workshopLines.length }} {{ L('条', 'lines') }}</span>
@@ -162,6 +213,10 @@
             <span class="ft-status-dot" :class="line.status"></span>
             <b>{{ L(line.name, line.nameEn) }}</b>
             <span class="ft-line-jph">{{ line.actualJph }} JPH</span>
+            <span class="ft-jph-stepper" @click.stop>
+              <button type="button" :aria-label="`${line.name} decrease JPH`" @click.stop="$emit('set-line-capacity', { lineId: line.id, jph: Math.max(5, Number((line.actualJph - 2).toFixed(1))) })">−</button>
+              <button type="button" :aria-label="`${line.name} increase JPH`" @click.stop="$emit('set-line-capacity', { lineId: line.id, jph: Math.min(90, Number((line.actualJph + 2).toFixed(1))) })">+</button>
+            </span>
             <ChevronRight :size="14" class="ft-chevron" />
           </div>
           <div class="ft-bar is-thin"><i :style="{ width: line.progress + '%' }"></i></div>
@@ -186,7 +241,7 @@
               <b>{{ L(s.name, s.nameEn) }}</b>
             </div>
             <div class="ft-link-metrics">
-              <span>{{ shuttleStateText(s) }}</span>
+              <span class="ft-handshake-tag" :class="hsClass(s.handshake)">{{ shuttleStateText(s) }}</span>
               <span>{{ L('循环', 'Cycles') }} {{ s.cycles }}</span>
             </div>
           </div>
@@ -239,6 +294,33 @@
           <b>{{ line.actualJph }}<small>JPH</small></b>
           <em>{{ L('目标', 'Target') }} {{ line.targetJph }} JPH</em>
         </div>
+      </div>
+
+      <div class="ft-capacity-panel" data-testid="ft-line-capacity-panel">
+        <div class="ft-capacity-head">
+          <span>{{ L('本线产能手动调节', 'Line manual capacity') }}</span>
+          <em>{{ line.actualJph }} JPH</em>
+        </div>
+        <input
+          class="ft-capacity-range"
+          type="range"
+          min="5"
+          max="60"
+          step="1"
+          :value="line.actualJph"
+          aria-label="Line manual capacity JPH"
+          @input="$emit('set-line-capacity', { lineId: line.id, jph: Number($event.target.value) })"
+        />
+        <div class="ft-capacity-presets is-wide">
+          <button
+            v-for="v in [15, 24, 30, 40]"
+            :key="v"
+            type="button"
+            :class="{ active: Math.abs(line.actualJph - v) < 0.15 }"
+            @click="$emit('set-line-capacity', { lineId: line.id, jph: v })"
+          >{{ v }} JPH</button>
+        </div>
+        <small class="ft-capacity-note">{{ L('仅调节本线；产线节拍、机械臂与线边接驳联动', 'Adjusts this line; takt, robots & handoff follow') }}</small>
       </div>
 
       <div class="ft-section-head">
@@ -374,11 +456,12 @@ const props = defineProps({
   isEn: { type: Boolean, default: false },
 })
 
-defineEmits(['select', 'back'])
+defineEmits(['select', 'back', 'set-plant-capacity', 'set-line-capacity'])
 
 const L = (zh, en) => (props.isEn ? (en || zh) : zh)
 
 const plant = computed(() => props.snapshot?.plant || {})
+const designJph = computed(() => plant.value.designJph || 60)
 const workshops = computed(() => props.snapshot?.workshops || [])
 const workshop = computed(() => workshops.value.find((item) => item.id === props.selectedId) || null)
 const workshopLines = computed(() => (props.snapshot?.lines || []).filter((line) => line.workshopId === workshop.value?.id))
@@ -390,6 +473,19 @@ const workshopShuttles = computed(() => {
   const ids = workshop.value?.shuttleIds || []
   return (props.snapshot?.shuttles || []).filter((s) => ids.includes(s.id))
 })
+const hsClass = (hs) => ({
+  READY: 'is-ready',
+  TRANSFERRING: 'is-transfer',
+  HOLD_INTERLOCK: 'is-hold',
+  STANDBY_FAULT: 'is-fault',
+}[hs] || 'is-ready')
+const hsText = (hs) => ({
+  READY: L('就绪可接', 'Ready'),
+  TRANSFERRING: L('转运中', 'Transferring'),
+  HOLD_INTERLOCK: L('互锁待位', 'Interlock hold'),
+  STANDBY_FAULT: L('故障联锁', 'Fault hold'),
+}[hs] || String(hs || 'READY'))
+
 const shuttleStateText = (s) => {
   const map = {
     loading: L('装料接驳', 'Loading'),
@@ -561,7 +657,29 @@ const formatClock = (seconds) => {
 .ft-workshop-card .ft-bar { margin-top: 8px; }
 .ft-line-card { padding: 10px 11px; }
 .ft-line-jph { color: #7dd3fc; font-size: 11px; font-weight: 700; }
+.ft-capacity-panel { margin: 10px 0 12px; padding: 10px 11px; border-radius: 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(125, 211, 252, 0.24); }
+.ft-capacity-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: #e0f2fe; font-size: 11.5px; font-weight: 700; }
+.ft-capacity-head em { color: #7dd3fc; font-size: 10px; font-style: normal; font-weight: 650; }
+.ft-capacity-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.ft-capacity-val { color: #f8fafc; font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ft-capacity-val small { color: #94a3b8; font-size: 10.5px; font-weight: 600; }
+.ft-capacity-presets { display: flex; gap: 4px; }
+.ft-capacity-presets button, .ft-jph-stepper button { border: 1px solid rgba(125, 211, 252, 0.25); background: rgba(15, 23, 42, 0.72); color: #cbd5e1; font: inherit; font-size: 10px; font-weight: 650; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.ft-capacity-presets button:hover, .ft-jph-stepper button:hover { border-color: rgba(125, 211, 252, 0.6); color: #f8fafc; }
+.ft-capacity-presets button.active { background: #38bdf8; border-color: #38bdf8; color: #061321; }
+.ft-capacity-presets.is-wide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 6px; }
+.ft-capacity-presets.is-wide button { padding: 4px 2px; font-size: 10px; }
+.ft-capacity-range { width: 100%; accent-color: #38bdf8; height: 18px; cursor: pointer; margin: 2px 0; }
+.ft-capacity-note { display: block; color: #94a3b8; font-size: 9.5px; line-height: 1.4; margin-top: 4px; }
+.ft-jph-stepper { display: inline-flex; gap: 2px; margin-left: auto; }
+.ft-jph-stepper button { padding: 1px 5px; font-size: 11px; line-height: 1.2; }
 .ft-link-card { cursor: default; }
+.ft-handshake-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; color: #94a3b8; font-size: 10px; }
+.ft-handshake-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1.5; }
+.ft-handshake-tag.is-ready { color: #6ee7b7; background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(52, 211, 153, 0.35); }
+.ft-handshake-tag.is-transfer { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.35); }
+.ft-handshake-tag.is-hold { color: #fcd34d; background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.35); }
+.ft-handshake-tag.is-fault { color: #fca5a5; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(248, 113, 113, 0.4); }
 .ft-link-speed { color: #7dd3fc; font-size: 11px; font-style: normal; font-weight: 650; }
 .ft-link-metrics { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; color: #cbd5e1; font-size: 10.5px; }
 .ft-link-metrics b { color: #f1f5f9; font-weight: 700; }

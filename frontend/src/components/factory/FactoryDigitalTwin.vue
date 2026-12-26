@@ -132,6 +132,8 @@
         :is-en="isEn"
         @select="handleHudSelect"
         @back="goUp"
+        @set-plant-capacity="setPlantCapacity"
+        @set-line-capacity="onSetLineCapacity"
       />
     </div>
 
@@ -477,6 +479,18 @@ function cycleSpeed() {
   speed.value = simulator ? simulator.setSpeed(next) : next
 }
 
+function setPlantCapacity(jph) {
+  if (!simulator) return
+  simulator.setPlantCapacityJph(jph)
+  snapshot.value = simulator.getSnapshot()
+}
+
+function onSetLineCapacity(payload) {
+  if (!simulator || !payload) return
+  simulator.setLineCapacityJph(payload.lineId, payload.jph)
+  snapshot.value = simulator.getSnapshot()
+}
+
 function resetCamera() {
   sceneApi?.resetView()
 }
@@ -580,6 +594,8 @@ onMounted(async () => {
     if (props.mode === 'full') {
       window.__factoryTwin = {
         getSnapshot: () => simulator?.getSnapshot() || null,
+        setPlantCapacity: (jph) => { setPlantCapacity(jph); return simulator?.getSnapshot() || null },
+        setLineCapacity: (lineId, jph) => { onSetLineCapacity({ lineId, jph }); return simulator?.getSnapshot() || null },
         getSceneStats: () => sceneApi?.getStats() || null,
         getCameraPose: () => sceneApi?.getCameraPose() || null,
         getBeltMotionSample: () => sceneApi?.getBeltMotionSample?.() || null,
