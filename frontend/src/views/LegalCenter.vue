@@ -77,7 +77,8 @@ const heroSub = computed(() => {
     disclaimer: { zh: '行情数据、交易主体、AI 内容与外部链接的责任边界', en: 'Responsibility boundaries for market data, transactions, AI content and external links.' },
     'merchant-agreement': { zh: '商户入驻准入资质、实缴资本十万元门槛、品质保真与违规处罚实施细则', en: 'Merchant eligibility, RMB 100,000 paid-in capital threshold, quality warranty and penalty rules.' },
     'buyer-rules': { zh: '买家交易诚信、企业账期履约规范、违规行为分级认定与阶梯处罚标准', en: 'Buyer conduct standards, credit term compliance, violation grading and penalty rules.' },
-    'tech-service': { zh: '技术服务的平台角色、鉴定与托管边界、资金与存证规则', en: 'Platform role, appraisal and hosting boundaries, funds and evidence rules for technical services.' }
+    'tech-service': { zh: '技术服务的平台角色、鉴定与托管边界、资金与存证规则', en: 'Platform role, appraisal and hosting boundaries, funds and evidence rules for technical services.' },
+    'ai-plan': { zh: '平台 AI 能力范围、本地优先数据处理与生成内容使用边界说明', en: 'Scope of Platform AI capabilities, local-first data processing, and boundaries for AI-generated outputs.' }
   }
   const m = map[docKey.value] || map.terms
   return locale.value === 'en-US' ? m.en : m.zh

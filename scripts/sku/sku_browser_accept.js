@@ -89,6 +89,8 @@ async function setInputValue(page, handle, value) {
 
     const submitLogin = async () => {
       await page.evaluate(() => {
+        const cb = document.querySelector('input[data-testid="login-agree-checkbox"]') || document.querySelector('.login-agree input[type="checkbox"]')
+        if (cb && !cb.checked) cb.click()
         const b = [...document.querySelectorAll('button')]
           .find((x) => x.textContent.replace(/\s/g, '') === '登录')
         if (b) b.click()

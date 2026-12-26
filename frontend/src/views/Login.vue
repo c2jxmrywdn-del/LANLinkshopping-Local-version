@@ -30,6 +30,20 @@
         <SocialLoginButtons :show-hint="true" @login-success="afterLoginSuccess" />
         <div class="auth__divider"><i aria-hidden="true"></i><span>或使用账号登录</span><i aria-hidden="true"></i></div>
 
+        <!-- 协议同意区：置于 a-tabs 公共上方，登录/扫码/内嵌注册共用；链接独立成节点便于整词英译 -->
+        <div class="login-agree" data-testid="login-agree">
+          <a-checkbox v-model:checked="agree" class="login-agree__checkbox" data-testid="login-agree-checkbox">我已阅读并同意</a-checkbox>
+          <span class="login-agree__links">
+            <a class="login-agree__link" data-testid="agree-link-terms" role="button" tabindex="0"
+               @click.prevent.stop="openAgreement('terms')" @keyup.enter.prevent.stop="openAgreement('terms')">《平台用户协议》</a>
+            <a class="login-agree__link" data-testid="agree-link-privacy" role="button" tabindex="0"
+               @click.prevent.stop="openAgreement('privacy')" @keyup.enter.prevent.stop="openAgreement('privacy')">《隐私政策》</a>
+            <a class="login-agree__link" data-testid="agree-link-ai-plan" role="button" tabindex="0"
+               @click.prevent.stop="openAgreement('ai-plan')" @keyup.enter.prevent.stop="openAgreement('ai-plan')">《平台AI计划》</a>
+          </span>
+          <div v-if="agreeError" class="login-agree__error" role="alert">{{ agreeError }}</div>
+        </div>
+
         <a-tabs v-model:activeKey="tab" centered>
           <!-- ===== 登录 ===== -->
           <a-tab-pane key="login" tab="登录">
@@ -175,15 +189,41 @@
         <a-button type="primary" :loading="forgotLoading" @click="submitForgot">重置密码</a-button>
       </template>
     </a-modal>
+
+    <!-- ===== 协议查看弹窗（页内打开，不丢表单与当前 Tab；正文自带中英切换故标记 data-no-translate） ===== -->
+    <a-modal v-model:open="agreementOpen" centered :width="720" :footer="null" class="login-agreement-modal">
+      <template #title><span data-testid="agreement-modal-title" data-no-translate>{{ activeAgreementTitle }}</span></template>
+      <div class="login-agreement-modal__wrap" data-no-translate>
+        <div ref="agreementBodyRef" :key="activeAgreementKey" class="login-agreement-modal__body" data-testid="agreement-modal-body" data-no-translate>
+          <template v-if="activeAgreementDoc">
+            <!-- data-no-translate 跳过 DOM 词典翻译，标签随 langKey 自译，中文态文本仍为「最后更新：」 -->
+            <p class="login-agreement-modal__updated"><span>{{ langKey === 'en' ? 'Last updated: ' : '最后更新：' }}</span>{{ activeAgreementDoc.updated }}</p>
+            <template v-for="(s, i) in activeAgreementDoc.sections" :key="'s' + i">
+              <h3>{{ s.h[langKey] }}</h3>
+              <p v-for="(p, j) in s.paras" :key="'p' + i + '-' + j">{{ p[langKey] }}</p>
+              <ul v-if="s.bullets && s.bullets.length">
+                <li v-for="(b, k) in s.bullets" :key="'b' + i + '-' + k">{{ b[langKey] }}</li>
+              </ul>
+            </template>
+          </template>
+        </div>
+        <!-- 固定底栏：与滚动正文同级且在其后，首屏直接可见；仍在默认插槽内以兼容 :footer="null" -->
+        <div class="login-agreement-modal__foot">
+          <a-button type="primary" data-testid="agreement-modal-close" @click="agreementOpen = false">{{ langKey === 'zh' ? '我已阅读' : 'I Have Read' }}</a-button>
+        </div>
+      </div>
+    </a-modal>
   </main>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { useUserStore } from '../store/user'
 import { useCartStore } from '../store/cart'
+import { locale } from '../i18n'
+import { legalDocByKey } from '../data/legalDocs'
 import QrCodeScanLogin from '../components/ui/QrCodeScanLogin.vue'
 import SocialLoginButtons from '../components/ui/SocialLoginButtons.vue'
 import GlassFold from '../components/ui/GlassFold.vue'
@@ -266,7 +306,48 @@ async function afterLoginSuccess(next, method = 'password') {
   await router.push(safeInternalPath(next) || safeInternalPath(route.query.redirect) || '/')
 }
 
+// ===== 登录/注册协议同意（默认不勾选，不替用户默认同意） =====
+const agree = ref(false)
+const agreeError = ref('')
+const agreementOpen = ref(false)
+const agreementBodyRef = ref(null)
+const activeAgreementKey = ref('terms')
+const langKey = computed(() => (locale.value === 'en-US' ? 'en' : 'zh'))
+const activeAgreementDoc = computed(() => legalDocByKey(activeAgreementKey.value))
+const activeAgreementTitle = computed(() => {
+  const m = {
+    terms: { zh: '平台用户协议', en: 'Platform User Agreement' },
+    privacy: { zh: '隐私政策', en: 'Privacy Policy' },
+    'ai-plan': { zh: '平台AI计划', en: 'Platform AI Plan' }
+  }
+  return (m[activeAgreementKey.value] || m.terms)[langKey.value]
+})
+
+watch(agree, (v) => { if (v) agreeError.value = '' })
+// 打开弹窗时滚动归零（切文档另由 body 的 :key="activeAgreementKey" 强制重建节点兜底）
+watch(agreementOpen, (open) => {
+  if (open) nextTick(() => { if (agreementBodyRef.value) agreementBodyRef.value.scrollTop = 0 })
+})
+
+function openAgreement(key) {
+  if (!legalDocByKey(key)) return
+  activeAgreementKey.value = key
+  agreementOpen.value = true
+}
+
+function ensureAgreementAccepted() {
+  if (agree.value) {
+    agreeError.value = ''
+    return true
+  }
+  const msg = '请先阅读并同意《平台用户协议》《隐私政策》和《平台AI计划》'
+  agreeError.value = msg
+  message.warning(msg)
+  return false
+}
+
 async function submit() {
+  if (!ensureAgreementAccepted()) return
   if (!form.phone) return
   loading.value = true
   try {
@@ -281,6 +362,7 @@ async function submit() {
 }
 
 async function submit2fa() {
+  if (!ensureAgreementAccepted()) return
   if (!/^\d{6}$/.test(twofa.value.code)) { message.warning('请填写 6 位动态验证码'); return }
   loading.value = true
   try {
@@ -296,6 +378,7 @@ async function submit2fa() {
 const DEMO_PHONE = '13900000001'
 const DEMO_PASSWORD = '123456'
 async function onQrConfirmed() {
+  if (!ensureAgreementAccepted()) return
   loading.value = true
   try {
     const res = await user.login({ phone: DEMO_PHONE, password: DEMO_PASSWORD })
@@ -309,6 +392,7 @@ async function onQrConfirmed() {
 }
 
 async function doRegister() {
+  if (!ensureAgreementAccepted()) return
   if (strength.value < 2) { message.warning('密码强度不足，至少 8 位且含字母与数字'); return }
   if (reg.password !== reg.confirm) { message.error('两次输入的密码不一致'); return }
   if (!/^\d{6}$/.test(reg.code || '')) { message.error('请输入 6 位验证码'); return }
@@ -491,6 +575,11 @@ onMounted(() => {
   if (inviteFromLink.value) tab.value = 'register'
   handleSocialCallback()
 })
+
+defineExpose({
+  submit, submit2fa, onQrConfirmed, doRegister, openAgreement,
+  agree, form, reg, tab, agreementOpen, activeAgreementKey, agreeError
+})
 </script>
 
 <style scoped>
@@ -582,6 +671,39 @@ onMounted(() => {
 }
 .forgot-link:hover { color: var(--ll-primary-hover, #155a9c); text-decoration: underline; }
 .forgot-link:focus-visible { outline: 2px solid var(--ll-primary, #1e6eb8); outline-offset: 2px; border-radius: 2px; }
+
+/* 协议同意区：位于分隔线与 Tabs 之间，与 forgot-row 同一视觉语言 */
+.login-agree {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: 2px 6px; margin: 4px 0 10px; font-size: 12.5px; line-height: 1.6;
+  color: var(--ll-text, #334155);
+}
+.login-agree :deep(.ant-checkbox-wrapper) { font-size: 12.5px; color: var(--ll-text, #334155); }
+.login-agree__links { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; }
+.login-agree__link {
+  color: var(--ll-primary, #1e6eb8); cursor: pointer; text-decoration: none;
+  transition: color .2s ease;
+}
+.login-agree__link:hover { color: var(--ll-primary-hover, #155a9c); text-decoration: underline; }
+.login-agree__link:focus-visible {
+  outline: 2px solid var(--ll-primary, #1e6eb8); outline-offset: 2px; border-radius: 2px;
+}
+.login-agree__error { flex-basis: 100%; color: #dc2626; font-size: 12px; margin-top: 2px; }
+
+/* 协议查看弹窗正文：限高滚动、窄屏不横向溢出 */
+.login-agreement-modal__body {
+  max-height: 52vh; overflow-y: auto; overflow-x: hidden;
+  padding-right: 8px; color: var(--ll-text, #334155); line-height: 1.75; word-break: break-word;
+}
+.login-agreement-modal__updated { margin: 0 0 14px; color: var(--ll-muted, #64748b); font-size: 12.5px; }
+.login-agreement-modal__body h3 { margin: 16px 0 8px; font-size: 15px; color: var(--ll-text-strong, #0f172a); }
+.login-agreement-modal__body p { margin: 0 0 8px; font-size: 13.5px; }
+.login-agreement-modal__body ul { margin: 0 0 10px; padding-left: 20px; }
+.login-agreement-modal__body li { margin-bottom: 6px; font-size: 13.5px; }
+.login-agreement-modal__foot {
+  display: flex; justify-content: flex-end; padding-top: 12px; margin-top: 8px;
+  border-top: 1px solid var(--ll-border, #f0f0f0);
+}
 
 /* 忘记密码模态框 */
 .forgot-form { margin-top: 8px; }

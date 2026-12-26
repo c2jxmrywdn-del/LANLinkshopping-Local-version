@@ -19,6 +19,10 @@ export const UI_ZH_EN_EXTRA = {
   '《隐私政策》': 'Privacy Policy',
   '《Cookie 政策》': 'Cookie Policy',
   '请先阅读并同意用户服务协议与隐私政策': 'Please read and accept the Terms of Service and Privacy Policy first',
+  '《平台用户协议》': 'Platform User Agreement',
+  '《平台AI计划》': 'Platform AI Plan',
+  '请先阅读并同意《平台用户协议》《隐私政策》和《平台AI计划》': 'Please read and agree to the Platform User Agreement, Privacy Policy, and Platform AI Plan first',
+  '我已阅读': 'I Have Read',
 
   // ===== 全局：顶部导航、页脚、通用交互 =====
   '我的钱包': 'My Wallet',
